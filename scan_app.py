@@ -166,6 +166,14 @@ def scan(path):
 EXCEPTIONS = {
     "retro-player.html": {"dynamic-script"},   # EmulatorJS runtime from cdn.emulatorjs.org
     "retro-shell.html":  {"dynamic-script"},
+    # PDF Viewer inlines PDF.js 3.11.174 (Apache-2.0, libs/pdfjs-3.11.174/). Its minified code contains
+    # `new Function` (compiled glyph paths + PostScript functions, both gated on the isEvalSupported
+    # option, which the app passes as false), `eval("require")` (Node.js-only branch, isNodeJS is false
+    # in the web view) and `createElement("script")` (loadScript for an external worker, reached only
+    # when globalThis.pdfjsWorker is missing — the app inlines the worker bundle, which defines it, so
+    # PDF.js uses its in-page "fake worker"). All three paths are dead in this app; the app's own code
+    # contains none of them (checked by scanning the app script on its own).
+    "pdf-viewer.html":   {"new-function", "eval", "dynamic-script"},
 }
 
 

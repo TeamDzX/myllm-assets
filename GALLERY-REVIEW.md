@@ -115,6 +115,14 @@ not masked):
   because: it's a reputable, purpose-built emulator CDN; the code runs in the
   same sandbox with the same per-app permissions as everything else; and ROMs are
   user-supplied (we ship none).
+- **pdf-viewer** — inlines **PDF.js 3.11.174** (Apache-2.0, pinned bytes in
+  `libs/pdfjs-3.11.174/`, nothing fetched) (findings: `new-function`, `eval`,
+  `dynamic-script`). All three live inside the library and are dead in this app:
+  `new Function` is gated on `isEvalSupported`, which the app passes as `false`;
+  `eval("require")` is a Node-only branch; `createElement("script")` loads an
+  external worker only when `globalThis.pdfjsWorker` is missing, and the app
+  inlines the worker bundle that defines it. The app's own script, scanned on
+  its own, has none of them. Added 28 Nov 2026.
 
 **Rules for exceptions**
 - **First-party only.** A *community* submission that loads remote code is a
