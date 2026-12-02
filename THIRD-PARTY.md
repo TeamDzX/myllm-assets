@@ -25,7 +25,9 @@ Pinned copies of the libraries we vendor through `bundle_libs.py` live in
 - **`hanyu`** fetches stroke-order data from `hanzi-writer-data`, which derives
   from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) — graphics
   under the Arphic Public Licence, dictionary data under CC BY-SA 4.0.
-- **`near-me`** renders OpenStreetMap tiles. Map data © OpenStreetMap
+- **`near-me`** renders OpenStreetMap tiles, and looks places up by distance
+  through [Photon](https://photon.komoot.io) (komoot's public server, fair
+  use) when Apple Maps answers from the wrong town. Map data © OpenStreetMap
   contributors, ODbL.
 - **`sky-tonight`** carries, packed inline, the positions of 632 bright stars
   and the constellation figures from

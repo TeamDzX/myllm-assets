@@ -801,7 +801,7 @@ var map = null, layer = null;
 var CATS = [
   {label:'☕ Coffee', q:'coffee'}, {label:'🍽 Food', q:'restaurant'},
   {label:'🛒 Groceries', q:'supermarket'}, {label:'💊 Pharmacy', q:'pharmacy'},
-  {label:'🏧 ATM', q:'atm'}, {label:'⛽ Petrol', q:'petrol station'},
+  {label:'🏧 ATM', q:'atm'}, {label:'⛽ Petrol', q:'petrol station'}, {label:'🔌 Charging', q:'car charger'},
   {label:'🅿️ Parking', q:'parking'}, {label:'🍺 Bars', q:'bar'},
   {label:'🏨 Hotels', q:'hotel'}, {label:'🏞 Parks', q:'park'}
 ];
@@ -850,16 +850,18 @@ function plot(places){
   if(pts.length>1) try{map.fitBounds(pts,{padding:[28,28],maxZoom:16})}catch(e){}
 }
 
-function render(places){
-  var R=el('results');R.innerHTML='';
+function render(places, how){
+  var R=el('results');R.innerHTML=''; how=how||{};
   if(!places.length){notice('warn','No places found','Try another search, or pick a category above.');return}
-  R.innerHTML='<h2>'+places.length+(places.length===1?' place':' places')+' nearby</h2>';
+  R.innerHTML='<h2>'+places.length+(places.length===1?' place':' places')+(how.far?' found':' nearby')+'</h2>'+
+    (how.far?'<p class="hint" id="farnote">Nothing closer than '+dist(places[0].distance)+' turned up. Try other words, or pick a category above.</p>':'')+
+    (how.osm?'<p class="hint" id="osmnote">Nearest first. Places from Apple Maps and © OpenStreetMap contributors.</p>':'');
   places.forEach(function(p,i){
     var d=document.createElement('div');d.className='res';
     var dest=p.latitude+','+p.longitude;
     d.innerHTML='<div class="top"><span class="tile num">'+(i+1)+'</span><div class="name"></div><div class="d">'+dist(p.distance)+'</div></div>'+
       '<div class="addr"></div>'+
-      '<div class="acts"><a class="pillbtn" href="https://maps.apple.com/?daddr='+dest+'&dirflg=w">'+icon('dir')+'Directions</a>'+
+      '<div class="acts"><a class="pillbtn" href="https://maps.apple.com/?daddr='+dest+'&dirflg='+(p.distance!=null&&p.distance>1500?'d':'w')+'">'+icon('dir')+'Directions</a>'+
       (window.myllmShare?'<button type="button" class="pillbtn sh">'+icon('share')+'Share</button>':'')+'</div>';
     d.querySelector('.name').textContent=(p.category?'':'')+p.name;
     d.querySelector('.addr').textContent=p.address||'';
@@ -870,18 +872,98 @@ function render(places){
   });
 }
 
+/* ---- a second opinion when Apple Maps answers from the wrong town ----
+   MyLLM up to 6.9.2 asks Apple Maps for places "around here", and Apple treats
+   that as a suggestion: a search can come back with 25 places in a city an
+   hour away and none of the ones down the road. When the nearest answer is
+   further than FAR we ask OpenStreetMap (through Photon, no key) for the same
+   kind of place by distance, and show whichever places are really closest. */
+var FAR = 12000;                       // metres: beyond this, "nearest" needs checking
+var KINDS = [                          // first match wins, so "car park" sits above "park"
+  [/charg|\bev\b|electric (car|vehicle)|supercharger/i, ['amenity:charging_station'], 'Charging point'],
+  [/petrol|fuel|diesel|gas station|filling/i, ['amenity:fuel'], 'Petrol station'],
+  [/parking|car ?park/i, ['amenity:parking'], 'Car park'],
+  [/coffee|caf[eé]|tea ?room/i, ['amenity:cafe'], 'Café'],
+  [/restaurant|food|eat|lunch|dinner|takeaway|pizza|burger/i, ['amenity:restaurant','amenity:fast_food'], 'Place to eat'],
+  [/supermarket|grocer|convenience|food shop/i, ['shop:supermarket','shop:convenience'], 'Shop'],
+  [/pharmac|chemist|drug ?store/i, ['amenity:pharmacy'], 'Pharmacy'],
+  [/\batm\b|cash ?(machine|point)/i, ['amenity:atm','amenity:bank'], 'Cash machine'],
+  [/\bbank\b/i, ['amenity:bank'], 'Bank'],
+  [/\bbars?\b|\bpubs?\b/i, ['amenity:bar','amenity:pub'], 'Pub'],
+  [/hotel|b&b|guest ?house|hostel/i, ['tourism:hotel','tourism:guest_house','tourism:hostel'], 'Place to stay'],
+  [/toilet|\bloo\b|restroom|\bwc\b/i, ['amenity:toilets'], 'Toilets'],
+  [/hospital|a&e|emergency/i, ['amenity:hospital'], 'Hospital'],
+  [/doctor|\bgp\b|surgery|clinic/i, ['amenity:doctors','amenity:clinic'], 'Doctor'],
+  [/post ?office/i, ['amenity:post_office'], 'Post office'],
+  [/baker/i, ['shop:bakery'], 'Bakery'],
+  [/\bparks?\b|playground/i, ['leisure:park','leisure:playground'], 'Park']
+];
+function kindOf(q){ for(var i=0;i<KINDS.length;i++) if(KINDS[i][0].test(q)) return KINDS[i]; return null; }
+function metres(lat,lon){
+  var r=Math.PI/180, a=here.latitude*r, b=lat*r, dl=(lon-here.longitude)*r;
+  var h=Math.pow(Math.sin((b-a)/2),2)+Math.cos(a)*Math.cos(b)*Math.pow(Math.sin(dl/2),2);
+  return 12742000*Math.asin(Math.sqrt(h));
+}
+function osmPlaces(q){
+  if(!here||!window.myllmFetch) return Promise.resolve([]);
+  var k=kindOf(q), base='https://photon.komoot.io/', at='lat='+here.latitude.toFixed(5)+'&lon='+here.longitude.toFixed(5), url;
+  if(k) url=base+'reverse?'+at+'&radius=40&limit=30'+k[1].map(function(t){return '&osm_tag='+encodeURIComponent(t)}).join('');
+  else url=base+'api/?q='+encodeURIComponent(q)+'&'+at+'&limit=20&location_bias_scale=0.1&zoom=13';
+  return myllmFetch(url).then(function(r){
+    if(!r||!r.ok) return [];
+    var seen={}, out=[];
+    (JSON.parse(r.body).features||[]).forEach(function(f){
+      var c=f.geometry&&f.geometry.coordinates, p=f.properties||{};
+      if(!c||c.length<2) return;
+      var d=metres(c[1],c[0]);
+      if(!k && d>50000) return;                           // a name match in another county is no help
+      var key=c[1].toFixed(4)+','+c[0].toFixed(4);          // the same charger mapped twice
+      if(seen[key]) return; seen[key]=1;
+      var name=String(p.name||'').replace(/^Duplicate of /i,'') || (k?k[2]:'');
+      if(!name) return;
+      var street=[p.housenumber,p.street].filter(Boolean).join(' ');
+      out.push({name:name, latitude:c[1], longitude:c[0], distance:d, osm:true,
+                address:[street, p.city||p.locality||p.county, p.postcode].filter(Boolean).join(', ')});
+    });
+    return out;
+  }).catch(function(){ return []; });
+}
+function nearest(list){ return list.length?list[0].distance:Infinity; }
+function byDist(a,b){ return (a.distance==null?1e12:a.distance)-(b.distance==null?1e12:b.distance); }
+/* Apple's list and OpenStreetMap's, without showing one place twice. */
+function merge(apple, osm){
+  var out=osm.slice();
+  apple.forEach(function(a){
+    if(a.distance==null) return;
+    var twin=out.some(function(o){ return Math.abs(o.latitude-a.latitude)<0.0006 && Math.abs(o.longitude-a.longitude)<0.0009; });
+    if(!twin) out.push(a);
+  });
+  return out.sort(byDist).slice(0,12);
+}
+
+var searchNo=0;
 function go(){
   var q=el('q').value.trim(), loc=LOC();
   if(!q||!loc) return;
   haptic('light'); markChip(q);
   el('results').innerHTML='<h2>Searching…</h2><div class="skel" style="height:98px"></div><div class="skel" style="height:98px"></div><div class="skel" style="height:98px"></div>';
-  var opts=here?{}:{near:el('q').dataset.near||''};
-  loc.search(q,opts).then(function(list){
-    list=list||[];
-    list.sort(function(a,b){return (a.distance||1e12)-(b.distance||1e12)});
-    render(list);plot(list);
-  }).catch(function(e){
-    notice('warn','Search didn’t work',esc(e&&e.message?e.message:'Search failed')+' — try again in a moment.');
+  var opts=here?{limit:20}:{near:el('q').dataset.near||''};
+  var mine=++searchNo;
+  loc.search(q,opts).catch(function(e){ return {failed:e}; }).then(function(list){
+    var failed=list&&list.failed; list=(failed?[]:list)||[];
+    list.sort(byDist);
+    if(!here || nearest(list)<=FAR) return {list:list.slice(0,12), failed:failed};
+    return osmPlaces(q).then(function(osm){
+      if(!osm.length) return {list:list.slice(0,12), failed:failed, far:list.length>0};
+      return {list:merge(list,osm), osm:true};
+    });
+  }).then(function(r){
+    if(mine!==searchNo) return;                             // a newer search has started
+    if(r.failed && !r.list.length){
+      notice('warn','Search didn’t work',esc(r.failed&&r.failed.message?r.failed.message:'Search failed')+' — try again in a moment.');
+      return;
+    }
+    render(r.list, r);plot(r.list);
   });
 }
 
