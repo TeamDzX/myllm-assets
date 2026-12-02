@@ -20,7 +20,7 @@
   --border:var(--myllm-border,rgba(120,120,128,.22));
   --radius:var(--myllm-radius,18px);
   --font:var(--myllm-font,-apple-system,system-ui,sans-serif);
-  --h:265;                                    /* Headlines' own hue: placeholders and the loading wall */
+  --h:217;                                    /* Headlines' own hue: placeholders and the loading wall */
   --glassbg:rgba(242,242,247,.82);--grain:0.817118890137;}
 @media(prefers-color-scheme:dark){
   :root{--bg:var(--myllm-bg,#000);--surface:var(--myllm-surface,#1c1c1e);--text:var(--myllm-text,#eee);--muted:var(--myllm-muted,#98989f);--glassbg:rgba(10,10,12,.78)}
@@ -159,7 +159,8 @@ a.cvg{display:flex;gap:11px;align-items:center;text-decoration:none;color:inheri
 /* The header every gallery home screen shares: hue tile, name, one line, actions. */
 .head{display:flex;align-items:center;gap:12px;margin:2px 2px 14px}
 .head .tile{display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,hsl(var(--h) 62% 50%),hsl(calc(var(--h) + 40) 58% 28%))}
-.head .tile svg{width:24px;height:24px}
+.head .tile{background:linear-gradient(135deg,#0A57E6,#2E8BFF)}
+.head .tile svg{width:44px;height:44px}
 .head .ht{flex:1;min-width:0}
 .head h1{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .head p{font-size:13px;color:var(--muted);margin:1px 0 0;line-height:1.35}
@@ -182,6 +183,57 @@ body.imm .head .imm-x{display:grid !important;place-items:center}
 .imm-x svg,.imm-acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 .imm-safe{display:none}
 body.imm .imm-safe{display:block}
+/* v19 — the way out rides with the tab bar: once the header has scrolled away
+   the pinned bar carries its own ✕, so closing never means scrolling back up. */
+#tbx{display:none;flex:none;position:relative;width:36px;height:36px;margin:0 12px 12px 0;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);align-items:center;justify-content:center;padding:0;cursor:pointer}
+#tbx::before{content:'';position:absolute;inset:-6px}
+#tbx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+#tbx:active{transform:scale(.94)}
+body.imm .topbar.stuck #tbx{display:flex}
+body.imm .topbar.stuck #tabs{padding-right:10px}
+/* v19 — swipe left or right anywhere on the wall to change topic. The stage
+   follows the finger, then the next topic slides in from that side. */
+body{overflow-x:clip}
+#stage{min-height:100dvh;touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}
+#stage.drag{transition:none}
+@keyframes hlInR{from{transform:translateX(24%);opacity:0}}
+@keyframes hlInL{from{transform:translateX(-24%);opacity:0}}
+#stage.inR{animation:hlInR .28s cubic-bezier(.2,.8,.2,1)}
+#stage.inL{animation:hlInL .28s cubic-bezier(.2,.8,.2,1)}
+#art{touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}
+#art.drag{transition:none}
+#art.inR{animation:hlInR .28s cubic-bezier(.2,.8,.2,1)}
+#art.inL{animation:hlInL .28s cubic-bezier(.2,.8,.2,1)}
+#reader{overflow-x:hidden}
+@media(prefers-reduced-motion:reduce){#stage,#art{transition:none}#stage.inR,#stage.inL,#art.inR,#art.inL{animation:none}}
+/* v19 — stories you have opened step back, so a return visit shows what is new */
+.seen .thumb{opacity:.55}
+.seen h2,.seen h3{color:var(--muted);font-weight:500}
+.seen .excerpt{opacity:.7}
+/* when the wall on screen was loaded, and whether a newer one is waiting */
+#stamp{display:none;font-size:12px;color:var(--muted);margin:-2px 2px 10px;line-height:1.4}
+#stamp.on{display:block}
+#stamp button{border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:9px 16px;cursor:pointer}
+/* pull to refresh */
+#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:50;transform:translate(-50%,-80px);opacity:0;transition:transform .2s,opacity .2s;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:650;color:var(--text);box-shadow:0 6px 20px -8px rgba(0,0,0,.45);white-space:nowrap}
+#ptr.on{opacity:1}
+#ptr.drag{transition:none}
+/* the bookmark in the reader, and the story that follows this one */
+#rSave.on svg{fill:currentColor}
+.art button.nextup{display:block;width:100%;text-align:left;margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 15px;font:inherit;color:var(--text);cursor:pointer}
+.nextup small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.nextup span{font-size:15px;font-weight:600;line-height:1.35}
+/* your topics: which ones, in what order */
+.trow{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)}
+.trow:last-child{border-bottom:0}
+.trow .tn{flex:1;min-width:0;font-size:15px;font-weight:600}
+.trow.off .tn{color:var(--muted);font-weight:500;text-decoration:line-through}
+.trow button{position:relative;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.trow button[disabled]{opacity:.3}
+.trow button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.trow .tsee{border-radius:50%;width:30px;height:30px;margin:0 8px 0 2px;color:transparent}
+.trow .tsee::before{content:'';position:absolute;inset:-7px}
+.trow .tsee.on{background:var(--accent);border-color:transparent;color:#fff}
 </style>
 </head>
 <body>
@@ -193,13 +245,14 @@ body.imm .imm-safe{display:block}
 </defs></svg>
 
 <div class="imm-safe"></div><div class="head">
-  <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7.4" height="7.4" rx="1.8" fill="currentColor"/><rect x="13.1" y="3.5" width="7.4" height="7.4" rx="1.8" fill="currentColor"/><rect x="3.5" y="13.1" width="7.4" height="7.4" rx="1.8" fill="currentColor"/><rect x="13.1" y="13.1" width="7.4" height="7.4" rx="1.8" fill="currentColor"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M58 50h36v56h68V50h36v124h-36v-40H94v40H58z" fill="#fff"/><rect x="58" y="190" width="140" height="16" fill="#FF3B30"/></svg></div>
   <div class="ht"><h1>Headlines</h1><p>A visual news wall, by topic</p></div>
   <div class="acts"><button id="gear" onclick="openPrefs()" aria-label="Feed settings"><svg class="i"><use href="#i-gear"/></svg></button></div>
 <div class="imm-acts"><button type="button" aria-label="Close Headlines" onclick="myllmFSClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <div class="topbar">
   <div class="headrow">
     <div id="tabs"></div>
+    <button id="tbx" type="button" aria-label="Close Headlines" onclick="myllmFSClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </div>
 
@@ -210,25 +263,34 @@ body.imm .imm-safe{display:block}
     <div class="chips" id="regionChips"></div>
     <label>Perspective</label>
     <div class="chips" id="perspChips"></div>
-    <p class="pnote" id="pnote">Every option keeps centre outlets in the mix, and each story shows its outlet and lean — the dial tilts the blend, it never hides the other side entirely.</p>
+    <label>Topics</label>
+    <div id="topicRows"></div>
+    <p class="pnote">Tick the topics you want on your bar and use the arrows to put them in your order.</p>
+    <label>About the mix</label>
+    <p class="pnote" id="pnote" style="margin-top:0">Every option keeps centre outlets in the mix, and each story shows its outlet and lean — the dial tilts the blend, it never hides the other side entirely.</p>
     <button class="done" onclick="closePrefs()">Done</button>
   </div>
 </div>
 
+<div id="stage">
 <div id="status"></div>
 <div class="skel" id="skel" aria-hidden="true"><i class="a"></i><div class="g"><i></i><i></i></div></div>
 <div class="wrap">
+  <div id="stamp" aria-live="polite"></div>
   <div id="hero"></div>
   <div id="grid"></div>
   <button id="more" style="display:none">Load more</button>
 </div>
+</div>
 
+<div id="ptr" aria-hidden="true"></div>
 <div id="reader" role="dialog" aria-label="Article" aria-hidden="true">
   <div class="rbar">
     <button class="rbtn" id="rBack" aria-label="Back to Headlines"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span class="site" id="rSite"></span>
     <button class="rbtn" id="rSmaller" aria-label="Smaller text">A&#8722;</button>
     <button class="rbtn" id="rBigger" aria-label="Larger text">A+</button>
+    <button class="rbtn" id="rSave" aria-label="Save for later" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
     <button class="rbtn" id="rShare" aria-label="Share"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M7 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
   </div>
   <div class="art" id="art"></div>
@@ -320,24 +382,281 @@ function buildTabs(){
     b.textContent=t.name;
     b.onclick=function(){
       haptic('selection');
-      if(i===active){TOPICS[i].srcs.forEach(function(s){delete cache[s.url]})} // tap active tab to refresh
+      var again=i===active;                 // tap the active topic to refresh it
       active=i;
       buildTabs();
-      load();
-      window.scrollTo(0,0);
+      load(again);
+      toWallTop();
     };
     T.appendChild(b);
   });
+  showActiveTab();
+}
+// Bring the active pill into view in the tab strip (a swipe can move to a topic
+// whose pill is off screen). Sideways only: scrollIntoView would move the page.
+function showActiveTab(){
+  var T=el('tabs'),b=T.children[active];
+  if(!b)return;
+  var left=Math.max(0,b.offsetLeft-T.offsetLeft-(T.clientWidth-b.offsetWidth)/2);
+  try{T.scrollTo({left:left,behavior:'smooth'})}catch(e){T.scrollLeft=left}
+}
+// A new topic starts at the top of its wall. If the tab bar was pinned it stays
+// pinned (the header does not come back down), otherwise nothing moves.
+function pinY(){
+  var tb=document.querySelector('.topbar'),h=document.querySelector('.head');
+  if(!tb||!h)return 0;
+  var inset=parseFloat(getComputedStyle(tb).top)||0;
+  return Math.max(0,Math.ceil(h.offsetTop+h.offsetHeight-inset));
+}
+function toWallTop(){var pin=pinY();if(window.scrollY>pin)window.scrollTo(0,pin)}
+// Swipe to the next or previous topic. dir: 1 = next (comes in from the right).
+function stepTopic(dir){
+  var to=active+dir;
+  if(to<0||to>=TOPICS.length)return false;
+  haptic('selection');
+  active=to;
+  buildTabs();
+  load();
+  toWallTop();
+  slideIn(el('stage'),dir);
+  return true;
+}
+function slideIn(node,dir){
+  var c=dir>0?'inR':'inL';
+  node.classList.remove('inR','inL');
+  void node.offsetWidth;                  // restart the animation
+  node.classList.add(c);
+  setTimeout(function(){node.classList.remove(c)},320);
+}
+// The story before or after the open one on this wall (videos play in their own
+// sheet, so they are stepped over). Nothing when the open story is not from the
+// wall — one opened from the coverage sheet, say.
+function neighbour(dir){
+  var i=articles.indexOf(current);
+  if(i<0)return null;
+  for(i+=dir;i>=0&&i<articles.length;i+=dir){var a=articles[i];if(a&&a.link&&!isVideo(a))return a}
+  return null;
+}
+function stepStory(dir){
+  var n=neighbour(dir);
+  if(!n)return false;
+  openArticle(n);
+  slideIn(el('art'),dir);
+  return true;
+}
+// Pull to refresh: the pill follows the pull; let go past the mark to reload.
+var PULL=90;
+function ptrShow(text,y,dragging){
+  var p=el('ptr');p.textContent=text;p.classList.add('on');p.classList.toggle('drag',!!dragging);
+  p.style.transform='translate(-50%,'+Math.round(y)+'px)';
+}
+function ptrDone(){var p=el('ptr');p.classList.remove('on','drag');p.style.transform=''}
+// One finger, three gestures: sideways on the wall changes topic, sideways in
+// the reader changes story, and a pull down from the top of the wall refreshes.
+(function(){
+  var sx=0,sy=0,t0=0,dx=0,dy=0,mode=0,cx=null,armed=false;   // 0 idle · 1 deciding · 2 sideways · 3 not ours · 4 pulling
+  var WALL={node:el('stage'),step:stepTopic,pull:true,
+            end:function(d){return (d<0&&active===0)||(d>0&&active===TOPICS.length-1)}};
+  var READ={node:el('art'),step:stepStory,pull:false,end:function(d){return !neighbour(d)}};
+  function where(e){
+    var t=e.target,inside=function(sel){return !!(t&&t.closest&&t.closest(sel))};
+    if(el('prefs').classList.contains('on'))return null;
+    if(el('reader').classList.contains('on'))return inside('pre,.rbar')?null:{c:READ,side:true};
+    if(ovlNode)return null;
+    return {c:WALL,side:!inside('.topbar,.head')};        // the tab strip scrolls sideways itself
+  }
+  function settle(){if(!cx)return;var n=cx.c.node;n.classList.remove('drag');n.style.transform='';n.style.opacity=''}
+  document.addEventListener('touchstart',function(e){
+    cx=e.touches.length===1?where(e):null;
+    if(!cx){mode=3;return}
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;t0=Date.now();dx=dy=0;mode=1;armed=false;
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(mode!==1&&mode!==2&&mode!==4)return;
+    if(e.touches.length!==1){settle();ptrDone();mode=3;return}
+    var x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+    if(mode===1){
+      if(Math.abs(x)<10&&Math.abs(y)<10)return;
+      if(Math.abs(x)>=Math.abs(y)*1.5){
+        if(!cx.side){mode=3;return}
+        mode=2;cx.c.node.classList.add('drag');
+      }else if(cx.c.pull&&y>0&&window.scrollY<=0){mode=4}
+      else{mode=3;return}                                   // a scroll, leave it alone
+    }
+    if(mode===4){
+      if(window.scrollY>0){ptrDone();mode=3;return}
+      dy=y;
+      var over=dy>=PULL;
+      if(over!==armed){armed=over;if(over)haptic('light')}
+      ptrShow(over?'Release to refresh':'Pull to refresh',Math.min(dy*.45,54)-10,true);
+      return;
+    }
+    if(e.cancelable)e.preventDefault();                   // sideways is ours: the page does not scroll under it
+    dx=x;
+    var end=cx.c.end(dx<0?1:-1),n=cx.c.node;
+    n.style.transform='translateX('+Math.round(dx*(end?.15:.55))+'px)';
+    n.style.opacity=String(Math.max(.5,1-Math.abs(dx)/(window.innerWidth*1.3)));
+  },{passive:false});
+  function finish(cancelled){
+    var m=mode;mode=0;
+    if(m===4){
+      if(cancelled||dy<PULL){ptrDone();return}
+      ptrShow('Refreshing…',44,false);
+      load(true);
+      return;
+    }
+    if(m!==2)return;
+    var far=Math.abs(dx)>Math.min(110,window.innerWidth*.28);
+    var flick=Date.now()-t0<300&&Math.abs(dx)>45;
+    if(cancelled||!(far||flick)){settle();return}
+    var n=cx.c.node;
+    n.classList.add('drag');n.style.transform='';n.style.opacity='';   // no spring-back before the slide-in
+    if(!cx.c.step(dx<0?1:-1))haptic('light');
+    n.classList.remove('drag');
+  }
+  document.addEventListener('touchend',function(){finish(false)},{passive:true});
+  document.addEventListener('touchcancel',function(){finish(true)},{passive:true});
+})();
+
+// ---- what this device remembers: read stories, saved stories, the last wall of each topic ----
+var seen={},seenOrder=[],saved=[];
+function put(k,v){try{Promise.resolve(store.setItem(k,v))['catch'](function(){})}catch(e){}}
+function hkey(u){var h=5381;u=String(u);for(var i=0;i<u.length;i++)h=((h<<5)+h+u.charCodeAt(i))|0;return (h>>>0).toString(36)}
+function markRead(link){
+  var k=hkey(link);
+  if(seen[k])return;
+  seen[k]=1;seenOrder.push(k);
+  if(seenOrder.length>800)delete seen[seenOrder.shift()];
+  put('hl_read',seenOrder.join(','));
+}
+function mark(node,a){
+  if(!node||!a||!a.link||!node.setAttribute)return;
+  var k=hkey(a.link);node.setAttribute('data-k',k);
+  if(seen[k])node.classList.add('seen');
+}
+function syncSeen(){
+  var ns=document.querySelectorAll('[data-k]');
+  for(var i=0;i<ns.length;i++)ns[i].classList.toggle('seen',!!seen[ns[i].getAttribute('data-k')]);
+}
+// What is worth keeping of a story: enough to draw its card again.
+function slim(a){
+  return {title:a.title,link:a.link,date:a.date,excerpt:a.excerpt,src:a.src,
+          image:(a.image&&a.image.length<600)?a.image:null};
+}
+function savedAt(link){for(var i=0;i<saved.length;i++)if(saved[i].link===link)return i;return -1}
+// Saved stories keep their text so they read offline. The text shares 400 KB:
+// when it runs out the oldest saves keep their card and lose the stored text.
+function putSaved(){
+  var room=400000;
+  saved.forEach(function(s){
+    if(!s.body)return;
+    var n=JSON.stringify(s.body).length;
+    if(n>room)delete s.body;else room-=n;
+  });
+  put('hl_saved',JSON.stringify(saved));
+}
+function toggleSave(item){
+  if(!item||!item.link)return;
+  var i=savedAt(item.link);
+  if(i>=0)saved.splice(i,1);
+  else{
+    var s=slim(item);s.at=Date.now();
+    var c=artCache[item.link];
+    if(c&&c.article)s.body={article:c.article,how:c.how};
+    saved.unshift(s);
+    if(saved.length>60)saved.length=60;
+  }
+  putSaved();syncSaveBtn();haptic('light');
+}
+function syncSaveBtn(){
+  var b=el('rSave'),on=!!(current&&savedAt(current.link)>=0);
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',on?'true':'false');
+  b.setAttribute('aria-label',on?'Saved. Tap to remove':'Save for later');
+}
+function showSaved(){
+  if(!saved.length){
+    articles=[];
+    setStatus('Nothing saved yet.\nOpen a story and tap the bookmark to keep it here. Saved stories stay readable offline.');
+    return;
+  }
+  saved.forEach(function(s){if(s.body&&!artCache[s.link])artCache[s.link]=s.body});
+  articles=saved.slice();
+  setStatus('');paint();
+  setStamp('saved',saved.length+(saved.length===1?' story':' stories')+' saved on this device');
 }
 
-var loadGen=0;
-function load(){
-  var t=TOPICS[active];
+function fmtAt(t){
+  var d=new Date(t),now=new Date(),hm='';
+  try{hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){hm=d.getHours()+':'+('0'+d.getMinutes()).slice(-2)}
+  if(d.toDateString()===now.toDateString())return hm;
+  var day='';try{day=d.toLocaleDateString([],{weekday:'short'})+' '}catch(e){}
+  return day+hm;
+}
+function setStamp(mode,t){
+  var s=el('stamp');
+  if(!mode){s.className='';s.textContent='';return}
+  s.className='on';
+  if(mode==='pending'){
+    s.innerHTML='<button type="button">New stories · tap to show</button>';
+    s.firstChild.onclick=function(){
+      if(!pendingWall)return;
+      var w=pendingWall;pendingWall=null;
+      haptic('selection');showWall(w,'fresh');toWallTop();
+    };
+    return;
+  }
+  s.textContent=mode==='saved'?t
+    :mode==='fresh'?'Updated '+fmtAt(t)
+    :mode==='updating'?'From '+fmtAt(t)+' · checking for new stories…'
+    :'Couldn’t refresh · showing stories from '+fmtAt(t);
+}
+
+// The wall of each topic is kept (in memory for the session, on the device
+// between visits), so a topic opens at once with what it last showed and the
+// fresh stories replace it when they arrive. Offline, the kept wall stays.
+var loadGen=0,walls={},shownWall=null,pendingWall=null,FRESH=5*60000;
+function sig(){return prefs.region+'|'+prefs.persp}
+function sameTop(a,b){
+  var f=function(w){return w.items.slice(0,8).map(function(x){return x.link}).join('|')};
+  return f(a)===f(b);
+}
+function showWall(w,mode){
+  articles=w.items;shownWall=w;
+  setStatus('');paint();
+  setStamp(mode,w.t);
+}
+function load(force){
+  var t=TOPICS[active],gen=++loadGen;
   el('hero').innerHTML='';el('grid').innerHTML='';el('more').style.display='none';
-  shown=0;
-  if(!window.myllmFetch){setStatus('Headlines needs network access — update MyLLM and turn on “Allow apps to use the network” in Settings → MyLLMos Apps.');return}
+  shown=0;shownWall=null;pendingWall=null;setStamp('');
+  if(t.saved){showSaved();ptrDone();return}
+  var k=t.base||t.name,w=walls[k];
+  if(w&&w.sig===sig()){
+    showWall(w,'fresh');
+    if(force||Date.now()-w.t>FRESH)refresh(t,k,gen);else ptrDone();
+    return;
+  }
   setStatus('Loading '+t.name+'…');
-  var gen=++loadGen;
+  var next=function(v){
+    if(gen!==loadGen)return;
+    var s=null;try{s=v&&JSON.parse(v)}catch(e){}
+    if(s&&s.sig===sig()&&s.items&&s.items.length){
+      showWall(s,'fresh');
+      if(!force&&Date.now()-s.t<FRESH){walls[k]=s;ptrDone();return}
+    }
+    refresh(t,k,gen);
+  };
+  store.getItem('hl_w_'+k).then(next,function(){next(null)});
+}
+function refresh(t,k,gen){
+  if(!window.myllmFetch){
+    if(shownWall)setStamp('stale',shownWall.t);
+    else setStatus('Headlines needs network access — update MyLLM and turn on “Allow apps to use the network” in Settings → MyLLMos Apps.');
+    ptrDone();return;
+  }
+  if(shownWall)setStamp('updating',shownWall.t);
+  t.srcs.forEach(function(s){delete cache[s.url]});
   Promise.all(t.srcs.map(function(s){
     return getFeed(s.url).then(function(items){
       items.forEach(function(it){it.src=s.src});
@@ -345,10 +664,21 @@ function load(){
     },function(){return null});
   })).then(function(feeds){
     if(gen!==loadGen)return; // user switched topic while loading
+    ptrDone();
     var ok=feeds.filter(function(f){return f&&f.length});
-    if(!ok.length){setStatus('Couldn’t load '+t.name+' from any of its channels.\nTap the topic again to retry.');return}
-    articles=interleave(ok);
-    setStatus('');paint();
+    if(!ok.length){
+      if(shownWall)setStamp('stale',shownWall.t);
+      else setStatus('Couldn’t load '+t.name+' from any of its channels.\nTap the topic again to retry.');
+      return;
+    }
+    var w={t:Date.now(),sig:sig(),items:interleave(ok)};
+    walls[k]=w;
+    put('hl_w_'+k,JSON.stringify({t:w.t,sig:w.sig,items:w.items.slice(0,20).map(slim)}));
+    if(shownWall&&sameTop(shownWall,w)){shownWall.t=w.t;setStamp('fresh',w.t);return}
+    // Never swap the wall under someone who is reading it: offer the new one instead.
+    var reading=el('reader').classList.contains('on')||ovlNode||window.scrollY>pinY()+200;
+    if(shownWall&&reading){pendingWall=w;setStamp('pending');return}
+    showWall(w,'fresh');
   });
 }
 
@@ -741,7 +1071,7 @@ function paint(){
       leanBadge(hero)+
       '</div></a>'
   ):'';
-  if(hero){wireLean(el('hero'),hero);wireVideo(el('hero').firstChild,hero);wireRead(el('hero').firstChild,hero)}
+  if(hero){wireLean(el('hero'),hero);wireVideo(el('hero').firstChild,hero);wireRead(el('hero').firstChild,hero);mark(el('hero').firstChild,hero)}
   ogBudget=10;                        // fresh rescue allowance per topic load
   ogQueue=[];
   if(hero)rescueImage(hero,el('hero'),loadGen);
@@ -758,6 +1088,7 @@ function more(){
     wireLean(card,a);
     wireVideo(card,a);
     wireRead(card,a);
+    mark(card,a);
     if(!a.image)rescueImage(a,card,loadGen);
     frag.appendChild(card);
   });
@@ -793,7 +1124,12 @@ function showReader(on){
   // the coverage sheet underneath keeps the page locked when the reader closes
   document.body.style.overflow=(on||ovlNode)?'hidden':'';
   if(on)R.scrollTop=0;
-  else current=null;
+  else{
+    current=null;
+    syncSeen();
+    // a story unsaved in the reader leaves the Saved wall when you come back to it
+    if(TOPICS[active]&&TOPICS[active].saved&&articles.length!==saved.length)load();
+  }
 }
 function setRead(px,quiet){
   readSize=Math.max(14,Math.min(24,px));
@@ -803,6 +1139,7 @@ function setRead(px,quiet){
 el('rBack').onclick=function(){showReader(false);haptic('selection')};
 el('rBigger').onclick=function(){setRead(readSize+1)};
 el('rSmaller').onclick=function(){setRead(readSize-1)};
+el('rSave').onclick=function(){toggleSave(current)};
 el('rShare').onclick=function(){
   if(!current)return;
   var text=current.title+'\n'+current.link;
@@ -817,6 +1154,7 @@ function openArticle(item){
     store.getItem('readSize').then(function(v){var n=parseInt(v,10);if(n)setRead(n,true)},function(){});
   }
   current=item;
+  markRead(item.link);syncSaveBtn();
   el('rSite').textContent=item.src||host(item.link);
   showReader(true);haptic('light');
   paintArticle(item,null,'loading');
@@ -825,6 +1163,8 @@ function openArticle(item){
   readArticle(item).then(function(res){
     if(current!==item)return;                     // they moved on while we fetched
     artCache[item.link]={article:res.article,how:res.how};
+    var si=savedAt(item.link);           // saved before its text had arrived: keep the text now
+    if(si>=0&&!saved[si].body){saved[si].body=artCache[item.link];putSaved()}
     paintArticle(item,res.article,res.how);
   })['catch'](function(err){
     if(current!==item)return;
@@ -881,6 +1221,7 @@ function paintArticle(item,article,how,why){
     if(item.image)A.appendChild(figure(item.image,''));
     if(item.excerpt){var p1=document.createElement('p');p1.textContent=item.excerpt;A.appendChild(p1)}
     A.appendChild(openLink(item));
+    addNext(A,item);
     return;
   }
 
@@ -902,6 +1243,18 @@ function paintArticle(item,article,how,why){
   var chars=article.blocks.reduce(function(n,b){return n+(b.text?b.text.length:0)},0);
   if(chars<600)A.appendChild(note('That’s all this page gave us — the original may have more.'));
   A.appendChild(openLink(item));
+  addNext(A,item);
+}
+function addNext(A,item){
+  if(current!==item)return;
+  var n=neighbour(1);
+  if(!n)return;
+  var b=document.createElement('button');b.type='button';b.className='nextup';
+  var l=document.createElement('small');l.textContent='Next story · '+(n.src||host(n.link));
+  var t=document.createElement('span');t.textContent=n.title;
+  b.appendChild(l);b.appendChild(t);
+  b.onclick=function(){haptic('selection');stepStory(1)};
+  A.appendChild(b);
 }
 function figure(src,cap){
   var f=document.createElement('figure');
@@ -1270,7 +1623,20 @@ var PERSPS=[
   {id:"right",name:"Lean right"}
 ];
 var prefs={region:"uk",persp:"all"};
-var BASE_TOPICS=TOPICS;   // keep the originals; effective list derives from them
+// keep the originals; the effective list derives from them. Saved is a topic
+// like any other, so it can be moved up the bar or hidden.
+var BASE_TOPICS=TOPICS.concat([{name:"Saved",saved:true,srcs:[]}]);
+function regionNow(){for(var i=0;i<REGIONS.length;i++)if(REGIONS[i].id===prefs.region)return REGIONS[i];return null}
+// every topic, in the user's order (topics they have never arranged keep ours)
+function orderedBase(){
+  var by={},out=[];
+  BASE_TOPICS.forEach(function(t){by[t.name]=t});
+  (prefs.order||[]).forEach(function(n){if(by[n]){out.push(by[n]);delete by[n]}});
+  BASE_TOPICS.forEach(function(t){if(by[t.name])out.push(t)});
+  return out;
+}
+function isHidden(n){return (prefs.hidden||[]).indexOf(n)>=0}
+function shownName(n){var r=regionNow();return (n==="UK"&&r&&r.top&&r.localName)?r.localName:n}
 
 function perspKeeps(srcName){
   if(prefs.persp==="all")return true;
@@ -1280,11 +1646,13 @@ function perspKeeps(srcName){
   return pos>=40&&pos<=60;   // centre
 }
 function applyPrefs(){
-  var region=null;
-  for(var i=0;i<REGIONS.length;i++)if(REGIONS[i].id===prefs.region)region=REGIONS[i];
-  TOPICS=BASE_TOPICS.map(function(t){
+  var region=regionNow();
+  var was=TOPICS[active]&&TOPICS[active].base;      // stay on the same topic when the list changes
+  var list=orderedBase().filter(function(t){return !isHidden(t.name)});
+  if(!list.length)list=[BASE_TOPICS[0]];
+  TOPICS=list.map(function(t){
     var name=t.name,srcs=t.srcs;
-    if(region&&region.top){
+    if(region&&region.top&&!t.saved){
       if(t.name==="Top")srcs=region.top;
       else if(t.name==="UK"){name=region.localName;srcs=region.local||region.top}
       else if(t.name==="Politics"&&region.politics)srcs=region.politics;
@@ -1294,9 +1662,10 @@ function applyPrefs(){
     // so a lens can thin the blend but can't empty it)
     var kept=srcs.filter(function(s){return perspKeeps(s.src)});
     if(kept.length<2)kept=srcs;
-    return {name:name,srcs:kept};
+    return {name:name,base:t.name,srcs:kept,saved:!!t.saved};
   });
-  if(active>=TOPICS.length)active=0;
+  active=0;
+  for(var i=0;i<TOPICS.length;i++)if(TOPICS[i].base===was)active=i;
 }
 
 function openPrefs(){
@@ -1310,7 +1679,7 @@ function closePrefs(){
   applyPrefs();
   buildTabs();
   load();
-  window.scrollTo(0,0);
+  toWallTop();
 }
 function renderPrefChips(){
   el('regionChips').innerHTML=REGIONS.map(function(r){
@@ -1319,14 +1688,51 @@ function renderPrefChips(){
   el('perspChips').innerHTML=PERSPS.map(function(p){
     return '<button class="'+(prefs.persp===p.id?'on':'')+'" onclick="setPersp(\''+p.id+'\')">'+p.name+'</button>';
   }).join('');
+  renderTopicRows();
+}
+var UP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>',
+    DOWN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg>',
+    TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+function renderTopicRows(){
+  var list=orderedBase();
+  var showing=list.filter(function(t){return !isHidden(t.name)}).length;
+  el('topicRows').innerHTML=list.map(function(t,i){
+    var off=isHidden(t.name),nm=esc(shownName(t.name));
+    return '<div class="trow'+(off?' off':'')+'">'+
+      '<button type="button" class="tsee'+(off?'':' on')+'" aria-pressed="'+(off?'false':'true')+'" aria-label="Show '+nm+'"'+((!off&&showing<2)?' disabled':'')+' onclick="toggleTopic('+i+')">'+TICK+'</button>'+
+      '<span class="tn">'+nm+'</span>'+
+      '<button type="button" aria-label="Move '+nm+' up"'+(i===0?' disabled':'')+' onclick="moveTopic('+i+',-1)">'+UP+'</button>'+
+      '<button type="button" aria-label="Move '+nm+' down"'+(i===list.length-1?' disabled':'')+' onclick="moveTopic('+i+',1)">'+DOWN+'</button>'+
+    '</div>';
+  }).join('');
+}
+function moveTopic(i,d){
+  var names=orderedBase().map(function(t){return t.name}),j=i+d;
+  if(j<0||j>=names.length)return;
+  var x=names[i];names[i]=names[j];names[j]=x;
+  prefs.order=names;haptic('selection');savePrefs();renderTopicRows();
+}
+function toggleTopic(i){
+  var list=orderedBase(),n=list[i]&&list[i].name;
+  if(!n)return;
+  var h=(prefs.hidden||[]).slice(),at=h.indexOf(n);
+  if(at>=0)h.splice(at,1);
+  else{
+    if(list.length-h.length<2)return;      // the bar always keeps one topic
+    h.push(n);
+  }
+  prefs.hidden=h;haptic('selection');savePrefs();renderTopicRows();
 }
 function setRegion(id){prefs.region=id;haptic('selection');savePrefs();renderPrefChips()}
 function setPersp(id){prefs.persp=id;haptic('selection');savePrefs();renderPrefChips()}
 function savePrefs(){store.setItem('hl_prefs',JSON.stringify(prefs))}
 
 // boot: restore prefs, then build the wall
-store.getItem('hl_prefs').then(function(v){
-  if(v){try{var p=JSON.parse(v);if(p&&p.region)prefs=p}catch(e){}}
+function got(k){return Promise.resolve(store.getItem(k))['catch'](function(){return null})}
+Promise.all([got('hl_prefs'),got('hl_read'),got('hl_saved')]).then(function(v){
+  if(v[0]){try{var p=JSON.parse(v[0]);if(p&&p.region)prefs=p}catch(e){}}
+  if(v[1]){seenOrder=String(v[1]).split(',').filter(Boolean);seenOrder.forEach(function(k){seen[k]=1})}
+  if(v[2]){try{var sv=JSON.parse(v[2]);if(sv&&sv.length)saved=sv}catch(e){}}
   applyPrefs();
   buildTabs();
   load();
