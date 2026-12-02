@@ -27,6 +27,13 @@ Pinned copies of the libraries we vendor through `bundle_libs.py` live in
   under the Arphic Public Licence, dictionary data under CC BY-SA 4.0.
 - **`near-me`** renders OpenStreetMap tiles. Map data © OpenStreetMap
   contributors, ODbL.
+- **`sky-tonight`** carries, packed inline, the positions of 632 bright stars
+  and the constellation figures from
+  [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause,
+  © 2015 Olaf Frohn), and the IGRF-14 geomagnetic field coefficients (IAGA
+  Division V-MOD, public). It fetches cloud forecasts from
+  [Open-Meteo](https://open-meteo.com) (CC BY 4.0) and the Space Station's
+  orbit from wheretheiss.at.
 
 ## Adding one
 
