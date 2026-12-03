@@ -127,7 +127,7 @@ body.look3{ --acc:#ffd27a; --ink:#ffeccc; --muted:#c7a570; --line:rgba(255,200,1
     <li><b>Rain</b>: rain and snow rates worked out from satellites by NASA (IMERG), usually 4 to 6 hours behind.</li>
     <li><b>Storms</b>: tropical depressions, tropical storms, hurricanes, typhoons and cyclones being followed by GDACS (United Nations and European Commission), with the track and forecast cone when you tap one.</li>
     <li><b>Flights</b>: aircraft broadcasting their position (ADS-B) within about 460 km of the centre of the view, from adsb.lol volunteers (ODbL). Aircraft without a transponder, or outside volunteer coverage, do not appear. Positions are moved along their heading between updates.</li>
-    <li><b>Aircraft photos</b>: a typical picture of the aircraft type from Wikipedia, with its credit. It is an example of the type, not the aircraft you tapped, and types the app does not recognise show no picture.</li>
+    <li><b>Aircraft photos</b>: a photo of the very aircraft you tapped when Planespotters.net has one, credited to its photographer. Otherwise a typical picture of the aircraft type from Wikipedia, marked as an example of the type. Types the app does not recognise show no picture.</li>
     <li><b>Military</b>: aircraft flagged as military in the same data, worldwide. The flag comes from public registers and can be wrong.</li>
     <li><b>Satellites</b>: space stations and the brightest satellites; <b>GPS</b>: the navigation satellites. Positions are calculated on your phone from orbit data published by CelesTrak, and are good to a few tens of kilometres.</li>
     <li><b>Quakes</b>: magnitude 2.5 and above in the past day, from the US Geological Survey.</li>
@@ -838,6 +838,26 @@ function typePic(code){
   }).catch(function(){ typePics[code] = null; return null; });
 }
 
+/* A photo of this very aircraft, by its transponder address. Planespotters asks every caller to say who they are,
+   so the request carries the app's name and a contact address; that needs MyLLM's own fetch (a web page cannot set it).
+   The picture must link to its page and credit the photographer. */
+var CONTACT = "MyLLM-EarthLive/4 (+mailto:live-earth@opticell-limited.com)", exactPics = {};
+function exactPic(hex, reg){
+  /* addresses that are placeholders, not aircraft, can still have a picture filed under them */
+  if(!window.myllmFetch || !/^[0-9a-f]{6}$/i.test(hex || "") || /^(0{5}|f{5})/i.test(hex)) return Promise.resolve(null);
+  if(exactPics[hex]) return exactPics[hex];
+  var want = String(reg || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return exactPics[hex] = myllmFetch("https://api.planespotters.net/pub/photos/hex/" + hex.toLowerCase(), {headers:{"User-Agent":CONTACT}}).then(function(r){
+    if(!r || !r.ok) throw new Error("HTTP");
+    var ph = (JSON.parse(r.body).photos || [])[0], th = ph && (ph.thumbnail_large || ph.thumbnail);
+    if(!th || !/^https:\/\/t\.plnspttrs\.net\//.test(th.src) || !/^https:\/\/www\.planespotters\.net\//.test(ph.link || "")) return null;
+    /* when the feed gives a registration, the photo's page must be for that registration: "This aircraft" has to be true */
+    var slug = (/\/photo\/\d+\/([^?]*)/.exec(ph.link) || [])[1] || "";
+    if(want && slug.indexOf(want + "-") !== 0) return null;
+    return {exact:true, src:th.src, page:ph.link, by:plain(ph.photographer).slice(0, 70)};
+  }).catch(function(){ exactPics[hex] = null; return null; });
+}
+
 /* ---------------- selection and the card ---------------- */
 function selPos(){
   if(!sel) return null;
@@ -855,8 +875,8 @@ function selPos(){
 function select(hit, near){
   sel = hit ? {layer:hit.layer, o:hit.o, near:(near || []).map(function(h){ return {layer:h.layer, o:h.o}; })} : null; tracking = false;
   if(sel && sel.layer === "storms") stormTrack(sel.o);
-  if(sel && (sel.layer === "flights" || sel.layer === "mil") && TYPES[sel.o.type]){
-    var mine = sel; typePic(sel.o.type).then(function(pic){ if(pic && sel === mine){ sel.pic = pic; cardKey = ""; paintCard(); clearCard(); } });
+  if(sel && (sel.layer === "flights" || sel.layer === "mil")){
+    var mine = sel; exactPic(sel.o.id, sel.o.reg).then(function(pic){ return pic || typePic(mine.o.type); }).then(function(pic){ if(pic && sel === mine){ sel.pic = pic; cardKey = ""; paintCard(); clearCard(); } });
   }
   cardKey = ""; paintCard(); clearCard();
 }
@@ -935,10 +955,11 @@ function paintCard(){
   cardKey = key; cardBody = body;
   var pc = sel.pic, shot = "";
   if(pc){
-    var im = '<img src="' + esc(pc.src) + '" alt="' + esc(pc.name) + '">';
+    var im = '<img src="' + esc(pc.src) + '" alt="' + esc(pc.exact ? "This aircraft" : pc.name) + '">';
     shot = (pc.page ? '<a class="pic" href="' + esc(pc.page) + '" target="_blank" rel="noopener">' + im + '</a>' : '<div class="pic">' + im + '</div>') +
+      (pc.exact ? '<p class="cred">This aircraft. Photo: © ' + esc(pc.by || "the photographer") + ', <a href="' + esc(pc.page) + '" target="_blank" rel="noopener">Planespotters.net</a></p>' :
       '<p class="cred">A ' + esc(pc.name) + ', not this aircraft. Photo: ' + esc(pc.by || "see source") + (pc.lic ? ', ' + esc(pc.lic) : '') +
-      ', <a href="' + esc(pc.file) + '" target="_blank" rel="noopener">Wikimedia Commons</a></p>';
+      ', <a href="' + esc(pc.file) + '" target="_blank" rel="noopener">Wikimedia Commons</a></p>');
   }
   c.innerHTML = shot + '<div id="cardBody">' + body + '</div>' +
     (sel.near.length ? '<div class="also"><span>Also here</span>' + sel.near.map(function(n, i){
