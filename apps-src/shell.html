@@ -8,86 +8,124 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="myllm:immersive" content="on">
+<meta name="myllm:intents" content="open-text">
 <title>Shell</title>
 <style>
+  :root{--bg:#0d1117;--fg:#d6deeb;--line:#1e2733;--line2:#2a3646;--chip:#111823;--chipfg:#9db2cd;--hi:#e7eef8;--dim:#6b7a90;--green:#7ee787;--blue:#58a6ff;--blue2:#79c0ff;--red:#ff7b72;--amber:#ffb86b;--violet:#c9a3ff;--youbg:#14233a;--workbg:#111b29;--workline:#23406a;--workfg:#cfe0f5;--stopbg:#2a1720;--stopline:#6e2b3a;--stopfg:#ff9aa8;--focus:#3c5680;--step:#2d3a4d;--note:#9fb3c8;--ph:#3f4c5f;--fs:13.5px;color-scheme:dark}
+  body.light{--bg:#fbfbf8;--fg:#24292f;--line:#d8dee4;--line2:#c4ccd6;--chip:#f0f2f5;--chipfg:#4a5a70;--hi:#0f1720;--dim:#6a7686;--green:#1a7f37;--blue:#0969da;--blue2:#0a58b8;--red:#cf222e;--amber:#9a5b00;--violet:#7a3fd0;--youbg:#e7f0fd;--workbg:#eef4fc;--workline:#b6d0f2;--workfg:#1f3a5f;--stopbg:#fdecee;--stopline:#f0b4bc;--stopfg:#b3261e;--focus:#6f9be0;--step:#c4ccd6;--note:#55657a;--ph:#a0a9b5;color-scheme:light}
+
   *{box-sizing:border-box}
-  body{margin:0;background:#0d1117;color:#d6deeb;
-       font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font:var(--fs)/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
        display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   /* phone on its side: keep clear of the notch and the rounded corners */
   body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-  header{padding:10px 14px;border-bottom:1px solid #1e2733;display:flex;align-items:center;gap:10px}
+  header{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
   /* v12: full screen (MyLLM 5.6.2+), with the header clear of the Dynamic
      Island — live env(), never measured — and a ✕ as the way out. */
   body.imm header{padding-top:calc(10px + env(safe-area-inset-top))}
-  header .imm-x{display:none;margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid #2a3646;
-                background:#111823;color:#9db2cd;place-items:center;padding:0;flex:none}
+  header .imm-x{display:none;margin-left:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);
+                background:var(--chip);color:var(--chipfg);place-items:center;padding:0;flex:none}
   body.imm header .imm-x{display:grid}
   header .imm-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
   header .imm-x:active{transform:scale(.94)}
   /* No pinch, no double-tap zoom: a terminal that rescales under your fingers
      feels flimsy. (The viewport meta stops the focus-zoom on the prompt.) */
   html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-  header b{font-size:14px;color:#e7eef8;font-weight:650}
-  header .hint{font-size:11.5px;color:#6b7a90}
+  header b{font-size:14px;color:var(--hi);font-weight:650}
+  header .hint{font-size:11.5px;color:var(--dim)}
   #out{flex:1;overflow:auto;padding:12px 14px 4px;white-space:pre-wrap;word-break:break-word}
-  .cmd{color:#7ee787}
+  .cmd{color:var(--green)}
   /* v13: your questions to MyLLM stand apart from its steps, notes and answers. */
-  .you{color:#e7eef8;background:#14233a;border-left:3px solid #58a6ff;border-radius:6px;
+  .you{color:var(--hi);background:var(--youbg);border-left:3px solid var(--blue);border-radius:6px;
        padding:7px 10px;margin:12px 0 6px;font-weight:550}
-  .you .who{color:#58a6ff;font-weight:650;margin-right:6px}
+  .you .who{color:var(--blue);font-weight:650;margin-right:6px}
   /* v13: the working bar — what MyLLM is doing right now, how long, and Stop. */
   .work{display:flex;align-items:center;gap:9px;margin:0 12px 8px;padding:8px 10px;border-radius:10px;
-        background:#111b29;border:1px solid #23406a;color:#9db2cd;font-size:12.5px}
+        background:var(--workbg);border:1px solid var(--workline);color:var(--chipfg);font-size:12.5px}
   .work[hidden]{display:none}
-  .work .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cfe0f5}
-  .work .t{color:#6b7a90;font-variant-numeric:tabular-nums;flex:none}
-  .work button{flex:none;background:#2a1720;border:1px solid #6e2b3a;color:#ff9aa8;border-radius:8px;padding:4px 10px;font:inherit}
-  .work .spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid #23406a;border-top-color:#58a6ff;animation:shspin .8s linear infinite}
+  .work .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--workfg)}
+  .work .t{color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
+  .work button{flex:none;background:var(--stopbg);border:1px solid var(--stopline);color:var(--stopfg);border-radius:8px;padding:4px 10px;font:inherit}
+  .work .spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--workline);border-top-color:var(--blue);animation:shspin .8s linear infinite}
   @keyframes shspin{to{transform:rotate(360deg)}}
-  @media (prefers-reduced-motion: reduce){ .work .spin{animation:none;border-top-color:#58a6ff} }
-  body.busy form{border-color:#23406a}
-  .err{color:#ff7b72}
-  .ok{color:#79c0ff}
-  .dim{color:#6b7a90}
-  .dir{color:#79c0ff;font-weight:650}
+  @media (prefers-reduced-motion: reduce){ .work .spin{animation:none;border-top-color:var(--blue)} }
+  body.busy form{border-color:var(--workline)}
+  .err{color:var(--red)}
+  .ok{color:var(--blue2)}
+  .dim{color:var(--dim)}
+  .dir{color:var(--blue2);font-weight:650}
   /* The composer, shaped like Claude Code's: one quiet bordered box with a
      chevron, the text filling it, and a status line underneath. No Run button —
      Return submits, and a button competing with the prompt is the thing that
      made this look like a form rather than a terminal. */
-  .composer{padding:0 12px calc(12px + env(safe-area-inset-bottom));background:#0d1117}
-  .composer hr{border:0;border-top:1px solid #1e2733;margin:0 -12px 10px}
-  form{display:flex;gap:9px;align-items:center;background:#0d1117;
-       border:1px solid #2a3646;border-radius:10px;padding:11px 12px}
-  form:focus-within{border-color:#3c5680}
-  .ps1{color:#6b7a90;align-self:center;user-select:none}
-  input{flex:1;min-width:0;background:transparent;border:0;color:#d6deeb;padding:0;
-        font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+  .composer{padding:0 12px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+  .composer hr{border:0;border-top:1px solid var(--line);margin:0 -12px 10px}
+  form{display:flex;gap:9px;align-items:center;background:var(--bg);
+       border:1px solid var(--line2);border-radius:10px;padding:11px 12px}
+  form:focus-within{border-color:var(--focus)}
+  .ps1{color:var(--dim);align-self:center;user-select:none}
+  input{flex:1;min-width:0;background:transparent;border:0;color:var(--fg);padding:0;
+        font:var(--fs) ui-monospace,SFMono-Regular,Menlo,monospace}
   input:focus{outline:none}
-  input::placeholder{color:#3f4c5f}
+  input::placeholder{color:var(--ph)}
   /* One line, always. A status bar that wraps stops reading as a status bar —
      the left half truncates, the right half is short enough never to. */
   .statusbar{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
-             padding:8px 3px 0;font-size:11.5px;color:#6b7a90;white-space:nowrap}
-  .statusbar .left{color:#7ee787;overflow:hidden;text-overflow:ellipsis;min-width:0}
-  .statusbar .right{color:#6b7a90;flex:none}
+             padding:8px 3px 0;font-size:11.5px;color:var(--dim);white-space:nowrap}
+  .statusbar .left{color:var(--green);overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .statusbar .right{color:var(--dim);flex:none}
   .chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 10px}
-  .chip{background:#111823;border:1px solid #1e2733;color:#9db2cd;border-radius:999px;
+  .chip{background:var(--chip);border:1px solid var(--line);color:var(--chipfg);border-radius:999px;
         padding:6px 11px;font-size:12px;white-space:nowrap}
-  .ask{color:#c9a3ff}
-  .step{color:#6b7a90;border-left:2px solid #2d3a4d;padding-left:9px;margin:3px 0}
-  .say{color:#e7eef8;border-left:2px solid #7ee787;padding-left:9px;margin:6px 0 8px;white-space:pre-wrap}
-  .note{color:#9fb3c8;font-style:italic;padding-left:11px;margin:4px 0;white-space:pre-wrap}
-  .propose{color:#ffb86b;border-left:2px solid #ffb86b;padding-left:9px;margin:6px 0}
-  .ps1{color:#7ee787;align-self:center;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
+  .ask{color:var(--violet)}
+  .step{color:var(--dim);border-left:2px solid var(--step);padding-left:9px;margin:3px 0}
+  .say{color:var(--hi);border-left:2px solid var(--green);padding-left:9px;margin:6px 0 8px;white-space:pre-wrap}
+  .note{color:var(--note);font-style:italic;padding-left:11px;margin:4px 0;white-space:pre-wrap}
+  .propose{color:var(--amber);border-left:2px solid var(--amber);padding-left:9px;margin:6px 0}
+  .ps1{color:var(--green);align-self:center;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis}
   /* Tappable paths: a phone has no Tab key, so anything the shell prints that
      you might type next can be tapped into the prompt instead. */
-  .path{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:#3c5680;text-underline-offset:3px}
-  .chip.comp{color:#7ee787;border-color:#2d3a4d}
-  .chip.dirc{color:#79c0ff}
-  .chip.undo{color:#ffb86b}
-  .hit{color:#6b7a90}
-  .hit b{color:#e7eef8;font-weight:650}
+  .path{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--focus);text-underline-offset:3px}
+  .chip.comp{color:var(--green);border-color:var(--step)}
+  .chip.dirc{color:var(--blue2)}
+  .chip.undo{color:var(--amber)}
+  .hit{color:var(--dim)}
+  .hit b{color:var(--hi);font-weight:650}
+
+  /* ---- v18 ---- */
+  .pic{display:block;max-width:min(100%,420px);max-height:320px;border-radius:8px;border:1px solid var(--line);margin:4px 0}
+  .chip.pin{color:var(--amber);border-color:var(--step)}
+  /* nano: the whole file, full screen, sized to what the keyboard leaves */
+  #ed{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:20;background:var(--bg);display:flex;flex-direction:column;
+      padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  #ed[hidden]{display:none}
+  .edbar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+  .edbar span{flex:1;min-width:0;text-align:center;color:var(--hi);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .edbar button,.edkeys button{font:inherit;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--chipfg);padding:7px 12px}
+  .edbar #edSave{color:var(--green);border-color:var(--focus);font-weight:650}
+  #edText{flex:1;min-height:0;width:100%;resize:none;border:0;outline:0;background:var(--bg);color:var(--fg);padding:12px 14px;
+          font:var(--fs)/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;tab-size:2}
+  .edfoot{display:flex;align-items:center;gap:10px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--dim);font-size:11.5px}
+  .edfoot #edPos{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .edkeys{display:flex;gap:5px;flex:none}
+  .edkeys button{padding:4px 9px;font-size:12px}
+  /* the files pane: only where there is room for it (a Mac, an iPad) */
+  #pane{display:none}
+  @media (min-width:900px){
+    body:not(.nopane){padding-left:calc(248px + env(safe-area-inset-left))}
+    body:not(.nopane) #pane{display:block;position:fixed;left:env(safe-area-inset-left);top:0;bottom:0;width:248px;overflow:auto;
+        border-right:1px solid var(--line);background:var(--chip);padding:calc(10px + env(safe-area-inset-top)) 8px 12px}
+    #out,.composer,.chips,header{max-width:1100px}
+  }
+  .ptitle{color:var(--green);font-weight:650;padding:4px 8px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--fg);
+        background:none;border:0;border-radius:6px;padding:5px 8px;cursor:pointer}
+  .prow span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow i{font-style:normal;color:var(--dim);flex:none}
+  .prow:hover{background:var(--line)}
+  .prow.pdir{color:var(--blue2);font-weight:650}
+  .pempty{color:var(--dim);padding:5px 8px}
 </style><style>:root{--build-id:"301f85fd18";--grain:0.993312008399;}</style>
 </head>
 <body>
@@ -98,6 +136,7 @@
   <button type="button" class="imm-x" aria-label="Close Shell" onclick="shellClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </header>
 
+<div id="pane" aria-label="Files in this folder"></div>
 <div id="out"></div>
 
 <div class="work" id="work" hidden role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><span class="txt" id="workTxt">MyLLM is thinking…</span><span class="t" id="workT">0s</span><button type="button" id="workStop">Stop</button></div>
@@ -264,8 +303,8 @@ var batchId = null;      /* set while an approved batch runs, so undo reverses a
 var batchWhy = '';       /* v15: the reason given for that batch, kept in the log */
 var RC = '.shellrc';     /* optional startup script, in the workspace root */
 var ASK_MAX = 8000;      /* how much material one `ask` may carry; a small on-device model has a small window */
-var VERBS = ['ls','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','ask','dictate','open','share','mkdir','mv','cp','write','replace','edit','rm','rmdir','undo','log','revert','trash','restore','alias','unalias','mark','sh','cd','pwd','clear','help'];
-var KNOWN = VERBS.concat(['dir']);   /* everything the switch below answers to */
+var VERBS = ['ls','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','ask','dictate','open','share','echo','test','set','unset','zip','unzip','checksum','dupes','get','nano','scan','look','photo','each','continue','save','pin','unpin','tile','chat','remember','size','theme','pane','mkdir','mv','cp','write','replace','edit','rm','rmdir','undo','log','revert','trash','restore','alias','unalias','mark','sh','cd','pwd','clear','help'];
+var KNOWN = VERBS.concat(['dir', 'curl']);   /* everything the switch below answers to */
 function inTrash(path){ return path === TRASH || path.indexOf(TRASH + '/') === 0; }
 /* v12 (#9): the assistant's scratch space. Hidden like .trash, always at the
    workspace root, capped, emptied each time Shell opens — and the ONE place
@@ -328,6 +367,7 @@ async function paintPrompt(){
       r.textContent = list.length + (list.length === 1 ? ' file' : ' files') + '  \u00b7  ' + bytes(total);
     }catch(e){ r.textContent = ''; }
   }
+  paintPane();
 }
 
 /* Two lines an entry, not one padded to a column. The old shape assumed a
@@ -366,7 +406,25 @@ var HELP = [
   ['… | xargs head -n 3', 'run a command on piped paths'],
   ['du', 'space used per folder'],
   ['check apps/<app>.html', 'open a saved app unseen, report errors'],
+  ['checksum <path>   dupes', 'a file\'s SHA-256 / files held twice'],
+  '',  ['name=value   $name', 'a variable ($DATE, $PWD are built in)'],
+  ['$(command)', 'its output, dropped into the line'],
+  ['for f in *.md; do … $f; done', 'the same commands for each file'],
+  ['if test -e a.md; then …; fi', 'only when it holds (else … too)'],
+  ['sh <path> a b', 'a script with $1 $2 (loops, tests)'],
+  ['echo <text>   set', 'print text / list your variables'],
+  ['each *.md <command>', 'one command over many files'],
+  ['each *.md ask "sum up"', 'the model on each, paced; resumes'],
   '',
+  ['nano <path>', 'edit a file in a full-screen editor'],
+  ['zip <folder>   unzip <a.zip>', 'pack / unpack (unzip -l lists)'],
+  ['get <url>', 'a web page as text (-o saves a file)'],
+  ['scan   photo   look "…"', 'scan text / save a picture / ask one'],
+  ['pin <command>', 'a one-tap button for it (unpin N)'],
+  ['… | tile "label"', "show a line on Shell's tile"],
+  ['… | chat   remember "…"', 'to the MyLLM chat / to its memory'],
+  '',
+
   ['a ; b   a && b', 'one after another / only if a worked'],
   ['sh <path>', 'run a file of commands (asks first)'],
   '',
@@ -416,6 +474,10 @@ var HELP = [
   ['preview <change>', 'what a change would do, safely'],
   ['date   info', 'the time / the workspace at a glance'],
   ['scratch [clear]', "the assistant's notes (no approval)"],
+  ['continue', 'let MyLLM carry on where it paused'],
+  ['save <name>', 'keep the commands it ran as a script'],
+  ['size 16   theme light', 'text size / dark, light or auto'],
+  ['pane', 'the files list beside a wide window'],
   '',
   'Anything else is a question for MyLLM. It',
   'can run the read-only commands above to',
@@ -560,7 +622,7 @@ function splitPipeline(line){
   var text = String(line || '');
   for (var i = 0; i < text.length; i++){
     var c = text.charAt(i);
-    if (q){ cur += c; if (c === q) q = null; continue; }
+    if (q){ cur += c; if (c === '\\' && text.charAt(i + 1) === q){ cur += q; i++; } else if (c === q) q = null; continue; }
     if (c === '"' || c === "'"){ q = c; cur += c; continue; }
     /* v10: a /regex/ word is quoted too, so  grep /a(b|c)/  stays one stage.
        Only when it opens a word and closes before a space or the end: an
@@ -599,7 +661,7 @@ function expandAlias(stage){
    word keep their ; — the same care splitPipeline takes with |. Each part
    says what came before it: '' for the first, then ';' or '&&'. */
 function splitCommands(line){
-  var parts = [], cur = '', q = null, depth = 0, op = '';
+  var parts = [], cur = '', q = null, depth = 0, op = '', sub = 0;
   var text = String(line || '');
   var cut = function(next){ if (cur.trim()) parts.push({ cmd: cur.trim(), op: op }); cur = ''; op = next; };
   for (var i = 0; i < text.length; i++){
@@ -616,8 +678,12 @@ function splitCommands(line){
     }
     if (c === '{'){ depth++; cur += c; continue; }
     if (c === '}'){ if (depth) depth--; cur += c; continue; }
-    if (!depth && (c === ';' || c === '\n' || c === '\r')){ cut(';'); continue; }
-    if (!depth && c === '&' && text.charAt(i + 1) === '&'){ cut('&&'); i++; continue; }
+    /* v18: $( … ) is one piece, whatever is inside it. */
+    if (c === '$' && text.charAt(i + 1) === '('){ sub++; cur += '$('; i++; continue; }
+    if (sub && c === '('){ sub++; cur += c; continue; }
+    if (sub && c === ')'){ sub--; cur += c; continue; }
+    if (!depth && !sub && (c === ';' || c === '\n' || c === '\r')){ cut(';'); continue; }
+    if (!depth && !sub && c === '&' && text.charAt(i + 1) === '&'){ cut('&&'); i++; continue; }
     cur += c;
   }
   cut('');
@@ -625,8 +691,8 @@ function splitCommands(line){
 }
 /* The commands whose last argument is free text: "write list.md milk; eggs"
    is one command, and has been since v1. */
-var FREE_TEXT = ['write', 'ask', 'alias', 'replace', 'edit'];
-async function runSeq(line){
+var FREE_TEXT = ['write', 'ask', 'alias', 'replace', 'edit', 'echo', 'chat', 'remember', 'look'];
+async function runSeqPlain(line){
   var parts = isCommandLine(line) ? splitCommands(line) : [];
   if (parts.length < 2) return runLine(line);
   for (var i = 0; i < parts.length; i++){
@@ -665,7 +731,12 @@ function isCommandLine(line){
   var first = (tokenize(line)[0] || '').toLowerCase();
   if (!first) return false;
   if (first.charAt(0) === '!') return true;
-  return KNOWN.indexOf(first) >= 0 || Object.prototype.hasOwnProperty.call(aliases, first);
+  /* v18: name=value, and a whole loop or test written on one line. */
+  var whole = String(line).trim();
+  if (/^[A-Za-z_][A-Za-z0-9_]*=\S/.test(whole) && KNOWN.indexOf(first.split('=')[0]) < 0) return true;
+  if (FOR_LINE.test(whole) || IF_LINE.test(whole)) return true;
+  if (Object.prototype.hasOwnProperty.call(aliases, first)) return true;
+  return KNOWN.indexOf(first) >= 0 && looksLikeCommand(first, whole);
 }
 
 /* Every stage read-only, and nothing being written to a file. Both callers run
@@ -673,6 +744,7 @@ function isCommandLine(line){
    has to count as a mutation here even though every verb in it is read-only. */
 function unsafeReason(line, allowed){
   if (splitCommands(line).length > 1) return 'one command per step here: ; and && are not run unattended (put a pattern that holds one in quotes)';
+  if (/\$\(/.test(line) || ASSIGN_RX.test(String(line).trim())) return 'variables and $( … ) are not run unattended — write the command out in full';
   var pl = splitPipeline(line);
   if (pl.redirect) return 'writing to a file with > or >> is a change — propose it instead';
   if (!pl.stages.length) return 'empty command';
@@ -682,6 +754,8 @@ function unsafeReason(line, allowed){
     if (allowed.indexOf(v) < 0) return '"' + v + '" changes things, so it needs the user: propose it (read-only: ' + allowed.join(', ') + ')';
     /* xargs runs another command: that one has to be read-only too. */
     if (v === 'xargs'){ var inner = (tk[1] || '').toLowerCase(); if (allowed.indexOf(inner) < 0) return 'xargs ' + inner + ' changes things — propose it instead'; }
+    /* each runs another command too, once per file. */
+    if (v === 'each'){ var ep = eachParts(pl.stages[i]); var eWhy = ep ? unsafeReason(ep.cmd, allowed) : 'each needs a command to run'; if (eWhy) return 'each: ' + eWhy; }
   }
   return null;
 }
@@ -734,6 +808,8 @@ async function loadState(){
   try { var lg = JSON.parse(await store.getItem(LOG_KEY) || '[]'); if (Array.isArray(lg)) changeLog = lg.slice(-200); } catch(e){}
   try { var us = JSON.parse(await store.getItem(UNDO_KEY) || '[]'); if (Array.isArray(us)) undoStack = us.slice(-30); } catch(e){}
   try { var mk = JSON.parse(await store.getItem(MARK_KEY) || '{}'); if (mk && typeof mk === 'object') marks = mk; } catch(e){}
+  try { var pn = JSON.parse(await store.getItem(PIN_KEY) || '[]'); if (Array.isArray(pn)) PINS = pn.filter(function(x){ return x && typeof x.cmd === 'string'; }).slice(0, 12); } catch(e){}
+  try { var lk = JSON.parse(await store.getItem(LOOK_KEY) || 'null'); if (lk && typeof lk === 'object'){ if (+lk.size) LOOKS.size = Math.max(11, Math.min(22, +lk.size)); if (['dark', 'light', 'auto'].indexOf(lk.theme) >= 0) LOOKS.theme = lk.theme; LOOKS.pane = lk.pane !== false; } } catch(e){}
   hIndex = cmdHistory.length;
 }
 /* Written on every command rather than debounced: a command is something a
@@ -781,7 +857,7 @@ function expandBang(line){
 /* .shellrc: the lines that run when Shell opens. Nobody is at the prompt yet,
    so it is held to the same bar as the agent — look around, set up, change
    nothing. A rm in a startup file would run before you could stop it. */
-var RC_SAFE = ['cd','alias','unalias','mark','clear','ls','dir','tree','pwd','du','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','log'];
+var RC_SAFE = ['cd','alias','unalias','mark','clear','ls','dir','tree','pwd','du','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','log','echo','test','set','checksum','dupes'];
 async function runRC(){
   var text = null;
   try { text = await files.read(RC); } catch(e){}
@@ -790,6 +866,9 @@ async function runRC(){
   for (var i = 0; i < lines.length; i++){
     var l = lines[i].trim();
     if (!l || l.charAt(0) === '#') continue;
+    /* v18: a plain name=value sets a variable for the session. */
+    var rcSet = /^([A-Za-z_][A-Za-z0-9_]*)=([^$`]*)$/.exec(l);
+    if (rcSet && KNOWN.indexOf(rcSet[1].toLowerCase()) < 0){ VARS[rcSet[1]] = unquote(rcSet[2]); continue; }
     var why = unsafeReason(l, RC_SAFE);
     if (why){ print(RC + ':' + (i + 1) + ': skipped — ' + why, 'err'); continue; }
     try { await runLine(l); } catch(e){ print(RC + ':' + (i + 1) + ': ' + (e && e.message || e), 'err'); }
@@ -798,10 +877,12 @@ async function runRC(){
 }
 
 /* ---------- a line, end to end ---------- */
-async function runLine(line){
+async function runLine(line, sin0){
   var text = String(line || '').trim();
   if (!text) return;
   if (!isCommandLine(text)){ stdin = null; return run(text); }
+  /* pin keeps the whole line, pipes and all: it is saved, not run. */
+  if (word1(text).toLowerCase() === 'pin'){ stdin = null; return run(text); }
 
   var pl = splitPipeline(text);
   if (!pl.stages.length) return;
@@ -815,7 +896,7 @@ async function runLine(line){
       if (KNOWN.indexOf(sv) < 0) return print('stage ' + (si + 1) + ' (' + pl.stages[si] + ') is not a command: a | outside quotes or /regex/ starts a new stage. Put the pattern in quotes or /…/.', 'err');
     }
   }
-  var piped = null;
+  var piped = sin0 == null ? null : sin0;
   for (var i = 0; i < pl.stages.length; i++){
     var stage = expandAlias(pl.stages[i]);
     stdin = piped;
@@ -985,9 +1066,41 @@ var MAN = {
   date: ['date  today, time, zone, ISO and unix time'],
   scratch: ['scratch  what is in .scratch, the assistant\'s working paper   scratch clear  empty it', 'the assistant may write there without asking; 200 KB; emptied each time Shell opens; hidden from ls (ls -a shows it)'],
   info: ['info  the workspace at a glance: files, size of 25 MB, top folders, newest changes, oldest file, bookmarks'],
+  echo: ['echo <text>  prints it ($name and $(command) are filled in first)', 'echo "line" >> notes.md  adds a line to a file'],
+  test: ['test -e <path> exists   -f a file   -d a folder   -s not empty', 'test -z "$x" empty   -n "$x" not empty   a = b   a != b   3 -gt 2 (-lt -ge -le -eq -ne)', 'test ! -e x  the opposite.  For  if test …; then …; fi  and  test -e a.md && cat a.md'],
+  set: ['set  lists your variables.  name=value sets one,  $name  or  ${name}  uses it,  unset name  forgets it', 'built in: $DATE (2026-12-03), $TIME, $PWD.  $(command) is that command\'s output', 'inside \'single quotes\' nothing is replaced; a $word that is not a variable is left as typed', 'variables last until Shell closes; put name=value lines in .shellrc to have them every time'],
+  unset: ['unset <name…>  forget variables'],
+  zip: ['zip <folder or file>  makes <name>.zip beside it', 'zip <name.zip> <paths…>  several things (globs work) into one archive', 'undo moves the archive to .trash;  share <name.zip>  sends it'],
+  unzip: ['unzip <archive.zip> [folder]  unpacks into a NEW folder — nothing is ever written over', 'unzip -l <archive.zip>  lists what is inside without unpacking'],
+  checksum: ['checksum <path…>  the SHA-256 of each file (text or not); also reads a pipe'],
+  dupes: ['dupes [folder]  files that hold exactly the same thing, biggest waste first, oldest copy marked'],
+  get: ['get <url>  fetches a web page and prints it as readable text (menus, scripts and styling removed)', '-r  as it came (the HTML, JSON or text itself)   -o <file>  save it — pictures, PDFs and zips too', 'get example.com/page | ask "summarise" > note.md', 'this is the one command that reaches outside your device; the assistant must ask before using it', 'needs "Allow apps to use the network" in MyLLMos settings; 5 MB at most'],
+  nano: ['nano <path>  a full-screen editor: Save, Cancel (asks before dropping changes), a row of keys the phone hides', 'a path that does not exist starts a new file.  ⌘S saves and Esc cancels with a keyboard', 'undo  puts the old text back after a save'],
+  scan: ['scan  opens the document scanner and prints the text it read.  scan > receipt.md  keeps it'],
+  look: ['look "what does this say?"  take or choose a picture and ask the vision model about it', 'the picture is chosen there and then; it is not saved (photo saves one)'],
+  photo: ['photo [name]  take or choose a picture and save it in this folder (photo-<date>.jpg by default)', 'cat <picture>  shows it;  share  sends it'],
+  each: ['each <files…> <command>  runs the command once per file, the file piped in', 'each notes/*.md ask "one-line summary" > index.md   → name: summary, a line per file', 'each *.md wc -l      each *.md "head -n 5 | ask \'title?\'"  (quote a pipeline to run it per file)', '{} in the command is replaced by the path instead:  each *.txt cp {} backup/', 'with ask it keeps inside the model\'s limit (about 6 s a file), shows progress, and Stop is safe:', 'the same line again carries on where it stopped.  -q leaves the names out.  200 files at most'],
+  'continue': ['continue  when MyLLM pauses after its steps (or you tap Stop), this lets it carry on with what it has already read'],
+  save: ['save <name>  after MyLLM answers, keeps the commands it ran (and the changes you approved) as <name>.sh', 'sh <name>.sh  then repeats them with no model involved.  -f replaces an existing script'],
+  pin: ['pin <command>  makes a one-tap button above the prompt (shown when the line is empty); 12 at most', 'pin cat todo.md | ask "what is next?"      pin  lists them      unpin <number>  removes one'],
+  unpin: ['unpin <number>  remove a pinned command (pin  lists them with their numbers)'],
+  tile: ['… | tile [label]  puts the first line on Shell\'s tile on the MyLLMos home screen', 'cat todo.md | wc -l | tile "to do"      tile "back at 3"      tile clear'],
+  chat: ['… | chat ["question"]  puts the text in the MyLLM chat box, ready for you to send (2,000 characters at most)', 'chat "a message"  on its own does the same with just the message'],
+  remember: ['remember "one short line"  saves it to MyLLM\'s memory, so the assistant knows it in every chat (280 characters)', 'needs "Allow apps to use memory" in MyLLMos settings'],
+  size: ['size <12–22>   size +   size -   the text size, kept between visits'],
+  theme: ['theme dark | light | auto  (auto follows the device), kept between visits'],
+  pane: ['pane [on|off]  the files list beside the terminal when the window is wide (a Mac, an iPad): click a folder to go in, a file to use its name'],
   check: ['check apps/<app>.html  open a saved app out of sight and report errors (with line numbers) or a blank screen', 'apps/ holds your saved MyLLMos apps (MyLLM 5.9.7+): read, grep, edit, replace, undo, versions, revert — create, delete and rename stay in MyLLMos']
 };
 var CHANGES = [
+  'Shell v18 (3 Dec 2026)',
+  '  variables, $(command), for … do … done and if … then … fi — at the prompt and in scripts (sh x.sh a b)',
+  '  each <files> <command>: one command over many files; with ask it paces itself and can resume',
+  '  nano <file>: a full-screen editor · zip / unzip · get <url>: a web page as text',
+  '  scan, photo, look: the scanner and the camera · cat shows a picture · checksum, dupes',
+  '  continue: MyLLM carries on where it paused · save <name>: keep what it ran as a script',
+  '  pin: one-tap buttons · tile: a line on Shell\'s tile · chat and remember: hand text to MyLLM',
+  '  size, theme light, and a files pane beside the terminal on a wide window · Shell is in Files\' "Open with"',
   'Shell v17 (25 Nov 2026)',
   '  paste several lines: Shell lists them and runs them in order on  y  (they used to run as one)',
   '  a ; b  and  a && b  run commands one after another · sh <path> runs a file of commands',
@@ -1425,6 +1538,11 @@ async function run(line){
   var target = ops.length ? resolve(ops[0]) : cwd;
   var snap = await snapshot(!!flags.a || isHidden(target));
 
+  /* v18. A line that only starts with one of these words but is really a
+     sentence ("save my notes somewhere tidy") falls through to the assistant. */
+  if (Object.prototype.hasOwnProperty.call(EXTRA, verb) && (sin != null || isCommandLine(line)))
+    return EXTRA[verb]({ line: line, sin: sin, argv: raw, ops: ops, flags: flags, longs: longs, snap: snap, all: lastSnap || snap, target: target });
+
   switch (verb){
     case 'help': printHTML(helpHTML()); return;
     case 'clear': out.innerHTML = ''; return;
@@ -1489,7 +1607,7 @@ async function run(line){
         var cp1 = cps[ci1];
         if (cp1.noMatch){ print('no file matches ' + cp1.noMatch, 'err'); failed++; continue; }
         var t1 = await files.read(cp1);
-        if (t1 == null){ print('No such file: ' + cp1, 'err'); failed++; continue; }
+        if (t1 == null){ if (await showBinary(cp1, snap)) continue; print('No such file: ' + cp1, 'err'); failed++; continue; }
         if (multi) printHTML((ci1 ? '\n' : '') + '<span class="dim">==&gt; </span>' + pathHTML(cp1) + '<span class="dim"> &lt;==</span>');
         print(cut1(t1));
         if (!multi && !nChars && verb !== 'cat' && t1.split('\n').length > n) note('[' + t1.split('\n').length + ' lines total]');
@@ -2124,6 +2242,12 @@ async function run(line){
       if (shText == null) return print('No such file: ' + target, 'err');
       var shLines = scriptLines(shText);
       if (!shLines.length) return print(target + ' has no commands in it', 'dim');
+      if (ops.length > 1 || hasProgram(shLines.join('\n'))){
+        /* v18: loops, tests, variables and arguments. */
+        var shWhy = offerProgram(shLines, 'sh ' + target + (ops.length > 1 ? ' ' + ops.slice(1).join(' ') : ''), ops.slice(1), target.split('/').pop());
+        if (shWhy) print(target + ': ' + shWhy, 'err');
+        return;
+      }
       for (var shi = 0; shi < shLines.length; shi++)
         if (!isCommandLine(shLines[shi])) return print('line ' + (shi + 1) + ' of ' + target + ' is not a command: ' + shLines[shi].slice(0, 60) + '   (help  lists the commands)', 'err');
       if (shLines.length > 50) print('only the first 50 lines will run', 'dim');
@@ -2381,6 +2505,7 @@ function opPaths(op){
   switch (op.type){
     case 'rm': case 'mv': return [op.from, op.to];
     case 'cp': return op.items.map(function(it){ return it.path; });
+    case 'made': return op.items.slice();
   }
   return [op.path];
 }
@@ -2446,6 +2571,7 @@ function describeOp(op){
     case 'mkdir': return 'created ' + op.path + '/';
     case 'write': return (op.how || (op.prev == null ? 'created ' : 'changed ')) + op.path;
     case 'revert': return 'reverted ' + op.path;
+    case 'made': return 'made ' + op.items.join(', ');
     case 'cp': {
       var names = op.items.map(function(it){ return it.path; });
       return names.length === 1 ? 'copied to ' + names[0]
@@ -2466,6 +2592,15 @@ async function undoOne(op){
     }
     case 'mv': await files.move(op.to, op.from); print(op.to + ' -> ' + op.from, 'ok'); break;
     case 'mkdir': await files.removeFolder(op.path, false); print('removed ' + op.path + '/', 'ok'); break;
+    case 'made':
+      /* An archive, an unpacked folder, a saved picture: to the trash, like rm. */
+      await snapshot(true);
+      for (var mi = 0; mi < op.items.length; mi++){
+        var mp = op.items[mi];
+        if (!lastSnap.files.some(function(x){ return x.path === mp; }) && lastSnap.folders.indexOf(mp) < 0){ print(mp + ' is no longer there', 'dim'); continue; }
+        await files.move(mp, trashPath(mp)); print('moved ' + mp + ' to ' + TRASH, 'ok');
+      }
+      break;
     case 'write':
       if (op.prevLost){ print('cannot undo ' + op.path + ': the earlier text was too big to keep after Shell closed — try  history ' + op.path, 'err'); return false; }
       if (op.prev == null){ await files.remove(op.path); print('removed ' + op.path, 'ok'); }
@@ -2538,7 +2673,7 @@ function listing(snap, root, recursive, sortBy, opt){
    proposal the user has to accept: a model running rm across someone's
    documents unattended is the one outcome worth designing against. */
 
-var READ_ONLY = ['ls','dir','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','pwd','log','check'];
+var READ_ONLY = ['ls','dir','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','pwd','log','check','echo','test','set','checksum','dupes'];
 /* The assistant may also cd — its own working folder, put back afterwards. */
 var AGENT_OK = READ_ONLY.concat(['cd', 'scratch']);
 /* Writes the assistant may make without asking: into .scratch only. A pipeline
@@ -2601,6 +2736,7 @@ function systemPrompt(listing){
     'To change part of a file, propose a SMALL edit rather than rewriting it: replace <path> "old text" "new text" (every occurrence; -1 for the first only), or edit <path> <A-B> "new lines" (\\n for a line break; empty text deletes the lines; <A>+ inserts after line A). The user sees the diff before approving. Use write only for a new file or a full rewrite.',
     '',
     'More read-only tools: tr, paste, comm, awk \'{print $N}\', xargs <read-only command> (e.g. grep -l x | xargs head -n 3), date, info, and man <command> for its exact flags. Run `man <cmd>` instead of guessing a flag; `changes` lists what Shell can do now.',
+    'Also read-only: echo, test -e <path>, checksum <path>, dupes [folder]. These need the user, so PROPOSE them (never run): get <url> (a web page as text; `get <url> > page.md` keeps it — it is the only thing that leaves the device), zip <folder>, unzip <a.zip>, each <glob> <command> (one command over many files; `each notes/*.md ask "one-line summary" > index.md`). nano, scan, photo, look, pin are for the user to type. Do not use $variables or $( ) in what you run or propose. If you run out of steps the user can type `continue`, so say what is left to do.',
     'Before proposing a change you are unsure of, run `preview <the command>` (e.g. preview replace -E notes.md "re" "new", preview mv *.md archive): it shows exactly what would change, touching nothing. A batch cannot branch, so check first, then propose the exact steps.',
     'Scratch: you may WRITE working notes into /.scratch/ without asking — `write .scratch/notes.md "…"`, `grep -l x notes > .scratch/hits.txt`, `… >> .scratch/log.md`, replace/edit there too. It is hidden from the user\'s listings, capped at 200 KB, emptied each time Shell opens, and never the place for the user\'s documents: anything they should keep is still a proposal.',
     'Long output is cut at a line with a marker telling you how to read on. "Earlier in this session" tells you what became of your last proposals (approved, failed, or declined) — do not re-propose a declined change unless asked.',
@@ -2733,7 +2869,7 @@ function memoryText(keep){
   }).join('\n') + '\n\n';
 }
 
-async function agent(question){
+async function agent(question, resume){
   if (!window.myllmAsk){
     print('AI is off for apps — turn on "Allow apps to use the AI" in MyLLMos settings.', 'err');
     return;
@@ -2758,8 +2894,12 @@ async function agent(question){
   /* Each look the assistant takes. On a small model only the last two keep
      their output; older ones shrink to the command, so the request stays
      inside the phone's window however many steps it takes. */
-  var looks = [];
+  var looks = resume ? resume.looks : [];
   var tried = {}, repeats = 0;
+  if (resume){ if (resume.cwd != null) cwd = resume.cwd; print('carrying on: ' + question.slice(0, 80), 'note'); }
+  else lastSteps = { q: question, from: cwd, cmds: [] };
+  lastTask = null;
+  var park = function(){ lastTask = { question: question, looks: looks, cwd: cwd }; };
   var transcriptOf = function(){
     return opening + looks.map(function(l, k){
       return '\n\n' + (small && k < looks.length - 2 ? l.head + '\n(output read earlier)' : l.head + (l.body ? '\n' + l.body : ''));
@@ -2771,9 +2911,19 @@ async function agent(question){
     for (var step = 0; step < MAX_STEPS; step++){
       var raw;
       workStep(step ? 'MyLLM is thinking · step ' + (step + 1) : 'MyLLM is thinking…');
-      try { raw = await myllmAsk(transcriptOf() + '\n\nReply with one JSON object.', { system: small ? smallSystemPrompt(here) : systemPrompt(here) }); }
-      catch(e){ print('ask failed: ' + (e.message || e), 'err'); return; }
-      if (workStopped()){ print('stopped — ask again whenever you like', 'dim'); memo.said = '(stopped by the user)'; return; }
+      for (var att = 0; ; att++){
+        try { lastAI = Date.now(); raw = await myllmAsk(transcriptOf() + '\n\nReply with one JSON object.', { system: small ? smallSystemPrompt(here) : systemPrompt(here) }); break; }
+        catch(e){
+          /* v18: the model allows so many questions a minute. Wait once rather than give up. */
+          if (att === 0 && /rate|limit|too many|busy|try again/i.test(String(e && e.message || e))){
+            workStep('the model asked for a pause — trying again in 20 s');
+            if (await waitOrStop(AI_PAUSE)) continue;
+          }
+          park();
+          print('ask failed: ' + (e.message || e) + (looks.length ? '   (continue  picks up from here)' : ''), 'err'); return;
+        }
+      }
+      if (workStopped()){ park(); print('stopped — ' + (looks.length ? 'continue  picks up from here' : 'ask again whenever you like'), 'dim'); memo.said = '(stopped by the user)'; return; }
 
       var reply = parseReply(raw);
       if (!reply){
@@ -2852,7 +3002,8 @@ async function agent(question){
           agentRunning = true;
           var output;
           try { output = await runCaptured(cmd); } finally { agentRunning = false; }
-          if (workStopped()){ print('stopped — ask again whenever you like', 'dim'); return; }
+          lastSteps.cmds.push(cmd);
+          if (workStopped()){ park(); print('stopped — continue  picks up from here', 'dim'); return; }
           /* A scratch write changes what a later read will find. */
           if (isScratch) tried = {}; else tried[tKey] = { step: step + 1, status: (/\[status: ([^\]]*)\]\s*$/.exec(output || '') || [0, 'ok'])[1] };
           looks.push({ head: 'Assistant ran: ' + cmd + (cwd ? '  (working folder /' + cwd + ')' : ''), body: 'Output:\n' + (output || '(no output)') });
@@ -2862,11 +3013,953 @@ async function agent(question){
       print(String(raw).trim(), 'say');
       return;
     }
-    print('Stopped after ' + MAX_STEPS + ' steps. Ask something narrower, or run the commands yourself.', 'dim');
+    park();
+    print('Paused after ' + MAX_STEPS + ' steps. Type  continue  to let MyLLM carry on from here, or ask something narrower.', 'dim');
   } finally {
     if (ownBar) workEnd();
     if (cwd !== userCwd){ cwd = userCwd; paintPrompt(); }
   }
+}
+
+/* ---------- v18: variables, $(…), for and if ----------
+   A line (or a script) is cut into commands as before, then read as a small
+   program: plain commands, for … do … done, if … then … else … fi. Variables
+   are filled in just before each command runs, so  n=3; head -n $n a.md  works.
+
+   Three rules keep ordinary text safe. '…' is never touched. $name is only
+   replaced when that variable exists, so "costs $5" and awk "{print $2}" stay
+   as typed. $(…) only runs when what is inside starts with a command. And none
+   of it applies to what the assistant proposes: that runs exactly as shown. */
+var KEYWORDS = ['for', 'do', 'done', 'if', 'then', 'else', 'fi'];
+var ASSIGN_RX = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
+var FOR_LINE = /^for\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s[\s\S]*;\s*do\s[\s\S]*;\s*done\s*$/;
+var IF_LINE = /^if\s[\s\S]+;\s*then\s[\s\S]+;\s*fi\s*$/;
+function word1(s){ return (/^\S+/.exec(String(s).trim()) || [''])[0]; }
+function lookupVar(name){
+  if (/^\d$/.test(name)) return ARGS ? (ARGS[+name] == null ? '' : ARGS[+name]) : null;
+  if (name === '#') return ARGS ? String(ARGS.length - 1) : null;
+  if (name === '@' || name === '*') return ARGS ? ARGS.slice(1) : null;
+  if (name === 'PWD') return '/' + cwd;
+  if (name === 'DATE') return when(Date.now()).slice(0, 10);
+  if (name === 'TIME') return when(Date.now()).slice(11);
+  return Object.prototype.hasOwnProperty.call(VARS, name) ? VARS[name] : null;
+}
+/* A value dropped into a command keeps its shape: one word stays one word. */
+function quoteWord(v){
+  v = String(v);
+  return v === '' || /[\s|>;&"'$*?]/.test(v) ? '"' + v.replace(/"/g, '\\"') + '"' : v;
+}
+function closingParen(s, from){
+  var depth = 0, q = null;
+  for (var j = from; j < s.length; j++){
+    var ch = s.charAt(j);
+    if (q){ if (ch === q) q = null; continue; }
+    if (ch === '"' || ch === "'"){ q = ch; continue; }
+    if (ch === '(') depth++;
+    else if (ch === ')'){ depth--; if (!depth) return j; }
+  }
+  return -1;
+}
+async function expandVars(text){
+  var s = String(text), outv = '', q = null;
+  if (s.indexOf('$') < 0) return s;
+  for (var i = 0; i < s.length; i++){
+    var c = s.charAt(i);
+    if (q === "'"){ outv += c; if (c === "'") q = null; continue; }
+    if (c === '\\' && s.charAt(i + 1) === '$'){ outv += '$'; i++; continue; }
+    if (c === "'" && q !== '"'){ q = "'"; outv += c; continue; }
+    if (c === '"'){ q = q === '"' ? null : '"'; outv += c; continue; }
+    if (c !== '$'){ outv += c; continue; }
+    var val = null, len = 0, m;
+    if (s.charAt(i + 1) === '('){
+      var end = closingParen(s, i + 1), inner = end < 0 ? '' : s.slice(i + 2, end).trim();
+      if (inner && isCommandLine(inner)){
+        var innerX = await expandVars(inner);
+        var got = await captureOf(function(){ return runLine(innerX); }, true);
+        if (lastCaptureError) throw new Error('$(' + inner + ') failed: ' + got.split('\n')[0]);
+        val = got.replace(/\s+$/, ''); len = end - i;
+      }
+    } else if ((m = /^\{([A-Za-z_][A-Za-z0-9_]*|\d|[@#*])\}/.exec(s.slice(i + 1))) || (m = /^([A-Za-z_][A-Za-z0-9_]*|\d|[@#*])/.exec(s.slice(i + 1)))){
+      val = lookupVar(m[1]); len = m[0].length;
+    }
+    if (val == null){ outv += c; continue; }
+    if (Array.isArray(val)) outv += q === '"' ? val.join(' ').replace(/"/g, '\\"') : val.map(quoteWord).join(' ');
+    else outv += q === '"' ? String(val).replace(/"/g, '\\"') : quoteWord(val);
+    i += len;
+  }
+  return outv;
+}
+/* The words of  for f in … : globs become the files they match, $(…) becomes
+   one word per line it printed (so a name with a space in it survives). */
+async function forWords(listText){
+  var words = [], cur = '', q = null, s = String(listText);
+  for (var i = 0; i < s.length; i++){
+    var c = s.charAt(i);
+    if (q){ cur += c; if (c === q) q = null; continue; }
+    if (c === '"' || c === "'"){ q = c; cur += c; continue; }
+    if (c === '$' && s.charAt(i + 1) === '('){ var e = closingParen(s, i + 1); if (e > 0){ cur += s.slice(i, e + 1); i = e; continue; } }
+    if (/\s/.test(c)){ if (cur) words.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur) words.push(cur);
+  var snap = await snapshot(isHidden(cwd)), outw = [];
+  for (var k = 0; k < words.length; k++){
+    var w = words[k];
+    if (/^\$\([\s\S]*\)$/.test(w) && isCommandLine(w.slice(2, -1).trim())){
+      var inner = await expandVars(w.slice(2, -1).trim());
+      var got = await captureOf(function(){ return runLine(inner); }, true);
+      if (lastCaptureError) throw new Error('$(' + w.slice(2, -1).trim() + ') failed: ' + got.split('\n')[0]);
+      got.split('\n').forEach(function(l){ l = l.replace(/\t.*$/, '').trim(); if (l && !/^found nothing/i.test(l)) outw.push(l); });
+      continue;
+    }
+    tokenize(await expandVars(w)).forEach(function(t){
+      if (!isGlob(t)){ outw.push(t); return; }
+      expandPaths([t], snap, false).forEach(function(p){ if (!p.noMatch) outw.push(relPath(p)); });
+    });
+  }
+  return outw;
+}
+function parseProgram(parts){
+  var i = 0;
+  var take = function(kw, what){
+    if (i >= parts.length || word1(parts[i].cmd) !== kw) throw new Error(what + ' needs  ' + kw + (i < parts.length ? '  before  ' + parts[i].cmd.slice(0, 40) : ''));
+    var rest = parts[i].cmd.trim().slice(kw.length).trim();
+    if (rest) parts[i] = { cmd: rest, op: '' }; else i++;
+  };
+  var close = function(kw){
+    if (i >= parts.length || word1(parts[i].cmd) !== kw) throw new Error('missing  ' + kw);
+    if (parts[i].cmd.trim() !== kw) throw new Error('nothing may follow  ' + kw + '  on its line: ' + parts[i].cmd.slice(0, 40));
+    i++;
+  };
+  var block = function(stops){
+    var nodes = [];
+    while (i < parts.length){
+      var p = parts[i], w = word1(p.cmd);
+      if (stops.indexOf(w) >= 0) return nodes;
+      if (w === 'for'){
+        var m = /^for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in(?:\s+([\s\S]*))?$/.exec(p.cmd.trim());
+        if (!m) throw new Error('write a loop as  for f in *.md; do head -n 1 $f; done');
+        i++; take('do', 'for');
+        var body = block(['done']); close('done');
+        nodes.push({ t: 'for', name: m[1], list: m[2] || '', body: body, op: p.op });
+        continue;
+      }
+      if (w === 'if'){
+        var cond = p.cmd.trim().slice(2).trim();
+        if (!cond) throw new Error('write a test as  if test -e notes.md; then cat notes.md; fi');
+        i++; take('then', 'if');
+        var yes = block(['else', 'fi']), no = [];
+        if (i < parts.length && word1(parts[i].cmd) === 'else'){ take('else', 'if'); no = block(['fi']); }
+        close('fi');
+        nodes.push({ t: 'if', cond: cond, yes: yes, no: no, op: p.op });
+        continue;
+      }
+      if (KEYWORDS.indexOf(w) >= 0) throw new Error(w + '  has nothing to belong to here');
+      nodes.push({ t: 'cmd', cmd: p.cmd, op: p.op }); i++;
+    }
+    if (stops.length) throw new Error('missing  ' + stops[stops.length - 1]);
+    return nodes;
+  };
+  return block([]);
+}
+/* Every plain command in a program, for checking a script before it is offered. */
+function programCommands(nodes, into){
+  into = into || [];
+  nodes.forEach(function(n){
+    if (n.t === 'cmd') into.push(n.cmd);
+    else if (n.t === 'for') programCommands(n.body, into);
+    else { into.push(n.cond.replace(/^!\s+/, '')); programCommands(n.yes, into); programCommands(n.no, into); }
+  });
+  return into;
+}
+function hasProgram(text){
+  var t = String(text);
+  return t.indexOf('$') >= 0 || ASSIGN_RX.test(t.trim()) || splitCommands(t).some(function(p){ return KEYWORDS.indexOf(word1(p.cmd)) >= 0 || ASSIGN_RX.test(p.cmd); });
+}
+async function runProgram(text, opt){
+  opt = opt || {};
+  var parts = splitCommands(text), nodes;
+  var keyed = parts.some(function(p){ return KEYWORDS.indexOf(word1(p.cmd)) >= 0; });
+  if (!opt.script && !keyed){
+    /* The old rule, unchanged: write list.md milk; eggs  is one command. */
+    for (var i = 0; i < parts.length; i++){
+      if (isCommandLine(parts[i].cmd)) continue;
+      var v0 = (tokenize(expandAlias(parts[0].cmd))[0] || '').toLowerCase();
+      if (FREE_TEXT.indexOf(v0) >= 0){ parts = [{ cmd: String(text).trim(), op: '' }]; break; }
+      return print('part ' + (i + 1) + ' (' + parts[i].cmd + ') is not a command:  ;  and  &&  run commands one after another. Put text that holds one in quotes.', 'err');
+    }
+  }
+  try { nodes = parseProgram(parts); } catch(e){ return print(String(e && e.message || e), 'err'); }
+  if (!opt.script && nodes.length === 1 && nodes[0].t === 'cmd' && !ASSIGN_RX.test(nodes[0].cmd.trim())){
+    var one;
+    try { one = await expandVars(nodes[0].cmd); } catch(e){ return print(String(e && e.message || e), 'err'); }
+    if (!isCommandLine(one)) return print('not a command: ' + one.slice(0, 80) + '   (help  lists them)', 'err');
+    return runLine(one);
+  }
+  var st = { script: !!opt.script, echo: !!opt.script || keyed, steps: 0, halt: false, any: false };
+  var heldArgs = ARGS;
+  if (opt.script) ARGS = [opt.name || 'sh'].concat(opt.args || []);
+  try { await execNodes(nodes, st); }
+  finally { ARGS = heldArgs; }
+  if (st.any && capture !== null) captureHadError = true;
+}
+async function execNodes(nodes, st){
+  var failed = false;
+  for (var k = 0; k < nodes.length && !st.halt; k++){
+    var n = nodes[k];
+    if (n.op === '&&' && failed){ print('skipped  ' + (n.cmd || n.t) + '  — the command before && failed', 'dim'); continue; }
+    if (++st.steps > 500){ print('stopped: more than 500 steps in one run', 'err'); st.halt = st.any = true; return; }
+    try {
+      if (n.t === 'cmd') failed = await execCmd(n.cmd, st);
+      else if (n.t === 'for'){
+        var words = await forWords(n.list);
+        if (words.length > 200){ print('for: ' + words.length + ' items is more than the 200 a loop may take — narrow it', 'err'); failed = true; }
+        else {
+          failed = false;
+          if (!words.length) print('for ' + n.name + ': nothing to loop over', 'dim');
+          for (var wi = 0; wi < words.length && !st.halt; wi++){ VARS[n.name] = words[wi]; await execNodes(n.body, st); }
+        }
+      } else {
+        var cond = n.cond, neg = false;
+        if (/^!\s+/.test(cond)){ neg = true; cond = cond.replace(/^!\s+/, ''); }
+        var cx = await expandVars(cond);
+        if (!isCommandLine(cx)){ print('if: ' + cx.slice(0, 60) + ' is not a command', 'err'); failed = true; }
+        else {
+          var got = await captureOf(function(){ return runLine(cx); }, true);
+          var truth = !lastCaptureError && !!got.trim() && !/^(found nothing|no match|no file matches|nothing matches|.* is empty$)/i.test(got.trim());
+          if (neg) truth = !truth;
+          failed = false;
+          await execNodes(truth ? n.yes : n.no, st);
+        }
+      }
+    } catch(e){ print(String(e && e.message || e), 'err'); failed = true; }
+    if (failed) st.any = true;
+    if (failed && st.script && !st.halt){ st.halt = true; print('stopped there — the rest did not run', 'dim'); }
+    if (pending && !st.halt){ st.halt = true; if (k < nodes.length - 1 || st.script) print('waiting for your answer — what came after it did not run', 'dim'); }
+  }
+}
+async function execCmd(cmd, st){
+  var am = ASSIGN_RX.exec(cmd.trim());
+  if (am && KNOWN.indexOf(am[1].toLowerCase()) < 0){
+    if (['PWD', 'DATE', 'TIME'].indexOf(am[1]) >= 0){ print(am[1] + ' is set by Shell', 'err'); return true; }
+    var v = (await expandVars(am[2])).trim(), a = v.charAt(0);
+    if (v.length > 1 && (a === '"' || a === "'") && v.charAt(v.length - 1) === a) v = v.slice(1, -1).replace(/\\"/g, '"');
+    VARS[am[1]] = v;
+    return false;
+  }
+  var x = await expandVars(cmd);
+  if (!isCommandLine(x)){ print('not a command: ' + x.slice(0, 80) + '   (help  lists them)', 'err'); return true; }
+  if (st.echo) print('$ ' + x, 'cmd');
+  await captureOf(function(){ return (word1(x).toLowerCase() === 'pin') ? run(x) : runLine(x); }, false);
+  return lastCaptureError;
+}
+/* A script (sh) or a pasted block that is a program: read and checked as a
+   whole, shown, and run as one batch on y. Returns what is wrong, or null. */
+function offerProgram(lines, what, args, name){
+  var nodes;
+  try { nodes = parseProgram(splitCommands(lines.join('\n'))); } catch(e){ return String(e && e.message || e); }
+  var bad = programCommands(nodes).filter(function(cm){ var w = word1(cm).toLowerCase(); return !(ASSIGN_RX.test(cm) || KNOWN.indexOf(w) >= 0 || Object.prototype.hasOwnProperty.call(aliases, w)); })[0];
+  if (bad) return 'not a command: ' + bad.slice(0, 60) + '   (help  lists the commands)';
+  if (lines.length > 200) return 'that is ' + lines.length + ' lines — a script may be 200 at most';
+  print(what + ' — a script of ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + ':', 'propose');
+  lines.slice(0, 30).forEach(function(l, i){ print('  ' + (i + 1) + '. ' + l, 'propose'); });
+  if (lines.length > 30) print('  … and ' + (lines.length - 30) + ' more', 'propose');
+  print('run it? type  y  — it stops at the first error, and one  undo  reverses the lot', 'propose');
+  pending = { verb: 'batch', lines: lines, why: what, program: { text: lines.join('\n'), args: args || [], name: name || 'script' } };
+  pendingMemo = null;
+  return null;
+}
+/* What you type, and what a pasted block or a script runs: a question goes to
+   the assistant, a plain line runs as it always did, the rest is a program.
+   plain = run exactly as written (what the assistant proposed). */
+async function runSeq(line, opt){
+  var text = String(line || '').trim();
+  if (!isCommandLine(text)) return runLine(text);
+  if (word1(text).toLowerCase() === 'pin') return run(text);
+  if ((opt && opt.plain) || !hasProgram(text)) return runSeqPlain(text);
+  return runProgram(text, {});
+}
+/* The same shape guards for the new commands whose names are also plain
+   English: "save my notes somewhere tidy" is a question, "save weekly" is not. */
+function looksLikeCommand(first, line){
+  /* Only the first command of the line is judged: what follows a | ; or > is not its arguments. */
+  var c0 = splitCommands(line)[0];
+  line = (splitPipeline(c0 ? c0.cmd : line).stages[0] || '').trim();
+  var rest = restOf(line), toks = tokenize(rest), q0 = /^["']/.test(rest);
+  switch (first){
+    case 'get': case 'curl': return toks.length >= 1 && toks.length <= 4 && toks.some(function(t){ return /^https?:\/\//i.test(t) || (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t) && !/\.(md|txt|json|csv|html?|js|py|sh|pdf|png|jpe?g|zip|log|ya?ml)$/i.test(t)); });
+    case 'look': case 'chat': case 'remember': return !rest || q0;
+    case 'save': return toks.length === 1 || (toks.length === 2 && toks.indexOf('-f') >= 0);
+    case 'continue': case 'set': case 'scan': return !rest;
+    case 'test': return /^(!\s+)?-[efdszn]\b/.test(rest) || (toks.length === 3 && /^(=|==|!=|-(gt|lt|ge|le|eq|ne))$/.test(toks[1]));
+    case 'each': return !!eachParts(line);
+    case 'size': return !rest || /^([+-]|\d+(\.\d+)?)$/.test(rest);
+    case 'theme': return !rest || /^(dark|light|auto)$/i.test(rest);
+    case 'pane': return !rest || /^(on|off)$/i.test(rest);
+    case 'unpin': return /^\d+$/.test(rest);
+    case 'pin': return true;
+    case 'photo': return toks.length <= 1;
+    case 'tile': return true;
+  }
+  return true;
+}
+
+/* ================= v18: the commands added in one go =================
+   Each one is a function of the same things run() works out for every
+   command, so the big switch above stays as it was. */
+var VARS = {};                 /* variables set at the prompt or in a script: name=value, used as $name */
+var ARGS = null;               /* a running script's own arguments: $1 … $9, $@, $# */
+var PINS = [];                 /* [{cmd}] one-tap buttons, kept in myllmStorage */
+var LOOKS = { size: 13.5, theme: 'dark', pane: true };
+var PIN_KEY = 'shell.pins', LOOK_KEY = 'shell.look', EACH_KEY = 'shell.each';
+var lastTask = null;           /* a question the assistant could not finish in its steps */
+var lastSteps = { q: '', from: '', cmds: [] };   /* what it ran for the last question, for  save  */
+var AI_GAP = 6500;             /* myllmAsk allows 10 a minute: one every 6.5 s keeps  each  inside it */
+var lastAI = 0;
+var AI_PAUSE = 20000;           /* how long to wait when the model says it is being asked too often */
+function sleep$(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+/* Wait, but give up the moment Stop is tapped. */
+async function waitOrStop(ms){
+  var until = Date.now() + ms;
+  while (Date.now() < until){ if (workStopped()) return false; await sleep$(Math.min(250, until - Date.now())); }
+  return !workStopped();
+}
+function baseFiles(){ return window.myllmFiles || null; }   /* archives and binary files go to the store itself, never through apps/ */
+function extOf(p){ var n = String(p).split('/').pop(), d = n.lastIndexOf('.'); return d > 0 ? n.slice(d + 1).toLowerCase() : ''; }
+var IMG_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', bmp: 'image/bmp', svg: 'image/svg+xml' };
+function b64Bytes(b64){
+  var bin = atob(String(b64 || '')), u = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function human(n){ return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+/* Paths as you would type them from where you stand. */
+function relPath(p){ return cwd ? (p.indexOf(cwd + '/') === 0 ? p.slice(cwd.length + 1) : '/' + p) : p; }
+
+/* SHA-256 in plain JavaScript: crypto.subtle is not promised inside an app's
+   web view, and a checksum that only sometimes exists is no use. */
+function sha256(bytes){
+  var K = sha256.K;
+  if (!K){
+    K = sha256.K = [];
+    var isP = function(n){ for (var f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+    for (var c = 2; K.length < 64; c++) if (isP(c)) K.push((Math.pow(c, 1 / 3) % 1) * 4294967296 | 0);
+  }
+  var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var l = bytes.length, n = ((l + 8) >> 6) + 1, m = new Uint8Array(n * 64), w = new Int32Array(64);
+  m.set(bytes); m[l] = 0x80;
+  var bits = l * 8, dv = new DataView(m.buffer);
+  dv.setUint32(n * 64 - 8, Math.floor(bits / 4294967296)); dv.setUint32(n * 64 - 4, bits >>> 0);
+  var rr = function(x, s){ return (x >>> s) | (x << (32 - s)); };
+  for (var b = 0; b < n; b++){
+    for (var i = 0; i < 16; i++) w[i] = dv.getInt32(b * 64 + i * 4);
+    for (i = 16; i < 64; i++){
+      var s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    var a = H[0], bb = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (i = 0; i < 64; i++){
+      var t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      var t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & bb) ^ (a & cc) ^ (bb & cc))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(function(x){ return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+}
+/* A file's bytes, whatever it holds. */
+async function bytesOf(path){
+  var bf = baseFiles();
+  if (bf && bf.readBase64 && !inApps(path)){
+    var b64 = await bf.readBase64(path);
+    if (b64 != null) return b64Bytes(b64);
+  }
+  var t = await files.read(path);
+  return t == null ? null : new TextEncoder().encode(t);
+}
+/* Things a command MADE (an archive, an unpacked folder, a saved picture):
+   undo moves them to .trash rather than deleting, as rm would. */
+function rememberMade(paths, said){ remember({ type: 'made', items: paths }, said); }
+
+/* A page as something you can read: the article if there is one, without the
+   menus, scripts and styling. Parsed, never run. */
+function readable(html){
+  var doc = new DOMParser().parseFromString(String(html), 'text/html');
+  var title = (doc.title || '').trim();
+  Array.prototype.slice.call(doc.querySelectorAll('script,style,noscript,svg,nav,footer,aside,form,iframe,template,button,select')).forEach(function(n){ n.remove(); });
+  var root = doc.body || doc.documentElement, best = null;
+  ['article', 'main', '[role=main]'].forEach(function(sel){
+    if (best) return;
+    var el = doc.querySelector(sel);
+    if (el && (el.textContent || '').trim().length > 400) best = el;
+  });
+  var outp = [];
+  var BLOCK = /^(P|DIV|SECTION|ARTICLE|MAIN|HEADER|UL|OL|TABLE|TR|BLOCKQUOTE|PRE|FIGURE|FIGCAPTION|DL|DT|DD|H[1-6]|LI|BR|HR)$/;
+  (function walk(n){
+    for (var c = n.firstChild; c; c = c.nextSibling){
+      if (c.nodeType === 3){ outp.push(c.nodeValue.replace(/\s+/g, ' ')); continue; }
+      if (c.nodeType !== 1) continue;
+      var tag = c.tagName, block = BLOCK.test(tag);
+      if (block) outp.push('\n');
+      if (/^H[1-6]$/.test(tag)) outp.push('\n' + '######'.slice(0, +tag.charAt(1)) + ' ');
+      else if (tag === 'LI') outp.push('- ');
+      else if (tag === 'TD' || tag === 'TH') outp.push(' \t');
+      walk(c);
+      if (block) outp.push('\n');
+    }
+  })(best || root);
+  var text = outp.join('').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return (title && text.indexOf(title) !== 0 ? title + '\n\n' : '') + text;
+}
+
+/* ---------- nano: a whole file in an editor, for anything longer than a line ---------- */
+function openEditor(path, text, isNew){
+  return new Promise(function(done){
+    var ed = document.getElementById('ed');
+    if (!ed){
+      ed = document.createElement('div'); ed.id = 'ed';
+      ed.innerHTML = '<div class="edbar"><button type="button" id="edCancel">Cancel</button><span id="edName"></span><button type="button" id="edSave">Save</button></div>'
+        + '<textarea id="edText" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="File text"></textarea>'
+        + '<div class="edfoot"><span id="edPos"></span><span class="edkeys"><button type="button" data-k="  ">tab</button><button type="button" data-k="#">#</button><button type="button" data-k="-">-</button><button type="button" data-k="|">|</button><button type="button" data-k="&quot;">&quot;</button><button type="button" data-k="$">$</button></span></div>';
+      document.body.appendChild(ed);
+    }
+    var ta = document.getElementById('edText'), cancel = document.getElementById('edCancel'), save = document.getElementById('edSave'), pos = document.getElementById('edPos');
+    document.getElementById('edName').textContent = (isNew ? 'new · ' : '') + path;
+    ta.value = text; ed.hidden = false; cancel.textContent = 'Cancel';
+    var vv = window.visualViewport;
+    /* The keyboard covers the bottom of a fixed box: follow the part you can see. */
+    var fit = function(){ if (vv){ ed.style.height = vv.height + 'px'; ed.style.top = vv.offsetTop + 'px'; } };
+    var where = function(){
+      var upTo = ta.value.slice(0, ta.selectionStart || 0), ln = upTo.split('\n');
+      pos.textContent = 'line ' + ln.length + ', col ' + (ln[ln.length - 1].length + 1) + ' · ' + ta.value.split('\n').length + ' lines' + (ta.value !== text ? ' · changed' : '');
+    };
+    var put = function(s){
+      var a = ta.selectionStart, b = ta.selectionEnd;
+      ta.value = ta.value.slice(0, a) + s + ta.value.slice(b); ta.selectionStart = ta.selectionEnd = a + s.length; ta.focus(); where();
+    };
+    var sure = 0;
+    var close = function(result){
+      ed.hidden = true;
+      if (vv) vv.removeEventListener('resize', fit), vv.removeEventListener('scroll', fit);
+      ta.removeEventListener('input', where); ta.removeEventListener('keyup', where); ta.removeEventListener('click', where); ta.removeEventListener('keydown', keys);
+      ed.removeEventListener('click', taps);
+      input.focus();
+      done(result);
+    };
+    var keys = function(e){
+      if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S')){ e.preventDefault(); close(ta.value); }
+      else if (e.key === 'Escape'){ e.preventDefault(); cancel.click(); }
+      else if (e.key === 'Tab'){ e.preventDefault(); put('  '); }
+    };
+    var taps = function(e){
+      var k = e.target.closest ? e.target.closest('[data-k]') : null;
+      if (k){ put(k.getAttribute('data-k')); return; }
+      if (e.target === save) return close(ta.value);
+      if (e.target === cancel){
+        if (ta.value === text || Date.now() - sure < 4000) return close(null);
+        sure = Date.now(); cancel.textContent = 'Discard changes?';
+        setTimeout(function(){ if (!ed.hidden) cancel.textContent = 'Cancel'; }, 4000);
+      }
+    };
+    ed.addEventListener('click', taps);
+    ta.addEventListener('input', where); ta.addEventListener('keyup', where); ta.addEventListener('click', where); ta.addEventListener('keydown', keys);
+    if (vv){ vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    fit(); where();
+    setTimeout(function(){ ta.focus(); try { ta.setSelectionRange(0, 0); ta.scrollTop = 0; } catch(e){} }, 30);
+  });
+}
+
+/* A file that is not text, asked for with cat. A picture is shown; anything
+   else is named for what it is rather than "No such file". */
+async function showBinary(path, snap){
+  var f = snap.files.filter(function(x){ return x.path === path; })[0];
+  if (!f) return false;
+  var ext = extOf(path), bf = baseFiles();
+  if (capture !== null){ print(path + ' is not text (' + human(f.size) + ')', 'err'); return true; }
+  if (IMG_MIME[ext] && bf && bf.readBase64 && f.size <= 8 * 1048576){
+    var b64 = null; try { b64 = await bf.readBase64(path); } catch(e){}
+    if (b64){ printHTML('<img class="pic" alt="' + esc(path).replace(/"/g, '&quot;') + '" src="data:' + IMG_MIME[ext] + ';base64,' + b64 + '">\n<span class="dim">' + esc(path) + ' · ' + human(f.size) + '</span>'); return true; }
+  }
+  print(path + ' is not text (' + human(f.size) + (ext ? ', .' + ext : '') + ') — ' + (ext === 'zip' ? 'unzip -l  lists what is in it' : 'open  or  share  hands it on'), 'dim');
+  return true;
+}
+
+/* each: where the command starts. Everything before it names files. */
+function eachParts(line){
+  var sp = tokenSpans(line), quietE = false, at = 1;
+  if (sp[1] && sp[1].text === '-q'){ quietE = true; at = 2; }
+  for (var i = at; i < sp.length; i++){
+    var w = sp[i].text, lw = w.toLowerCase();
+    var whole = /\s/.test(w) && isCommandLine(w);           /* "head -n 5 | ask 'title?'" as one quoted word */
+    if (whole) return { quiet: quietE, words: sp.slice(at, i).map(function(x){ return x.text; }), cmd: w };
+    if (KNOWN.indexOf(lw) >= 0 || Object.prototype.hasOwnProperty.call(aliases, lw))
+      return { quiet: quietE, words: sp.slice(at, i).map(function(x){ return x.text; }), cmd: line.slice(sp[i - 1].end).trim() };
+  }
+  return null;
+}
+
+var EXTRA = {
+  echo: function(c){
+    if (!c.argv.length && c.sin != null) return print(c.sin);
+    return print(c.argv.join(' '));
+  },
+
+  /* test -e path · -f file · -d folder · -s not empty · -z "" · -n text · a = b · a != b · 3 -gt 2 */
+  test: function(c){
+    var a = c.argv.slice(), neg = false, ok = false;
+    if (a[0] === '!'){ neg = true; a.shift(); }
+    var isFile = function(p){ return c.all.files.some(function(x){ return x.path === p; }); };
+    var isDir = function(p){ return p === '' || c.all.folders.indexOf(p) >= 0; };
+    if (a.length === 2 && /^-[efdszn]$/.test(a[0])){
+      var p = resolve(a[1]);
+      if (a[0] === '-e') ok = isFile(p) || isDir(p);
+      else if (a[0] === '-f') ok = isFile(p);
+      else if (a[0] === '-d') ok = isDir(p);
+      else if (a[0] === '-s') ok = c.all.files.some(function(x){ return x.path === p && x.size > 0; });
+      else if (a[0] === '-z') ok = a[1] === '';
+      else ok = a[1] !== '';
+    } else if (a.length === 1 && a[0] === '-z') ok = true;
+    else if (a.length === 1 && a[0] === '-n') ok = false;
+    else if (a.length === 3 && (a[1] === '=' || a[1] === '==')) ok = a[0] === a[2];
+    else if (a.length === 3 && a[1] === '!=') ok = a[0] !== a[2];
+    else if (a.length === 3 && /^-(gt|lt|ge|le|eq|ne)$/.test(a[1])){
+      var x = parseFloat(a[0]), y = parseFloat(a[2]);
+      if (isNaN(x) || isNaN(y)) return print('test: ' + a[1] + ' compares numbers', 'err');
+      ok = { '-gt': x > y, '-lt': x < y, '-ge': x >= y, '-le': x <= y, '-eq': x === y, '-ne': x !== y }[a[1]];
+    } else if (a.length === 1) ok = a[0] !== '';
+    else return print('test -e <path> | -f | -d | -s | -z "text" | -n "text" | a = b | a != b | 3 -gt 2   (man test)', 'err');
+    if (neg) ok = !ok;
+    return ok ? print('true', 'ok') : print('false', 'err');
+  },
+
+  set: function(){
+    var names = Object.keys(VARS).sort();
+    print(['PWD=/' + cwd, 'DATE=' + when(Date.now()).slice(0, 10), 'TIME=' + when(Date.now()).slice(11)].concat(names.map(function(k){ return k + '=' + VARS[k]; })).join('\n'));
+    if (!names.length) note('no variables of your own yet — name=value sets one, $name uses it');
+  },
+  unset: function(c){
+    if (!c.argv.length) return print('unset <name>', 'err');
+    c.argv.forEach(function(k){ delete VARS[k]; });
+    return print('unset ' + c.argv.join(' '), 'ok');
+  },
+
+  /* ---- archives ---- */
+  zip: async function(c){
+    var bf = baseFiles();
+    if (!bf || !bf.zip) return print('zip needs MyLLM 6.9 or later', 'err');
+    var words = c.ops.slice();
+    if (!words.length) return print('zip <folder or file>   or   zip <name.zip> <paths…>', 'err');
+    var dest = null;
+    if (words.length > 1 && extOf(words[0]) === 'zip') dest = resolve(words.shift());
+    var paths = expandPaths(words, c.snap, true);
+    for (var i = 0; i < paths.length; i++){
+      if (paths[i].noMatch) return print('nothing matches ' + paths[i].noMatch, 'err');
+      if (inApps(paths[i])) return print('saved apps are not in the workspace, so they cannot be zipped from here', 'err');
+      if (!c.snap.files.some(function(x){ return x.path === paths[i]; }) && c.snap.folders.indexOf(paths[i]) < 0) return print('No such file or folder: ' + paths[i], 'err');
+    }
+    if (dest && (c.all.files.some(function(x){ return x.path === dest; }))) return print(dest + ' already exists — pick another name, or rm it first', 'err');
+    var r;
+    try { r = await bf.zip(paths, dest); } catch(e){ return print('zip failed: ' + (e && e.message || e), 'err'); }
+    rememberMade([r.path], 'zipped ' + r.files + ' file(s) into ' + r.path);
+    haptic('success');
+    return printHTML('<span class="ok">zipped ' + r.files + ' file(s) into </span>' + pathHTML(r.path) + '<span class="ok"> (' + esc(human(r.bytes)) + ')  —  share  sends it,  undo  removes it</span>');
+  },
+  unzip: async function(c){
+    var bf = baseFiles();
+    if (!bf || !bf.unzip) return print('unzip needs MyLLM 6.9 or later', 'err');
+    if (!c.ops.length) return print('unzip <archive.zip> [folder]   ·   unzip -l <archive.zip> lists it', 'err');
+    var src = resolve(c.ops[0]);
+    if (!c.snap.files.some(function(x){ return x.path === src; })) return print('No such file: ' + src, 'err');
+    if (c.flags.l){
+      var items;
+      try { items = await bf.zipContents(src); } catch(e){ return print('unzip: ' + (e && e.message || e), 'err'); }
+      var fl = items.filter(function(x){ return !x.folder; });
+      if (!fl.length) return print(src + ' is empty', 'dim');
+      print(fl.map(function(x){ return x.name + '\t' + human(x.size); }).join('\n'));
+      return note(fl.length + ' file(s), ' + human(fl.reduce(function(a, b){ return a + b.size; }, 0)) + ' unpacked');
+    }
+    var r;
+    try { r = await bf.unzip(src, c.ops[1] ? resolve(c.ops[1]) : null); } catch(e){ return print('unzip failed: ' + (e && e.message || e), 'err'); }
+    rememberMade([r.folder], 'unpacked ' + src + ' into ' + r.folder + '/');
+    haptic('success');
+    return printHTML('<span class="ok">unpacked ' + r.files + ' file(s) into </span><span class="dir">' + pathHTML(r.folder, r.folder + '/') + '</span>' + (r.skipped ? '<span class="dim"> · ' + r.skipped + ' skipped</span>' : '') + '<span class="ok">  —  undo  moves it to ' + TRASH + '</span>');
+  },
+  checksum: async function(c){
+    if (!c.ops.length && c.sin != null) return print(sha256(new TextEncoder().encode(c.sin)) + '  -');
+    if (!c.ops.length) return print('checksum <path…>  — the SHA-256 of each file', 'err');
+    var ps = expandPaths(c.ops, c.snap, false);
+    for (var i = 0; i < ps.length; i++){
+      if (ps[i].noMatch){ print('no file matches ' + ps[i].noMatch, 'err'); continue; }
+      var by = await bytesOf(ps[i]);
+      if (by == null){ print('No such file: ' + ps[i], 'err'); continue; }
+      printHTML(esc(sha256(by)) + '  ' + pathHTML(ps[i]));
+    }
+  },
+  /* Same size first (free), then the same bytes: only files that could match are read. */
+  dupes: async function(c){
+    var root = c.ops.length ? resolve(c.ops[0]) : cwd, pre = root ? root + '/' : '';
+    if (root && c.snap.folders.indexOf(root) < 0) return print('No such folder: ' + root, 'err');
+    var bySize = {};
+    c.snap.files.forEach(function(f){ if (f.path.indexOf(pre) === 0 && f.size > 0 && !inApps(f.path)) (bySize[f.size] = bySize[f.size] || []).push(f); });
+    var groups = [], sizes = Object.keys(bySize).filter(function(s){ return bySize[s].length > 1; });
+    for (var i = 0; i < sizes.length; i++){
+      var same = {}, list = bySize[sizes[i]];
+      for (var j = 0; j < list.length; j++){
+        var by = null; try { by = await bytesOf(list[j].path); } catch(e){}
+        if (by == null) continue;
+        var h = sha256(by); (same[h] = same[h] || []).push(list[j]);
+      }
+      Object.keys(same).forEach(function(h){ if (same[h].length > 1) groups.push(same[h]); });
+    }
+    if (!groups.length) return print('found nothing: no two files under /' + root + ' hold the same thing', 'dim');
+    groups.sort(function(a, b){ return b[0].size * (b.length - 1) - a[0].size * (a.length - 1); });
+    var waste = 0;
+    printHTML(groups.map(function(g){
+      waste += g[0].size * (g.length - 1);
+      g.sort(function(a, b){ return a.modified - b.modified; });
+      return '<span class="dim">' + g.length + ' copies · ' + esc(human(g[0].size)) + ' each</span>\n' + g.map(function(f, k){ return '  ' + pathHTML(f.path) + (k === 0 ? '<span class="dim">  (oldest)</span>' : ''); }).join('\n');
+    }).join('\n'));
+    return note(groups.length + ' set(s) of copies · ' + human(waste) + ' to win back — rm the ones you do not need (it can be undone)');
+  },
+
+  /* ---- the web ---- */
+  get: async function(c){
+    if (!window.myllmFetch) return print('get needs a newer MyLLM build.', 'err');
+    var o = parseOpts(c.argv, 'o');
+    var url = o.ops[0];
+    if (!url) return print('get <url>  — a page as text ·  -r  as it came ·  -o <file>  save it (pictures, PDFs, zips too)', 'err');
+    if (!/^https?:\/\//i.test(url)){
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return print('get fetches http and https addresses only', 'err');
+      url = 'https://' + url;
+    }
+    var st = capture === null || !quiet ? status('fetching ' + url.replace(/^https?:\/\//, '').slice(0, 50) + '…') : null;
+    var res;
+    try { res = await myllmFetch(url, { headers: { 'Accept': 'text/html,text/plain,application/json;q=0.9,*/*;q=0.8' } }); }
+    catch(e){ unstatus(st); return print('get failed: ' + (e && e.message || e), 'err'); }
+    unstatus(st);
+    if (!res || !res.ok) return print('get: the site answered ' + (res && res.status ? res.status : 'nothing') + ' for ' + url, 'err');
+    var type = String((res.headers && res.headers['content-type']) || '').toLowerCase();
+    var isText = res.body != null;
+    var saveAs = o.vals.o != null ? resolve(o.vals.o) : null;
+    if (o.vals.o != null && !saveAs) return print('-o needs a file name', 'err');
+    if (saveAs){
+      if (inApps(saveAs)) return print('a fetched file cannot be saved into ' + APPS + '/', 'err');
+      if (isText){
+        var body = o.flags.r || type.indexOf('html') < 0 ? res.body : readable(res.body);
+        var prev = await files.read(saveAs);
+        await files.write(saveAs, body);
+        remember({ type: 'write', path: saveAs, prev: prev }, 'fetched ' + url + ' into ' + saveAs);
+        haptic('success');
+        return print('saved ' + body.length + ' chars to ' + saveAs + '  —  undo  puts it back', 'ok');
+      }
+      var bf = baseFiles();
+      if (!bf || !bf.writeBase64) return print('saving a file that is not text needs MyLLM 6.9 or later', 'err');
+      if (c.all.files.some(function(x){ return x.path === saveAs; })) return print(saveAs + ' already exists — pick another name, or rm it first', 'err');
+      try { await bf.writeBase64(saveAs, res.bodyBase64); } catch(e){ return print('could not save it: ' + (e && e.message || e), 'err'); }
+      rememberMade([saveAs], 'fetched ' + url + ' into ' + saveAs);
+      haptic('success');
+      return print('saved ' + human(Math.floor(String(res.bodyBase64).length * 3 / 4)) + ' to ' + saveAs + '  —  undo  removes it', 'ok');
+    }
+    if (!isText) return print('that is not text (' + (type || 'unknown type') + ') — save it with  get -o <name> ' + url, 'err');
+    var text = o.flags.r || type.indexOf('html') < 0 ? res.body : readable(res.body);
+    if (!text.trim()) return print('found nothing: the page came back with no text in it (try  get -r)', 'dim');
+    /* The screen gets a screenful; a pipe or a file gets all of it. */
+    if (capture === null && text.length > 20000){ print(text.slice(0, 20000)); return note('[' + (text.length - 20000) + ' more characters — add  > page.md  to keep all of it]'); }
+    return print(text);
+  },
+
+  /* ---- an editor ---- */
+  nano: async function(c){
+    if (capture !== null || agentRunning) return print('nano needs the screen: it cannot be piped, scripted or run by the assistant', 'err');
+    if (!c.ops.length) return print('nano <path>  — edit a file (or start a new one) in a full-screen editor', 'err');
+    var path = c.target;
+    if (c.all.folders.indexOf(path) >= 0) return print(path + ' is a folder', 'err');
+    var prev = await files.read(path), exists = c.all.files.some(function(x){ return x.path === path; });
+    if (prev == null && exists) return print(path + ' is not text, so it cannot be edited here', 'err');
+    if (prev == null && inApps(path)) return print('saved apps cannot be created from Shell — use MyLLMos for that', 'err');
+    var next = await openEditor(path, prev == null ? '' : prev, prev == null);
+    if (next == null) return print('closed without saving', 'dim');
+    if (next === prev) return print('no change to ' + path, 'dim');
+    if (inScratch(path)){
+      if ((await scratchUsed(path)) + next.length > SCRATCH_MAX) return print(SCRATCH + ' is full (200 KB) — scratch clear  empties it', 'err');
+      await files.write(path, next); return print('saved ' + path + '  (scratch — cleared when Shell opens)', 'dim');
+    }
+    await files.write(path, next);
+    var said = (prev == null ? 'created ' : 'edited ') + path + ' in the editor (' + next.split('\n').length + ' lines)';
+    remember({ type: 'write', path: path, prev: prev, how: prev == null ? 'created ' : 'edited ' }, said);
+    haptic('success');
+    return print(said + '  —  undo  puts it back', 'ok');
+  },
+
+  /* ---- the camera ---- */
+  scan: async function(){
+    if (!window.myllmScan) return print('scan needs a newer MyLLM build.', 'err');
+    var text;
+    try { text = await myllmScan(); } catch(e){ return print('scan failed: ' + (e && e.message || e), 'err'); }
+    if (text == null || !String(text).trim()) return print('nothing scanned', 'dim');
+    haptic('success');
+    return print(String(text).trim());
+  },
+  look: async function(c){
+    if (!window.myllmVision) return print('look needs a newer MyLLM build.', 'err');
+    var q = unquote(restOf(c.line)) || 'Describe this picture.';
+    var answer;
+    try { answer = await myllmVision(q); } catch(e){ return print('look failed: ' + (e && e.message || e), 'err'); }
+    if (answer == null || !String(answer).trim()) return print('no picture taken', 'dim');
+    haptic('success');
+    return print(String(answer).trim(), 'say');
+  },
+  photo: async function(c){
+    var bf = baseFiles();
+    if (!window.myllmPickImage || !bf || !bf.writeBase64) return print('photo needs MyLLM 6.9 or later', 'err');
+    var url;
+    try { url = await myllmPickImage({ maxDim: 2048 }); } catch(e){ return print(/cancel/i.test(String(e && e.message)) ? 'no picture chosen' : 'photo failed: ' + (e && e.message || e), /cancel/i.test(String(e && e.message)) ? 'dim' : 'err'); }
+    var m = /^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i.exec(String(url || ''));
+    if (!m) return print('no picture chosen', 'dim');
+    var ext = m[1].toLowerCase() === 'image/png' ? 'png' : 'jpg';
+    var stamp = when(Date.now()).replace(/[-:]/g, '').replace(' ', '-');
+    var path = c.ops.length ? c.target : (cwd ? cwd + '/' : '') + 'photo-' + stamp + '.' + ext;
+    if (!extOf(path)) path += '.' + ext;
+    if (inApps(path)) return print('a picture cannot be saved into ' + APPS + '/', 'err');
+    if (c.all.files.some(function(x){ return x.path === path; })) return print(path + ' already exists — pick another name', 'err');
+    try { await bf.writeBase64(path, m[2]); } catch(e){ return print('could not save it: ' + (e && e.message || e), 'err'); }
+    rememberMade([path], 'saved a picture as ' + path);
+    haptic('success');
+    return printHTML('<span class="ok">saved </span>' + pathHTML(path) + '<span class="ok"> (' + esc(human(Math.floor(m[2].length * 3 / 4))) + ')  —  cat  shows it,  undo  removes it</span>');
+  },
+
+  /* ---- one command over many files ---- */
+  each: async function(c){
+    var parts = eachParts(c.line);
+    if (!parts) return print('each <files…> <command>  — e.g.  each notes/*.md ask "one-line summary" > index.md   (man each)', 'err');
+    var paths = [];
+    if (parts.words.length){
+      var ex = expandPaths(parts.words, c.snap, false);
+      for (var i = 0; i < ex.length; i++){ if (ex[i].noMatch) return print('no file matches ' + ex[i].noMatch, 'err'); paths.push(ex[i]); }
+    } else if (c.sin != null){
+      paths = c.sin.split('\n').map(function(l){ return normalise(l.replace(/\t.*$/, '').replace(/:\d+:.*$/, '').trim()); }).filter(Boolean);
+    } else return print('each needs files: a glob like notes/*.md, or paths piped in', 'err');
+    paths = paths.filter(function(p, k, arr){ return arr.indexOf(p) === k; });
+    if (!paths.length) return print('found nothing: no files to work on', 'dim');
+    if (paths.length > 200) return print('each takes up to 200 files at a time (' + paths.length + ' matched) — narrow the glob', 'err');
+    var inner = parts.cmd, fill = inner.indexOf('{}') >= 0;
+    var stages = splitPipeline(inner).stages.map(function(s){ return (tokenize(expandAlias(s))[0] || '').toLowerCase(); });
+    if (stages.some(function(v){ return ['each', 'nano', 'dictate', 'look', 'scan', 'photo', 'continue'].indexOf(v) >= 0; })) return print('each cannot run that command over files', 'err');
+    var usesAI = stages.indexOf('ask') >= 0;
+    if (usesAI && !window.myllmAsk) return print('AI is off for apps — turn on "Allow apps to use the AI" in MyLLMos settings.', 'err');
+
+    /* Stopped, or the model refused half way? The same line again carries on. */
+    var key = cwd + '\u0001' + c.line, done = {};
+    if (usesAI && store){
+      try { var sv = JSON.parse(await store.getItem(EACH_KEY) || 'null'); if (sv && sv.key === key && sv.done) done = sv.done; } catch(e){}
+    }
+    var keep = function(){ if (usesAI && store) try { var j = JSON.stringify({ key: key, done: done }); if (j.length < 300000) store.setItem(EACH_KEY, j); } catch(e){} };
+    var had = paths.filter(function(p){ return done[p] != null; }).length;
+    var line1 = status((had ? 'carrying on: ' + had + ' of ' + paths.length + ' already done' : paths.length + ' file(s)') + (usesAI ? ' · about ' + Math.ceil((paths.length - had) * AI_GAP / 1000) + ' s, paced to the model\'s limit' : ''));
+    var bar = workStart('each · starting');
+    var failed = [], stopped = false;
+    var ownBatch = batchId == null;
+    if (ownBatch){ batchId = Date.now(); batchWhy = 'each: ' + inner.slice(0, 120); }
+    try {
+      for (var k = 0; k < paths.length; k++){
+        var p = paths[k];
+        if (done[p] != null) continue;
+        if (workStopped()){ stopped = true; break; }
+        workStep('each · ' + (k + 1) + ' of ' + paths.length + ' · ' + p.split('/').pop());
+        var cmd = inner, text = null;
+        if (fill) cmd = inner.split('{}').join('"/' + p + '"');
+        else {
+          text = await files.read(p);
+          if (text == null){ failed.push(p + ': not a text file'); continue; }
+        }
+        var outv = null;
+        for (var tries = 0; tries < 3; tries++){
+          if (usesAI){
+            var gap = AI_GAP - (Date.now() - lastAI);
+            if (gap > 0 && !(await waitOrStop(gap))){ stopped = true; break; }
+            lastAI = Date.now();
+          }
+          outv = await captureOf(function(){ return runLine(cmd, text); }, true);
+          if (!lastCaptureError) break;
+          if (usesAI && /rate|limit|too many|busy|try again|wait/i.test(outv) && tries < 2){
+            workStep('each · the model asked for a pause — waiting 20 s');
+            outv = null;
+            if (!(await waitOrStop(AI_PAUSE))){ stopped = true; break; }
+            continue;
+          }
+          failed.push(p + ': ' + outv.split('\n')[0].slice(0, 120)); outv = null; break;
+        }
+        if (stopped) break;
+        if (outv != null){ done[p] = outv.replace(/\s+$/, ''); keep(); }
+      }
+    } finally { if (bar) workEnd(); unstatus(line1); if (ownBatch){ batchId = null; batchWhy = ''; } }
+    var got = paths.filter(function(p){ return done[p] != null; });
+    if (stopped){
+      keep();
+      return print('stopped after ' + got.length + ' of ' + paths.length + ' — nothing was written. ' + (usesAI ? 'Run the same line again to carry on from here.' : 'Run it again to start over.'), 'err');
+    }
+    if (!got.length) return print('each: every file failed — ' + failed[0], 'err');
+    print(got.map(function(p){
+      var o = done[p], name = relPath(p);
+      if (parts.quiet) return o;
+      return o.indexOf('\n') < 0 ? name + ': ' + o : '==> ' + name + ' <==\n' + o + '\n';
+    }).join('\n'));
+    if (failed.length){
+      keep();
+      status(failed.length + ' of ' + paths.length + ' failed (' + failed[0] + ')' + (usesAI ? ' — run the same line again to retry just those' : ''));
+    } else if (usesAI && store) try { store.setItem(EACH_KEY, 'null'); } catch(e){}
+    haptic('success');
+  },
+
+  /* ---- the assistant: carry on, and keep what it worked out ---- */
+  'continue': function(){
+    if (!lastTask) return print('nothing to continue — this picks up a question MyLLM ran out of steps on, or one you stopped', 'dim');
+    var t = lastTask; lastTask = null;
+    return agent(t.question, t);
+  },
+  save: async function(c){
+    if (!lastSteps.cmds.length) return print('nothing to save yet — after MyLLM answers a question,  save <name>  keeps the commands it ran as a script', 'dim');
+    if (!c.ops.length) return print('save <name>  — e.g.  save weekly-report   (then  sh weekly-report.sh  runs it again, no model needed)', 'err');
+    var path = c.target; if (!extOf(path)) path += '.sh';
+    if (inApps(path)) return print('scripts cannot be saved into ' + APPS + '/', 'err');
+    var prev = await files.read(path);
+    if (prev != null && !c.flags.f) return print(path + ' already exists — use  save -f  to replace it', 'err');
+    var body = ['# ' + lastSteps.q.replace(/\s+/g, ' ').slice(0, 200), '# the commands MyLLM ran to answer that, saved ' + when(Date.now()), 'cd /' + lastSteps.from].concat(lastSteps.cmds).join('\n') + '\n';
+    await files.write(path, body);
+    remember({ type: 'write', path: path, prev: prev }, 'saved ' + lastSteps.cmds.length + ' command(s) as ' + path);
+    haptic('success');
+    return printHTML('<span class="ok">saved ' + lastSteps.cmds.length + ' command(s) as </span>' + pathHTML(path) + '<span class="ok">  —  sh ' + esc(relPath(path)) + '  runs them again</span>');
+  },
+
+  /* ---- one-tap buttons, and the tile ---- */
+  pin: function(c){
+    var body = restOf(c.line);
+    if (!body){
+      if (!PINS.length) return print('no pinned commands yet — e.g.  pin cat todo.md | ask "what is next?"   They become one-tap buttons above the prompt.', 'dim');
+      return print(PINS.map(function(p, i){ return (i + 1) + '\t' + p.cmd; }).join('\n') + '\nunpin <number>  removes one');
+    }
+    body = unquote(body);
+    if (!isCommandLine(body)) return print('pin takes a command (help lists them): pin ' + body.slice(0, 30) + '… starts with something else', 'err');
+    if (PINS.some(function(p){ return p.cmd === body; })) return print('already pinned', 'dim');
+    if (PINS.length >= 12) return print('twelve pins is the limit — unpin one first', 'err');
+    PINS.push({ cmd: body }); savePins(); renderChips();
+    return print('pinned — it is a button above the prompt now (clear the line to see it)', 'ok');
+  },
+  unpin: function(c){
+    var n = parseInt(c.argv[0], 10);
+    if (!n || n < 1 || n > PINS.length) return print(PINS.length ? 'unpin <1–' + PINS.length + '>  —  pin  lists them' : 'nothing is pinned', 'err');
+    var gone = PINS.splice(n - 1, 1)[0]; savePins(); renderChips();
+    return print('unpinned: ' + gone.cmd, 'ok');
+  },
+  tile: async function(c){
+    if (!window.myllmWidget) return print('The tile needs a newer MyLLM build.', 'err');
+    var word = (c.argv[0] || '').toLowerCase();
+    if (word === 'clear' && c.sin == null){ try { await myllmWidget.clear(); } catch(e){} return print('cleared Shell\'s tile', 'ok'); }
+    var text = c.sin != null ? c.sin : c.argv.join(' ');
+    var label = c.sin != null ? c.argv.join(' ') : '';
+    var first = String(text).split('\n').map(function(l){ return l.trim(); }).filter(Boolean)[0] || '';
+    if (!first) return print('tile shows a line on Shell\'s tile in MyLLMos:  wc -l todo.md | tile "to do"   ·   tile clear', 'err');
+    try { await myllmWidget.publish({ value: first.slice(0, 48), label: (label || 'Shell').slice(0, 32) }); }
+    catch(e){ return print('tile: ' + (e && e.message || e), 'err'); }
+    return print('on the tile: ' + first.slice(0, 48), 'ok');
+  },
+
+  /* ---- hand-offs ---- */
+  chat: function(c){
+    if (!window.myllmChat || !myllmChat.compose) return print('chat needs a newer MyLLM build.', 'err');
+    var text = c.sin != null ? (c.argv.length ? c.argv.join(' ') + '\n\n' : '') + c.sin : unquote(restOf(c.line));
+    if (!String(text).trim()) return print('chat "a message"  —  or pipe something in:  cat notes.md | chat "what is missing here?"', 'err');
+    var cut = text.length > 2000;
+    if (!myllmChat.compose(maskSecrets(text).slice(0, 2000))) return print('could not reach the chat', 'err');
+    haptic('success');
+    return print('put in the MyLLM chat box for you to send' + (cut ? ' (the first 2,000 characters — for more, save a file and name it)' : ''), 'ok');
+  },
+  remember: async function(c){
+    if (!window.myllmMemory) return print('remember needs a newer MyLLM build.', 'err');
+    var fact = (c.sin != null && !c.argv.length ? c.sin : unquote(restOf(c.line))).replace(/\s+/g, ' ').trim();
+    if (!fact) return print('remember "something MyLLM should know from now on"', 'err');
+    if (fact.length > 280) return print('a memory is one short line (280 characters at most; that was ' + fact.length + ')', 'err');
+    try { await myllmMemory.remember(fact, 'shell'); } catch(e){ return print('could not save it: ' + (e && e.message || e), 'err'); }
+    haptic('success');
+    return print('MyLLM will remember: ' + fact, 'ok');
+  },
+
+  /* ---- comfort ---- */
+  size: function(c){
+    var a = c.argv[0];
+    if (!a) return print('text size ' + LOOKS.size + ' — size 12 … 22, or  size +  /  size -', 'dim');
+    var n = a === '+' ? LOOKS.size + 1 : a === '-' ? LOOKS.size - 1 : parseFloat(a);
+    if (isNaN(n)) return print('size 12 … 22, or  size +  /  size -', 'err');
+    LOOKS.size = Math.max(11, Math.min(22, n)); applyLooks(); saveLooks();
+    return print('text size ' + LOOKS.size, 'ok');
+  },
+  theme: function(c){
+    var t = (c.argv[0] || '').toLowerCase();
+    if (!t) return print('theme ' + LOOKS.theme + ' — theme dark | light | auto (follows the device)', 'dim');
+    if (['dark', 'light', 'auto'].indexOf(t) < 0) return print('theme dark | light | auto', 'err');
+    LOOKS.theme = t; applyLooks(); saveLooks();
+    return print('theme ' + t, 'ok');
+  },
+  pane: function(c){
+    var t = (c.argv[0] || '').toLowerCase();
+    LOOKS.pane = t === 'on' ? true : t === 'off' ? false : !LOOKS.pane; applyLooks(); saveLooks(); paintPane();
+    return print('files pane ' + (LOOKS.pane ? 'on (it shows when the window is wide enough)' : 'off'), 'ok');
+  }
+};
+EXTRA.curl = EXTRA.get;
+
+function savePins(){ if (store) try { store.setItem(PIN_KEY, JSON.stringify(PINS)); } catch(e){} }
+function saveLooks(){ if (store) try { store.setItem(LOOK_KEY, JSON.stringify(LOOKS)); } catch(e){} }
+function applyLooks(){
+  var dark = LOOKS.theme === 'dark' || (LOOKS.theme === 'auto' && !(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches));
+  document.body.classList.toggle('light', !dark);
+  document.documentElement.style.setProperty('--fs', LOOKS.size + 'px');
+  document.body.classList.toggle('nopane', !LOOKS.pane);
+}
+if (window.matchMedia) try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyLooks); } catch(e){}
+
+/* The files pane (wide windows: a Mac, an iPad): the folder you are in, to
+   click through instead of typing. A folder is a cd; a file lands in the prompt. */
+async function paintPane(){
+  var el = document.getElementById('pane');
+  if (!el || !files || !LOOKS.pane || getComputedStyle(el).display === 'none') return;
+  var snap = lastSnap;
+  if (!snap) try { snap = await snapshot(true); } catch(e){ return; }
+  var pre = cwd ? cwd + '/' : '', depth = pre ? pre.split('/').length : 1, hid = isHidden(cwd);
+  var dirs = snap.folders.filter(function(d){ return d.indexOf(pre) === 0 && d !== cwd && d.split('/').length === depth && (hid || !isHidden(d)); }).sort();
+  var fl = snap.files.filter(function(f){ return f.path.indexOf(pre) === 0 && f.path.split('/').length === depth && (hid || !isHidden(f.path)); })
+    .sort(function(a, b){ return a.path < b.path ? -1 : 1; });
+  var h = '<div class="ptitle">' + esc(prompt$()) + '</div>';
+  if (cwd) h += '<button type="button" class="prow pdir" data-cd="..">..</button>';
+  h += dirs.map(function(d){ return '<button type="button" class="prow pdir" data-cd="/' + esc(d).replace(/"/g, '&quot;') + '">' + esc(d.slice(pre.length)) + '/</button>'; }).join('');
+  h += fl.map(function(f){ return '<button type="button" class="prow" data-file="' + esc(f.path).replace(/"/g, '&quot;') + '"><span>' + esc(f.path.slice(pre.length)) + '</span><i>' + bytes(f.size) + '</i></button>'; }).join('');
+  if (!dirs.length && !fl.length) h += '<div class="pempty">empty</div>';
+  el.innerHTML = h;
+}
+document.addEventListener('click', function(e){
+  var row = e.target.closest ? e.target.closest('#pane .prow') : null;
+  if (!row || busy || pending) return;
+  var cd = row.getAttribute('data-cd');
+  if (cd){ input.value = 'cd ' + (/\s/.test(cd) ? '"' + cd + '"' : cd); submitLine(); return; }
+  var p = relPath(row.getAttribute('data-file'));
+  var val = /[\s"']/.test(p) ? '"' + p + '"' : p, v = input.value;
+  setInput(v && !/\s$/.test(v) ? v + ' ' + val : v + val);
+});
+window.addEventListener('resize', function(){ paintPane(); });
+function submitLine(){
+  var f = document.getElementById('form');
+  if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+}
+
+
+/* A file handed over by Files' "Open with": stand beside it and show its top. */
+async function showOpened(path){
+  paintPrompt();
+  printHTML('\n<span class="dim">opened from Files: </span>' + pathHTML(path));
+  await runLine('head -n 12 "/' + path + '"');
+  print('tap its name to use it — cat, nano, grep, or  cat ' + relPath(path).split('/').pop() + ' | ask "…"', 'dim');
+  renderChips();
 }
 
 /* ---------- prompt ---------- */
@@ -2893,16 +3986,20 @@ document.getElementById('form').addEventListener('submit', async function(ev){
       try{
         if (p.verb === 'raw'){
           print('$ ' + p.line, 'cmd');
-          var rOut = await captureOf(function(){ return runSeq(p.line); }, false);
+          var rOut = await captureOf(function(){ return runSeq(p.line, { plain: p.from != null }); }, false);
           if (memoP) memoP.outcome = lastCaptureError ? 'approved, but it FAILED: ' + rOut.slice(0, 200) : 'approved and done: ' + rOut.slice(0, 160);
           if (!lastCaptureError) await checkTouchedApps([p.line], memoP);
         }
         else if (p.verb === 'batch'){
           batchId = Date.now(); batchWhy = p.why || '';
           try {
-            for (var bi = 0; bi < p.lines.length; bi++){
+            if (p.program){
+              await captureOf(function(){ return runProgram(p.program.text, { script: true, args: p.program.args, name: p.program.name }); }, false);
+              if (lastCaptureError) print('the script stopped — undo reverses what it did', 'err');
+            }
+            else for (var bi = 0; bi < p.lines.length; bi++){
               print('$ ' + p.lines[bi], 'cmd');
-              await captureOf(function(){ return runSeq(p.lines[bi]); }, false);
+              await captureOf(function(){ return runSeq(p.lines[bi], { plain: p.from != null }); }, false);
               if (lastCaptureError){ print('stopped at step ' + (bi + 1) + ' of ' + p.lines.length + ' — undo reverses the steps that ran', 'err');
                 if (memoP) memoP.outcome = 'approved; steps 1–' + bi + ' ran, step ' + (bi + 1) + ' FAILED, the rest did not run'; break; }
             }
@@ -2916,6 +4013,8 @@ document.getElementById('form').addEventListener('submit', async function(ev){
         haptic('warning');
         if (p.verb === 'trash-empty') print('emptied ' + TRASH, 'ok');
         else if (p.verb !== 'raw' && p.verb !== 'batch') print('deleted ' + p.target, 'ok');
+        /* v18: what was approved joins what the assistant ran, for  save. */
+        if (memoP && p.from != null && /^approved and/.test(memoP.outcome || '')) lastSteps.cmds = lastSteps.cmds.concat(p.verb === 'raw' ? [p.line] : p.lines);
       }catch(e){ print(e.message, 'err'); if (memoP) memoP.outcome = 'approved, but it failed: ' + e.message; }
       finally { if (p.from != null) cwd = heldCwd; }
     } else { print('cancelled', 'dim'); if (memoP) memoP.outcome = 'the user DECLINED it (typed "' + line.slice(0, 40) + '")'; }
@@ -2953,6 +4052,10 @@ input.addEventListener('paste', function(e){
   if (!/[\r\n]/.test(t)) return;
   e.preventDefault();
   var lines = scriptLines(t);
+  /* v18: a pasted loop or test is a small script: shown whole, run on y. */
+  if (lines.length > 1 && !busy && !pending && !input.value.trim() && !lines.every(isCommandLine) && hasProgram(lines.join('\n')) && (KEYWORDS.indexOf(word1(lines[0])) >= 0 || isCommandLine(lines[0]))){
+    if (!offerProgram(lines, 'pasted', [], 'pasted')){ haptic('selection'); renderChips(); out.scrollTop = out.scrollHeight; return; }
+  }
   if (lines.length > 1 && !busy && !pending && !input.value.trim() && lines.every(isCommandLine)){
     queueLines(lines, 'pasted');
     haptic('selection'); renderChips(); out.scrollTop = out.scrollHeight;
@@ -3006,6 +4109,9 @@ function renderChips(){
   var v = input.value, atStart = v.length === 0;
   if (pending){ [['y','ok'],['n','dim']].forEach(function(x){ chipsEl.appendChild(chip(x[0], '', function(){ setInput(x[0]); })); }); return; }
   if (atStart){
+    PINS.forEach(function(pn){
+      chipsEl.appendChild(chip('\u2605 ' + (pn.cmd.length > 22 ? pn.cmd.slice(0, 21) + '\u2026' : pn.cmd), 'pin', function(){ if (busy) return; input.value = pn.cmd; haptic('selection'); submitLine(); }));
+    });
     DEFAULT_CHIPS.forEach(function(c){ chipsEl.appendChild(chip(c, '', function(){ setInput(c); })); });
     if (undoStack.length) chipsEl.appendChild(chip('undo', 'undo', function(){ setInput('undo'); }));
     if (cwd) chipsEl.appendChild(chip('cd ..', 'dirc', function(){ setInput('cd ..'); }));
@@ -3108,11 +4214,13 @@ print('Anything that is not a command is a question — MyLLM answers it from he
 print('running the read-only commands itself and asking before it changes anything.', 'dim');
 print('Pipe things about:  cat notes.md | ask "summarise this" > summary.md', 'dim');
 print('rm moves things to .trash and  undo  reverses your last change. Tap any path to use it.', 'dim');
+print('New: loops, each, nano, zip, get and more —  changes  lists them.', 'dim');
 
 /* History and aliases come back from storage before anything runs, so .shellrc
    can use an alias it defined last time and !! works on the first line typed. */
 (async function boot(){
   await loadState();
+  applyLooks();
   /* Scratch starts empty every time: working paper, not storage. */
   try {
     if (window.myllmFiles) await clearScratch();
@@ -3122,12 +4230,22 @@ print('rm moves things to .trash and  undo  reverses your last change. Tap any p
   try { await runRC(); } catch(e){ print('.shellrc: ' + (e && e.message || e), 'err'); }
   /* MyLLMos "Edit in Chat" on the phone's model hands an app here (5.9.7):
      start in apps/, name the file, and begin the question for the user. */
-  var editing = null;
-  if (window.myllmIntent && window.myllmApps){
+  var editing = null, opened = null, booted = false;
+  if (window.myllmIntent){
     try {
-      var listed = await appsList();
+      var listed = window.myllmApps ? await appsList() : [];
       myllmIntent.receive(function(it){
-        if (!it || it.action !== 'edit-app' || !it.data) return;
+        if (!it || !it.data) return;
+        /* v18: "Open with Shell" from Files (or another app): start in the
+           file's folder with the file in view. */
+        if (it.action === 'open-text'){
+          if (!it.data.path) return 'Shell opens files that are in the workspace.';
+          var oPath = normalise(it.data.path);
+          prevCwd = cwd; cwd = oPath.indexOf('/') < 0 ? '' : oPath.slice(0, oPath.lastIndexOf('/'));
+          if (booted) showOpened(oPath); else opened = oPath;
+          return 'Opened ' + oPath.split('/').pop() + ' in Shell.';
+        }
+        if (it.action !== 'edit-app' || !window.myllmApps) return;
         var hit = listed.filter(function(a){ return a.id === it.data.id; })[0];
         if (!hit) return 'That app is not in Shell\'s apps/ folder.';
         prevCwd = cwd; cwd = APPS; editing = APPS + '/' + hit.file;
@@ -3136,6 +4254,8 @@ print('rm moves things to .trash and  undo  reverses your last change. Tap any p
     } catch(e){}
   }
   await runLine('ls');
+  booted = true;
+  if (opened) await showOpened(opened);
   if (editing){
     print('\nTell MyLLM what to change in ' + editing.split('/').pop() + '. It reads only the lines it needs,', 'dim');
     print('shows you each edit before it is made, and checks the app afterwards.', 'dim');
