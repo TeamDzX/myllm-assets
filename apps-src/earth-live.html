@@ -65,6 +65,12 @@ h1{ font-size:19px; font-weight:800; letter-spacing:.02em; }
 #card dt{ font-size:10.5px; font-weight:750; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
 #card dd{ font-size:14.5px; font-weight:700; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 #card .note{ font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.4; }
+#card .also{ display:flex; gap:6px; margin-top:10px; align-items:center; overflow-x:auto; scrollbar-width:none; }
+#card .also::-webkit-scrollbar{ display:none; }
+#card .also span{ font-size:10.5px; font-weight:750; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
+#card .also button{ flex:0 0 auto; min-height:34px; border-radius:99px; border:1px solid var(--line); background:transparent; padding:0 11px; font-size:12.5px; font-weight:700;
+  max-width:11em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#card .also button i{ display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:6px; }
 #card .acts{ display:flex; gap:8px; margin-top:11px; flex-wrap:wrap; }
 .pb{ min-height:38px; border-radius:11px; border:1px solid var(--line); background:rgba(90,200,250,.12); padding:0 14px; font-size:13.5px; font-weight:750;
   display:inline-flex; align-items:center; text-decoration:none; color:var(--ink); }
@@ -90,7 +96,7 @@ body.look3{ --acc:#ffd27a; --ink:#ffeccc; --muted:#c7a570; --line:rgba(255,200,1
 @media (prefers-reduced-motion:reduce){ .hb:active,.pb:active{ transform:none; } }
 </style></head><body>
 <canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="ov" role="img" aria-label="Globe showing live flights, satellites, earthquakes and other events"></canvas>
+<canvas id="ov" role="img" aria-label="Globe showing live weather, flights, satellites, earthquakes and other events"></canvas>
 
 <div class="imm-safe"></div>
 <div class="head">
@@ -112,6 +118,9 @@ body.look3{ --acc:#ffd27a; --ink:#ffeccc; --muted:#c7a570; --line:rgba(255,200,1
   <h2>What you are looking at</h2>
   <p>Everything on this globe is public data, fetched by your phone straight from the organisations that publish it. Nothing is sent anywhere else.</p>
   <ul>
+    <li><b>Clouds</b>: infrared pictures from the weather satellites, from EUMETSAT. The whole-Earth picture is made every 3 hours and arrives a few hours late; over Europe, Africa and the Indian Ocean a Meteosat picture made every 15 minutes is laid on top. The times are shown when you switch the layer on. Infrared shows cold: high cloud is brightest, and very cold ground can look like cloud.</li>
+    <li><b>Rain</b>: rain and snow rates worked out from satellites by NASA (IMERG), usually 4 to 6 hours behind.</li>
+    <li><b>Storms</b>: tropical depressions, tropical storms, hurricanes, typhoons and cyclones being followed by GDACS (United Nations and European Commission), with the track and forecast cone when you tap one.</li>
     <li><b>Flights</b>: aircraft broadcasting their position (ADS-B) within about 460 km of the centre of the view, from adsb.lol volunteers (ODbL). Aircraft without a transponder, or outside volunteer coverage, do not appear. Positions are moved along their heading between updates.</li>
     <li><b>Military</b>: aircraft flagged as military in the same data, worldwide. The flag comes from public registers and can be wrong.</li>
     <li><b>Satellites</b>: space stations and the brightest satellites; <b>GPS</b>: the navigation satellites. Positions are calculated on your phone from orbit data published by CelesTrak, and are good to a few tens of kilometres.</li>
@@ -156,7 +165,8 @@ var W = 0, H = 0, DPR = 1;
 var cam = {lat:25, lon:0, zoom:1}, spin = {lat:0, lon:0}, fly = null, glDirty = true;
 var ZMIN = 0.7, ZMAX = 16;
 function radius(){ return Math.min(W, H) * 0.43 * cam.zoom; }
-function centre(){ return [W / 2, H * 0.47]; }
+var cyK = 0.47, cyT = 0.47;              /* how far down the screen the globe sits, and where it is heading */
+function centre(){ return [W / 2, H * cyK]; }
 var E = [0,0,0], N = [0,0,0], U = [0,0,0];
 function basis(){
   var a = cam.lat * RAD, o = cam.lon * RAD, sa = Math.sin(a), ca = Math.cos(a), so = Math.sin(o), co = Math.cos(o);
@@ -195,7 +205,7 @@ function sunVec(date){
 var prog, uni = {}, texDay, texNight, look = 0, LOOKS = ["Natural", "Night vision", "Thermal", "CRT"];
 var FS = [
 "precision highp float;",
-"uniform vec2 uRes,uC; uniform float uR,uT; uniform vec3 uE,uN,uU,uSun; uniform sampler2D uDay,uNight; uniform int uLook;",
+"uniform vec2 uRes,uC; uniform float uR,uT; uniform vec3 uE,uN,uU,uSun; uniform sampler2D uDay,uNight,uCloud,uRain; uniform float uCl,uRn; uniform int uLook;",
 "float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }",
 "void main(){",
 "  vec2 p=(gl_FragCoord.xy-uC)/uR; float d2=dot(p,p); vec3 col;",
@@ -205,6 +215,9 @@ var FS = [
 "    vec3 day=texture2D(uDay,uv).rgb, night=texture2D(uNight,uv).rgb;",
 "    float s=dot(e,uSun), k=smoothstep(-0.10,0.16,s);",
 "    col=mix(night*vec3(1.7,1.45,1.05)+day*0.05, day*(0.62+0.5*max(s,0.0)), k);",
+"    if(uCl>0.0){ float cl=texture2D(uCloud,uv).r; float ca=smoothstep(0.30,0.78,cl)*uCl*(1.0-smoothstep(0.90,0.97,abs(e.z)));",
+"      col=mix(col, mix(vec3(0.17,0.19,0.25),vec3(1.0),k)*(0.72+0.28*cl), ca*0.88); }",
+"    if(uRn>0.0){ vec4 rn=texture2D(uRain,uv); col=mix(col, rn.rgb*(0.7+0.3*k), rn.a*0.85*uRn); }",
 "    col+=vec3(0.22,0.48,1.0)*pow(1.0-z,3.0)*0.65*(0.25+0.75*k);",
 "  } else {",
 "    float d=sqrt(d2); col=vec3(0.18,0.42,1.0)*exp(-(d-1.0)*16.0)*0.55;",
@@ -229,9 +242,11 @@ function initGL(){
   var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
   var a = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  ["uRes","uC","uR","uT","uE","uN","uU","uSun","uDay","uNight","uLook"].forEach(function(n){ uni[n] = gl.getUniformLocation(prog, n); });
+  ["uRes","uC","uR","uT","uE","uN","uU","uSun","uDay","uNight","uCloud","uRain","uCl","uRn","uLook"].forEach(function(n){ uni[n] = gl.getUniformLocation(prog, n); });
   texDay = tex(0); texNight = tex(1);
-  gl.uniform1i(uni.uDay, 0); gl.uniform1i(uni.uNight, 1);
+  texCloud = tex(2); texRain = tex(3);
+  gl.uniform1i(uni.uDay, 0); gl.uniform1i(uni.uNight, 1); gl.uniform1i(uni.uCloud, 2); gl.uniform1i(uni.uRain, 3);
+  wxHave = {};
   texLevel = [0, 0];
   return true;
 }
@@ -242,14 +257,25 @@ function startGL(){
   if(TEX_DAY){ loadTex(0, TEX_DAY, 1); loadTex(1, TEX_NIGHT, 1); }
   loadTex(0, "https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps/earth/day.jpg", 2);
   loadTex(1, "https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps/earth/night.jpg", 2);
+  putWx("clouds"); putWx("rain");
   glDirty = true;
+}
+/* The weather pictures: kept so they can be handed over again when the graphics context comes back. */
+var texCloud, texRain, wxSrc = {}, wxHave = {};
+function putWx(id){
+  var s = wxSrc[id]; if(!glOK || !s) return;
+  try{
+    gl.activeTexture(gl.TEXTURE0 + (id === "clouds" ? 2 : 3)); gl.bindTexture(gl.TEXTURE_2D, id === "clouds" ? texCloud : texRain);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
+    wxHave[id] = true; glDirty = true;
+  }catch(e){}
 }
 /* iOS takes the graphics context away from a page in the background and hands it back later. */
 glc.addEventListener("webglcontextlost", function(e){ e.preventDefault(); glOK = false; glDirty = true; });
 glc.addEventListener("webglcontextrestored", function(){ startGL(); });
 function tex(unit){
   var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(unit ? [2,3,10,255] : [12,40,80,255]));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(unit > 1 ? [0,0,0,0] : unit ? [2,3,10,255] : [12,40,80,255]));
   [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function(f){ gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   return t;
@@ -276,6 +302,7 @@ function drawGL(now){
   gl.uniform1f(uni.uR, radius() * DPR); gl.uniform1f(uni.uT, (now % 1000) / 10);
   gl.uniform3fv(uni.uE, E); gl.uniform3fv(uni.uN, N); gl.uniform3fv(uni.uU, U); gl.uniform3fv(uni.uSun, s);
   gl.uniform1i(uni.uLook, look);
+  gl.uniform1f(uni.uCl, L.clouds.on && wxHave.clouds ? 1 : 0); gl.uniform1f(uni.uRn, L.rain.on && wxHave.rain ? 1 : 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   if(!glProven){
     /* Once per start: did a picture really come out? Some engines hand over a context that draws nothing.
@@ -285,13 +312,17 @@ function drawGL(now){
   }
 }
 function resize(){
-  W = window.innerWidth; H = window.innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
+  var box = ovc.getBoundingClientRect();
+  W = Math.round(box.width) || window.innerWidth; H = Math.round(box.height) || window.innerHeight; DPR = Math.min(window.devicePixelRatio || 1, 2);
   [glc, ovc].forEach(function(c){ c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
   glDirty = true;
 }
 
 /* ---------------- layers ---------------- */
 var LAYERS = [
+  {id:"clouds",   name:"Clouds",     col:"#e8f1ff", on:true,  pic:true},
+  {id:"rain",     name:"Rain",       col:"#5fd08a", on:false, pic:true},
+  {id:"storms",   name:"Storms",     col:"#ffe14d", on:true},
   {id:"flights",  name:"Flights",    col:"#ffc24a", on:true},
   {id:"mil",      name:"Military",   col:"#ff6b5e", on:true},
   {id:"sats",     name:"Satellites", col:"#6fe3ff", on:true},
@@ -306,7 +337,7 @@ function chips(){
   LAYERS.forEach(function(l){
     var b = document.createElement("button"); b.type = "button"; b.id = "chip-" + l.id; b.style.setProperty("--c", l.col);
     b.setAttribute("aria-pressed", l.on ? "true" : "false");
-    b.onclick = function(){ haptic("selection"); l.on = !l.on; if(l.on) refresh(l.id, true); else if(sel && sel.layer === l.id) select(null); paintChip(l); savePrefs(); paintStatus(); };
+    b.onclick = function(){ haptic("selection"); l.on = !l.on; glDirty = true; if(l.on){ l.say = true; if(l.pic && l.info && l.fetched && Date.now() - l.fetched < EVERY[l.id]) toast(l.info); refresh(l.id, true); } else if(sel && sel.layer === l.id) select(null); paintChip(l); savePrefs(); paintStatus(); };
     c.appendChild(b); paintChip(l);
   });
 }
@@ -314,7 +345,8 @@ function paintChip(l){
   var b = el("chip-" + l.id); if(!b) return;
   b.className = "chip" + (l.on ? " on" : "") + (l.on && l.state === "error" ? " err" : "");
   b.setAttribute("aria-pressed", l.on ? "true" : "false");
-  var n = !l.on ? "" : l.state === "error" ? "!" : l.state === "loading" && !l.items.length ? "…" : String(l.items.length);
+  var have = l.pic ? !!wxSrc[l.id] : l.items.length > 0;
+  var n = !l.on ? "" : l.state === "error" ? "!" : l.state === "loading" && !have ? "…" : l.pic ? (l.stamp || "") : String(l.items.length);
   b.innerHTML = "<i></i>" + esc(l.name) + (n ? " <b>" + n + "</b>" : "");
 }
 function paintStatus(){
@@ -325,7 +357,7 @@ function paintStatus(){
 var toastT = 0;
 function toast(s){ var t = el("toast"); t.textContent = s; t.classList.remove("off"); clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.add("off"); }, 3200); }
 function setState(l, state){ l.state = state; paintChip(l); paintStatus(); }
-function failed(l){ return function(){ setState(l, l.items.length ? "ok" : "error"); if(!l.items.length) toast(l.name + ": no answer from the source just now"); }; }
+function failed(l){ return function(){ var have = l.pic ? !!wxSrc[l.id] : l.items.length > 0; setState(l, have ? "ok" : "error"); if(!have) toast(l.name + ": no answer from the source just now"); }; }
 
 /* --- flights: adsb.lol, a 250 nautical mile circle around the centre of the view --- */
 var flightAt = null, FL_NM = 250;
@@ -398,6 +430,113 @@ function loadSats(id, groups){
   }).catch(failed(l));
 }
 
+/* --- weather: pictures of the whole Earth laid on the globe, and the tropical storms being followed --- */
+var WMS_E = "https://view.eumetsat.int/geoserver/";
+function hhmm(iso){ return iso ? String(iso).slice(11, 16) : ""; }
+/* The time of the newest picture a layer has, so each picture can be asked for by its time and labelled honestly. */
+function wmsTime(path){
+  return net(WMS_E + path + "/wms?service=WMS&version=1.3.0&request=GetCapabilities").then(function(x){
+    var m = /<Dimension name="time"[^>]*default="([^"]+)"/.exec(x); return m ? m[1] : "";
+  }).catch(function(){ return ""; });
+}
+function picture(url){
+  return new Promise(function(res, rej){ var im = new Image(); im.crossOrigin = "anonymous"; im.onload = function(){ res(im); }; im.onerror = function(){ rej(new Error("picture")); }; im.src = url; });
+}
+function eumPic(layer, time){
+  return picture(WMS_E + "wms?service=WMS&version=1.3.0&request=GetMap&crs=EPSG:4326&bbox=-90,-180,90,180&width=2048&height=1024&styles=&format=image/jpeg&layers=" + layer +
+    (time ? "&time=" + encodeURIComponent(time) : ""));
+}
+function noGlobe(l){ setState(l, "error"); if(l.say) toast(l.name + " need the picture globe, which this device is not drawing"); l.say = false; return Promise.resolve(); }
+var DISCS = [["msg_fes:ir108", 0], ["msg_iodc:ir108", 45.5]];        /* Meteosat over 0° and over the Indian Ocean */
+function loadClouds(){
+  var l = L.clouds; if(!glOK) return noGlobe(l);
+  setState(l, "loading");
+  return Promise.all([wmsTime("mumi/worldcloudmap_ir108"), wmsTime("msg_fes/ir108"), wmsTime("msg_iodc/ir108")]).then(function(ts){
+    return Promise.all([eumPic("mumi:worldcloudmap_ir108", ts[0]),
+      eumPic(DISCS[0][0], ts[1]).catch(function(){ return null; }), eumPic(DISCS[1][0], ts[2]).catch(function(){ return null; })]).then(function(ims){
+      var PW = 2048, PH = 1024, cv = document.createElement("canvas"); cv.width = PW; cv.height = PH;
+      var g = cv.getContext("2d", {willReadFrequently:true}); g.drawImage(ims[0], 0, 0, PW, PH);
+      var fresh = "";
+      try{
+        /* Where a Meteosat picture is newer than the whole-Earth one it replaces it, fading out towards the edge of its disc. */
+        var base = g.getImageData(0, 0, PW, PH), b = base.data, tmp = document.createElement("canvas"); tmp.width = PW; tmp.height = PH;
+        var tg = tmp.getContext("2d", {willReadFrequently:true});
+        [1, 2].forEach(function(i){
+          if(!ims[i] || (ts[0] && ts[i] && ts[i] <= ts[0])) return;
+          tg.clearRect(0, 0, PW, PH); tg.drawImage(ims[i], 0, 0, PW, PH);
+          var d = tg.getImageData(0, 0, PW, PH).data, lon0 = DISCS[i - 1][1];
+          var x0 = Math.max(0, Math.floor((lon0 - 66 + 180) / 360 * PW)), x1 = Math.min(PW, Math.ceil((lon0 + 66 + 180) / 360 * PW)), cx = [];
+          for(var x = x0; x < x1; x++) cx[x] = Math.cos((-180 + (x + 0.5) * 360 / PW - lon0) * RAD);
+          for(var y = 0; y < PH; y++){
+            var cl = Math.cos((90 - (y + 0.5) * 180 / PH) * RAD); if(cl < 0.469) continue;
+            for(x = x0; x < x1; x++){
+              var c = cl * cx[x]; if(c <= 0.469) continue;                 /* further than 62° from the point under the satellite */
+              var k = (y * PW + x) * 4, v = d[k]; if(v < 10) continue;
+              var w = Math.min(1, (c - 0.469) / 0.147), o = b[k] + (v - b[k]) * w;
+              b[k] = b[k + 1] = b[k + 2] = o;
+            }
+          }
+          if(ts[i] > fresh) fresh = ts[i];
+        });
+        g.putImageData(base, 0, 0);
+      }catch(e){}
+      wxSrc.clouds = cv; putWx("clouds");
+      l.stamp = hhmm(ts[0]); l.at = ts[0]; l.fresh = fresh;
+      l.info = "Clouds: whole Earth" + (ts[0] ? " at " + hhmm(ts[0]) + " UTC" : ", latest picture") + (fresh ? " · Europe, Africa and Indian Ocean at " + hhmm(fresh) + " UTC" : "");
+      if(l.say){ toast(l.info); l.say = false; }
+      l.fetched = Date.now(); setState(l, "ok");
+    });
+  }).catch(failed(l));
+}
+function loadRain(){
+  var l = L.rain; if(!glOK) return noGlobe(l);
+  setState(l, "loading");
+  return picture("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=IMERG_Precipitation_Rate_30min&CRS=EPSG:4326&BBOX=-90,-180,90,180" +
+      "&WIDTH=2048&HEIGHT=1024&FORMAT=image/png&TRANSPARENT=true&_=" + Math.floor(Date.now() / 1800000)).then(function(im){
+    wxSrc.rain = im; putWx("rain");
+    l.info = "Rain: NASA's satellite estimate, usually 4 to 6 hours behind. Green is light, red is heavy.";
+    if(l.say){ toast(l.info); l.say = false; }
+    l.fetched = Date.now(); setState(l, "ok");
+  }).catch(failed(l));
+}
+/* Tropical cyclones from GDACS. The strength is named here from the peak wind (1-minute, Saffir-Simpson), because the feed's own wording is not reliable. */
+function stormKind(w){
+  if(!w) return "Tropical system";
+  if(w < 63) return "Tropical depression"; if(w < 119) return "Tropical storm";
+  return "Hurricane / typhoon · category " + (w < 154 ? 1 : w < 178 ? 2 : w < 209 ? 3 : w < 252 ? 4 : 5);
+}
+function loadStorms(){
+  var l = L.storms; setState(l, "loading");
+  return net("https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=TC&alertlevel=Green;Orange;Red").then(function(body){
+    var now = Date.now(), old = {}; l.items.forEach(function(s){ old[s.id] = s; });
+    l.items = (JSON.parse(body).features || []).map(function(f){
+      var p = f.properties || {}, c = f.geometry && f.geometry.coordinates, to = Date.parse((p.todate || "") + "Z");
+      if(!c || !(String(p.iscurrent) === "true" || now - to < 36 * 3600000)) return null;
+      var u = p.url || {}, nm = String(p.eventname || "").replace(/-\d\d$/, "");
+      nm = !nm || /^\d/.test(nm) ? "Unnamed system" : nm.charAt(0) + nm.slice(1).toLowerCase();
+      var s = {id:"tc" + p.eventid, lat:c[1], lon:c[0], name:nm, wind:(p.severitydata || {}).severity || 0, alert:p.alertlevel || "", from:Date.parse((p.fromdate || "") + "Z"), time:to,
+        where:p.country || "", url:u.report || "", geo:u.geometry || "", by:p.source || ""};
+      if(old[s.id]){ s.lines = old[s.id].lines; s.cone = old[s.id].cone; s.asked = old[s.id].asked; }
+      return s;
+    }).filter(Boolean);
+    l.fetched = Date.now(); setState(l, "ok");
+  }).catch(failed(l));
+}
+/* The path so far, the forecast path and its cone of uncertainty: fetched the first time a storm is opened. */
+function stormTrack(o){
+  if(o.asked || !/^https:\/\//.test(o.geo)) return;
+  o.asked = true;
+  net(o.geo).then(function(body){
+    var lines = [], cone = null;
+    (JSON.parse(body).features || []).forEach(function(f){
+      var gm = f.geometry || {}, cls = (f.properties || {}).Class || "";
+      if(gm.type === "LineString") lines.push(gm.coordinates);
+      else if(gm.type === "Polygon" && cls === "Poly_Cones" && gm.coordinates[0]) cone = gm.coordinates[0];
+    });
+    o.lines = lines; o.cone = cone; glDirty = true;
+  }).catch(function(){ o.asked = false; });
+}
+
 /* --- earthquakes, natural events, launches --- */
 function loadQuakes(){
   var l = L.quakes; setState(l, "loading");
@@ -436,9 +575,9 @@ function loadLaunches(){
     l.fetched = Date.now(); setState(l, "ok");
   }).catch(failed(l));
 }
-var LOADERS = {flights:loadFlights, mil:loadMil, sats:function(){ return loadSats("sats", ["stations", "visual"]); }, gps:function(){ return loadSats("gps", ["gps-ops"]); },
+var LOADERS = {clouds:loadClouds, rain:loadRain, storms:loadStorms, flights:loadFlights, mil:loadMil, sats:function(){ return loadSats("sats", ["stations", "visual"]); }, gps:function(){ return loadSats("gps", ["gps-ops"]); },
   quakes:loadQuakes, events:loadEvents, launches:loadLaunches};
-var EVERY = {flights:12000, mil:30000, sats:6 * 3600000, gps:6 * 3600000, quakes:5 * 60000, events:30 * 60000, launches:60 * 60000};
+var EVERY = {clouds:15 * 60000, rain:30 * 60000, storms:30 * 60000, flights:12000, mil:30000, sats:6 * 3600000, gps:6 * 3600000, quakes:5 * 60000, events:30 * 60000, launches:60 * 60000};
 var busy = {};
 function refresh(id, force){
   var l = L[id]; if(!l.on || busy[id] || document.hidden) return;
@@ -494,11 +633,34 @@ function drawOverlay(now){
   if(L.events.on){
     var ec = inkFor(L.events.col);
     L.events.items.forEach(function(e){
+      /* a storm the Storms layer is already showing is not drawn twice */
+      if(e.cat === "severeStorms" && L.storms.on && L.storms.items.some(function(s){ return kmBetween(s.lat, s.lon, e.lat, e.lon) < 600; })) return;
       var p = project(e.lat, e.lon, 0); if(!p) return;
-      g.fillStyle = ec; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 1; g.beginPath();
-      g.moveTo(p[0], p[1] - 6); g.lineTo(p[0] + 5, p[1] + 4); g.lineTo(p[0] - 5, p[1] + 4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = ec; g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = 1.2; g.beginPath();
+      g.moveTo(p[0], p[1] - 8); g.lineTo(p[0] + 7, p[1] + 5); g.lineTo(p[0] - 7, p[1] + 5); g.closePath(); g.fill(); g.stroke();
       hits.push({x:p[0], y:p[1], layer:"events", o:e});
       if(big) labels.push([p[0] + 9, p[1], e.kind, ec]);
+    });
+  }
+  if(L.storms.on){
+    var tc = inkFor(L.storms.col);
+    L.storms.items.forEach(function(s){
+      var p = project(s.lat, s.lon, 0); if(!p) return;
+      /* the cyclone sign, turning the way the storm does: anticlockwise north of the equator */
+      var dir = s.lat >= 0 ? -1 : 1, a0 = dir * now / 900;
+      g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = 5; g.lineCap = "round";
+      for(var pass = 0; pass < 2; pass++){
+        for(var arm = 0; arm < 2; arm++){
+          var a = a0 + arm * Math.PI; g.beginPath();
+          for(var q = 0; q <= 10; q++){ var aa = a + dir * q * 0.2, rr = 5 + q * 0.75, px = p[0] + Math.cos(aa) * rr, py = p[1] + Math.sin(aa) * rr; if(q) g.lineTo(px, py); else g.moveTo(px, py); }
+          g.stroke();
+        }
+        g.strokeStyle = tc; g.lineWidth = 2.6;
+      }
+      g.fillStyle = "rgba(0,0,0,.7)"; g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.fill();
+      g.fillStyle = tc; g.beginPath(); g.arc(p[0], p[1], 4.2, 0, 7); g.fill();
+      hits.push({x:p[0], y:p[1], layer:"storms", o:s});
+      labels.push([p[0] + 16, p[1], s.name === "Unnamed system" ? "Storm" : s.name, tc]);
     });
   }
   if(L.launches.on){
@@ -570,6 +732,12 @@ function drawOverlay(now){
         g.strokeStyle = col; g.globalAlpha = 0.7; g.lineWidth = 1.5; g.beginPath(); var op = false;
         sel.o.track.forEach(function(cc){ var q3 = project(cc[1], cc[0], 0); if(!q3){ op = false; return; } if(op) g.lineTo(q3[0], q3[1]); else { g.moveTo(q3[0], q3[1]); op = true; } });
         g.stroke(); g.globalAlpha = 1;
+      }
+      if(sel.layer === "storms" && (sel.o.lines || sel.o.cone)){
+        var path = function(cs){ var op2 = false; cs.forEach(function(cc){ var q4 = project(cc[1], cc[0], 0); if(!q4){ op2 = false; return; } if(op2) g.lineTo(q4[0], q4[1]); else { g.moveTo(q4[0], q4[1]); op2 = true; } }); };
+        g.strokeStyle = col; g.lineWidth = 1.2; g.globalAlpha = 0.6; g.setLineDash([3, 5]);
+        if(sel.o.cone){ g.beginPath(); path(sel.o.cone); g.stroke(); }
+        g.setLineDash([]); g.lineWidth = 2; g.globalAlpha = 0.85; g.beginPath(); (sel.o.lines || []).forEach(path); g.stroke(); g.globalAlpha = 1;
       }
       var p3 = project(sp.lat, sp.lon, sp.alt || 0);
       if(p3){                                               /* target brackets */
@@ -654,16 +822,45 @@ function selPos(){
   else p = {lat:o.lat, lon:o.lon, alt:0};
   sel.last = p; return p;
 }
-function select(hit){
-  sel = hit ? {layer:hit.layer, o:hit.o} : null; tracking = false;
-  paintCard();
+function select(hit, near){
+  sel = hit ? {layer:hit.layer, o:hit.o, near:(near || []).map(function(h){ return {layer:h.layer, o:h.o}; })} : null; tracking = false;
+  if(sel && sel.layer === "storms") stormTrack(sel.o);
+  cardKey = ""; paintCard(); clearCard();
+}
+/* The card must not sit on the thing it describes. On a phone the globe moves up while a card is open;
+   if the thing is still underneath, the globe turns to bring it to the middle. */
+function clearCard(){
+  cyT = 0.47; if(!sel) return;
+  var b = el("card").getBoundingClientRect(), o = ovc.getBoundingClientRect(), top = b.top - o.top;
+  if(W < 600 && top < H * 0.8) cyT = clamp(top / H / 2 + 0.03, 0.22, 0.47);
+  var q = selPos(), p = q && project(q.lat, q.lon, q.alt || 0); if(!p) return;
+  var y = p[1] + (cyT - cyK) * H;
+  if(y > top - 30 && p[0] > b.left - o.left - 20 && p[0] < b.right - o.left + 20) flyTo(q.lat, q.lon);
+}
+/* A short name for the "Also here" buttons. */
+function nameOf(layer, o){
+  if(layer === "flights" || layer === "mil") return o.call || o.reg || String(o.id).toUpperCase();
+  if(layer === "sats" || layer === "gps") return o.name;
+  if(layer === "quakes") return "M" + o.mag.toFixed(1) + " quake";
+  if(layer === "events") return o.kind;
+  if(layer === "storms") return o.name;
+  return o.name || L[layer].name;
 }
 function fmtLL(lat, lon){ return Math.abs(lat).toFixed(2) + "°" + (lat >= 0 ? "N" : "S") + " " + Math.abs(lon).toFixed(2) + "°" + (lon >= 0 ? "E" : "W"); }
 function row(k, v){ return v === "" || v == null ? "" : "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>"; }
 function paintCard(){
   var c = el("card");
-  if(!sel){ c.hidden = true; return; }
+  if(!sel){ c.hidden = true; cardKey = ""; return; }
   var o = sel.o, l = L[sel.layer], p = selPos() || {lat:o.lat, lon:o.lon}, h = "", title = "", kind = l.name, warn = "", note = "", link = "";
+  if(sel.layer === "storms"){
+    kind = stormKind(o.wind); title = o.name;
+    h = row("Peak wind", o.wind ? Math.round(o.wind) + " km/h" : "") + row("In mph", o.wind ? Math.round(o.wind / 1.609) + " mph" : "") + row("Alert", o.alert) +
+        row("Last report", isFinite(o.time) ? span(Date.now() - o.time) + " ago" : "") + row("First seen", isFinite(o.from) ? span(Date.now() - o.from) + " ago" : "") + row("Position", fmtLL(o.lat, o.lon)) +
+        row("Countries", o.where);
+    if(o.alert === "Red" || o.alert === "Orange") warn = "GDACS " + o.alert.toLowerCase() + " alert: people are likely to be affected";
+    note = (o.lines ? "The line is the path, past and forecast; the dashed outline is the forecast cone. " : "") + "Follow your own weather service's warnings, not this picture.";
+    link = o.url;
+  } else
   if(sel.layer === "flights" || sel.layer === "mil"){
     kind = o.mil ? "Military aircraft" : o.ground ? "Aircraft on the ground" : "Flight";
     title = o.call || o.reg || o.id.toUpperCase();
@@ -696,15 +893,30 @@ function paintCard(){
     note = o.mission;
   }
   c.style.setProperty("--c", inkFor(l.col));
-  c.innerHTML = '<div class="kind">' + esc(kind) + '</div><div class="t">' + esc(title) + '</div>' + (warn ? '<div class="warn">' + esc(warn) + '</div>' : '') +
-    '<dl>' + h + '</dl>' + (note ? '<p class="note">' + esc(note) + '</p>' : '') +
+  var body = '<div class="kind">' + esc(kind) + '</div><div class="t">' + esc(title) + '</div>' + (warn ? '<div class="warn">' + esc(warn) + '</div>' : '') +
+    '<dl>' + h + '</dl>' + (note ? '<p class="note">' + esc(note) + '</p>' : '');
+  /* The buttons are built once for a selection. The once-a-second refresh only rewrites the figures above them:
+     a button replaced while a finger is on it never gets its tap. */
+  var key = sel.layer + "|" + o.id + "|" + (tracking ? 1 : 0) + "|" + link + "|" + sel.near.map(function(n){ return n.layer + n.o.id; }).join(",");
+  if(key === cardKey && el("cardBody")){ if(body !== cardBody){ el("cardBody").innerHTML = body; cardBody = body; } c.hidden = false; return; }
+  cardKey = key; cardBody = body;
+  c.innerHTML = '<div id="cardBody">' + body + '</div>' +
+    (sel.near.length ? '<div class="also"><span>Also here</span>' + sel.near.map(function(n, i){
+      return '<button type="button" data-i="' + i + '" style="--c:' + inkFor(L[n.layer].col) + '"><i></i>' + esc(nameOf(n.layer, n.o)) + '</button>'; }).join("") + '</div>' : '') +
     '<div class="acts"><button type="button" class="pb' + (tracking ? ' on' : '') + '" id="bTrack">' + (tracking ? 'Following' : 'Follow') + '</button>' +
     (/^https:\/\//.test(link || "") ? '<a class="pb" id="bMore" href="' + esc(link) + '" target="_blank" rel="noopener">Source</a>' : '') +
     '<button type="button" class="pb" id="bCardX">Close</button></div>';
   c.hidden = false;
   el("bTrack").onclick = function(){ haptic("light"); tracking = !tracking; if(tracking){ var q = selPos(); if(q) flyTo(q.lat, q.lon, Math.max(cam.zoom, sel.layer === "sats" || sel.layer === "gps" ? 1.6 : 5)); } paintCard(); };
   el("bCardX").onclick = function(){ select(null); };
+  Array.prototype.forEach.call(c.querySelectorAll(".also button"), function(b){
+    b.onclick = function(){
+      var all = [{layer:sel.layer, o:sel.o}].concat(sel.near), pick = sel.near[+b.getAttribute("data-i")];
+      haptic("selection"); select(pick, all.filter(function(n){ return n !== pick && n.o !== pick.o; }));
+    };
+  });
 }
+var cardKey = "", cardBody = "";
 
 /* ---------------- touch: drag to turn, pinch to zoom, tap to pick ---------------- */
 var ptr = {}, pinch = null, down = null;
@@ -713,17 +925,21 @@ ovc.addEventListener("pointerdown", function(e){
   try{ ovc.setPointerCapture(e.pointerId); }catch(_){}
   ptr[e.pointerId] = {x:e.clientX, y:e.clientY};
   var ps = ptrs(); fly = null; spin.lat = spin.lon = 0;
-  if(ps.length === 1) down = {x:e.clientX, y:e.clientY, t:performance.now(), moved:false};
+  if(ps.length === 1) down = {x:e.clientX, y:e.clientY, t:performance.now(), moved:false, kind:e.pointerType || "touch"};
   if(ps.length === 2){ pinch = {d:Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), z:cam.zoom}; if(down) down.moved = true; }
 });
 ovc.addEventListener("pointermove", function(e){
-  var p = ptr[e.pointerId]; if(!p) return;
+  var p = ptr[e.pointerId];
+  if(!p){                                   /* a mouse passing over: show what can be clicked */
+    if(e.pointerType === "mouse"){ var m = spot(e.clientX, e.clientY); ovc.style.cursor = near(m.x, m.y, 14).length ? "pointer" : "grab"; }
+    return;
+  }
   var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   var ps = ptrs();
   if(ps.length >= 2 && pinch){
     cam.zoom = clamp(pinch.z * Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / Math.max(20, pinch.d), ZMIN, ZMAX); glDirty = true; lastMove = Date.now(); return;
   }
-  if(down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
+  if(down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > (down.kind === "mouse" ? 4 : 12)) down.moved = true;
   if(!down || !down.moved) return;
   var k = 1 / RAD / radius();
   var dlon = -dx * k / Math.max(0.25, Math.cos(cam.lat * RAD)), dlat = dy * k;
@@ -735,17 +951,30 @@ function up(e){
   var had = ptr[e.pointerId]; delete ptr[e.pointerId];
   if(ptrs().length < 2) pinch = null;
   if(!had || ptrs().length) return;
-  if(down && !down.moved && performance.now() - down.t < 600) tap(e.clientX, e.clientY);
+  if(down && !down.moved && e.type === "pointerup" && performance.now() - down.t < 900){ var s = spot(down.x, down.y); tap(s.x, s.y, down.kind); }   /* where the finger landed, not where it left */
   else if(Date.now() - lastMove > 80) spin.lat = spin.lon = 0;      /* the finger stopped before lifting: no throw */
   down = null; savePrefs();
 }
 ovc.addEventListener("pointerup", up); ovc.addEventListener("pointercancel", up);
 ovc.addEventListener("wheel", function(e){ e.preventDefault(); cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.0015), ZMIN, ZMAX); glDirty = true; lastMove = Date.now(); }, {passive:false});
-function tap(x, y){
-  var best = null, bd = 26 * 26;
-  /* a station and the craft docked to it sit on one spot: the station itself wins */
-  hits.forEach(function(h){ var d = (h.x - x) * (h.x - x) + (h.y - y) * (h.y - y) - ((h.o.norad === 25544 || h.o.norad === 48274) ? 40 : 0); if(d < bd){ bd = d; best = h; } });
-  if(best){ haptic("light"); select(best); }
+/* A point on the page, in the overlay's own coordinates. */
+function spot(x, y){ var b = ovc.getBoundingClientRect(); return {x:x - b.left, y:y - b.top}; }
+/* Everything within `rad` of a point, best first. Something squarely under the finger wins. Otherwise the rare
+   things (a storm, an event, a launch, a quake) beat the aircraft and satellites passing near them, which used to steal the tap. */
+var PRI = {storms:16, events:14, launches:14, quakes:10, mil:4, sats:2, flights:0, gps:0};
+function near(x, y, rad){
+  var list = [];
+  hits.forEach(function(h){
+    var d = Math.hypot(h.x - x, h.y - y); if(d > rad) return;
+    var pri = (PRI[h.layer] || 0) + ((h.o.norad === 25544 || h.o.norad === 48274) ? 8 : 0);      /* a station beats the craft docked to it */
+    list.push({h:h, s:d < 9 ? d - 100 - pri / 4 : d - pri});
+  });
+  list.sort(function(a, b){ return a.s - b.s; });
+  return list.map(function(q){ return q.h; });
+}
+function tap(x, y, kind){
+  var list = near(x, y, kind === "mouse" ? 18 : 34);
+  if(list.length){ haptic("light"); select(list[0], list.slice(1, 6)); }
   else if(sel) select(null);
 }
 
@@ -755,6 +984,7 @@ function frame(now){
   requestAnimationFrame(frame);
   if(document.hidden) return;
   var moving = false;
+  if(Math.abs(cyK - cyT) > 0.0015){ cyK += (cyT - cyK) * 0.2; moving = true; } else cyK = cyT;
   if(fly){
     var k = clamp((now - fly.t0) / 750, 0, 1), s = k * k * (3 - 2 * k);
     cam.lat = fly.lat0 + (fly.lat1 - fly.lat0) * s; cam.lon = wrap(fly.lon0 + fly.dlon * s); cam.zoom = fly.z0 + (fly.z1 - fly.z0) * s;
@@ -790,6 +1020,7 @@ function setLook(n){
 /* ---------------- start ---------------- */
 function start(){
   resize(); window.addEventListener("resize", resize);
+  try{ new ResizeObserver(function(){ var b = ovc.getBoundingClientRect(); if(Math.round(b.width) !== W || Math.round(b.height) !== H) resize(); }).observe(ovc); }catch(e){}
   startGL();
   el("bLook").onclick = function(){ haptic("selection"); setLook(look + 1); toast("Look: " + LOOKS[look] + (look ? " (a picture filter, not sensor data)" : "")); savePrefs(); };
   el("bHome").onclick = function(){ haptic("light"); tracking = false; flyTo(cam.lat * 0.4, cam.lon, 1); if(sel) paintCard(); };
