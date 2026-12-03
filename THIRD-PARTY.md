@@ -29,6 +29,18 @@ Pinned copies of the libraries we vendor through `bundle_libs.py` live in
   through [Photon](https://photon.komoot.io) (komoot's public server, fair
   use) when Apple Maps answers from the wrong town. Map data © OpenStreetMap
   contributors, ODbL.
+- **`earth-live`** carries, packed inline, coastlines and country borders
+  from [Natural Earth](https://www.naturalearthdata.com) (public domain) and
+  small copies of NASA's Blue Marble and Black Marble Earth imagery (NASA
+  Earth Observatory / GIBS, not subject to copyright in the United States);
+  the full-size pictures are in `myllm-assets-xl/apps/earth/`. At runtime it
+  fetches aircraft positions from [adsb.lol](https://adsb.lol) (ODbL 1.0),
+  orbital elements from [CelesTrak](https://celestrak.org), earthquakes from
+  the USGS and natural events from NASA EONET (U.S. public domain), and
+  launches from [The Space Devs](https://thespacedevs.com) Launch Library 2.
+  The idea of one globe for the planet's public signals comes from Bilawal
+  Sidhu's God's Eye View (MIT); no code, data or assets of that project are
+  used, and the app does not use its name, which is a trademark.
 - **`sky-tonight`** carries, packed inline, the positions of 632 bright stars
   and the constellation figures from
   [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause,
