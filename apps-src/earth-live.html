@@ -71,6 +71,11 @@ h1{ font-size:19px; font-weight:800; letter-spacing:.02em; }
 #card .also button{ flex:0 0 auto; min-height:34px; border-radius:99px; border:1px solid var(--line); background:transparent; padding:0 11px; font-size:12.5px; font-weight:700;
   max-width:11em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #card .also button i{ display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:6px; }
+#card .pic{ display:block; }
+#card .pic img{ display:block; width:100%; height:clamp(92px,20vh,170px); object-fit:cover; border-radius:12px; background:rgba(255,255,255,.06); }
+#card .cred{ font-size:11px; color:var(--muted); margin:5px 0 9px; line-height:1.35; overflow-wrap:anywhere; }
+#card .cred a{ color:inherit; }
+#card{ max-height:66vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 #card .acts{ display:flex; gap:8px; margin-top:11px; flex-wrap:wrap; }
 .pb{ min-height:38px; border-radius:11px; border:1px solid var(--line); background:rgba(90,200,250,.12); padding:0 14px; font-size:13.5px; font-weight:750;
   display:inline-flex; align-items:center; text-decoration:none; color:var(--ink); }
@@ -122,6 +127,7 @@ body.look3{ --acc:#ffd27a; --ink:#ffeccc; --muted:#c7a570; --line:rgba(255,200,1
     <li><b>Rain</b>: rain and snow rates worked out from satellites by NASA (IMERG), usually 4 to 6 hours behind.</li>
     <li><b>Storms</b>: tropical depressions, tropical storms, hurricanes, typhoons and cyclones being followed by GDACS (United Nations and European Commission), with the track and forecast cone when you tap one.</li>
     <li><b>Flights</b>: aircraft broadcasting their position (ADS-B) within about 460 km of the centre of the view, from adsb.lol volunteers (ODbL). Aircraft without a transponder, or outside volunteer coverage, do not appear. Positions are moved along their heading between updates.</li>
+    <li><b>Aircraft photos</b>: a typical picture of the aircraft type from Wikipedia, with its credit. It is an example of the type, not the aircraft you tapped, and types the app does not recognise show no picture.</li>
     <li><b>Military</b>: aircraft flagged as military in the same data, worldwide. The flag comes from public registers and can be wrong.</li>
     <li><b>Satellites</b>: space stations and the brightest satellites; <b>GPS</b>: the navigation satellites. Positions are calculated on your phone from orbit data published by CelesTrak, and are good to a few tens of kilometres.</li>
     <li><b>Quakes</b>: magnitude 2.5 and above in the past day, from the US Geological Survey.</li>
@@ -808,6 +814,30 @@ function span(ms){
   return m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : Math.floor(m / 1440) + " d " + Math.floor((m % 1440) / 60) + " h";
 }
 
+/* ---------------- a picture of the aircraft type ----------------
+   The feed gives only the type code (C17, H60). Codes the table knows are looked up on Wikipedia for the article's
+   lead picture and its credit. An unknown code shows nothing: a wrong picture would be worse than none. */
+var TYPES = {}; "TEX2=Beechcraft T-6 Texan II|T38=Northrop T-38 Talon|C30J=Lockheed Martin C-130J Super Hercules|C130=Lockheed C-130 Hercules|C17=Boeing C-17 Globemaster III|C5M=Lockheed C-5 Galaxy|C5=Lockheed C-5 Galaxy|BE20=Beechcraft Super King Air|B350=Beechcraft Super King Air|BE30=Beechcraft Super King Air|BE9L=Beechcraft King Air|B190=Beechcraft 1900|H60=Sikorsky UH-60 Black Hawk|S70=Sikorsky UH-60 Black Hawk|EC45=Eurocopter UH-72 Lakota|EC35=Eurocopter EC135|EC55=Eurocopter EC155|EC25=Eurocopter EC225 Super Puma|B762=Boeing KC-767|B763=Boeing 767|A400=Airbus A400M Atlas|TWR=Lockheed U-2|U2=Lockheed U-2|AS65=Eurocopter AS365 Dauphin|EUFI=Eurofighter Typhoon|A332=Airbus A330 MRTT|A333=Airbus A330|HAWK=BAE Systems Hawk|P8=Boeing P-8 Poseidon|P3=Lockheed P-3 Orion|P1=Kawasaki P-1|CN35=CASA/IPTN CN-235|C295=Airbus C295|K35R=Boeing KC-135 Stratotanker|K35E=Boeing KC-135 Stratotanker|R135=Boeing RC-135|KC46=Boeing KC-46 Pegasus|KC10=McDonnell Douglas KC-10 Extender|DC10=McDonnell Douglas DC-10|GLF5=Gulfstream V|GLF4=Gulfstream IV|GLF6=Gulfstream G650|GL5T=Bombardier Global Express|GLEX=Bombardier Global Express|TBM7=SOCATA TBM|TBM8=SOCATA TBM|TBM9=SOCATA TBM|A139=AgustaWestland AW139|A149=AgustaWestland AW149|A169=AgustaWestland AW169|A189=AgustaWestland AW189|A109=AgustaWestland AW109|A119=AgustaWestland AW119 Koala|B06=Bell 206|B407=Bell 407|B412=Bell 412|B212=Bell 212|B429=Bell 429 GlobalRanger|UH1=Bell UH-1 Iroquois|UH1Y=Bell UH-1Y Venom|V22=Bell Boeing V-22 Osprey|B738=Boeing 737 Next Generation|B737=Boeing 737 Next Generation|B736=Boeing 737 Next Generation|B739=Boeing 737 Next Generation|B38M=Boeing 737 MAX|B39M=Boeing 737 MAX|B733=Boeing 737 Classic|B734=Boeing 737 Classic|B735=Boeing 737 Classic|B752=Boeing 757|B753=Boeing 757|B744=Boeing 747-400|B748=Boeing 747-8|B772=Boeing 777|B77L=Boeing 777|B77W=Boeing 777|B788=Boeing 787 Dreamliner|B789=Boeing 787 Dreamliner|B78X=Boeing 787 Dreamliner|M346=Alenia Aermacchi M-346 Master|M339=Aermacchi MB-339|H47=Boeing CH-47 Chinook|H64=Boeing AH-64 Apache|H53=Sikorsky CH-53E Super Stallion|H53S=Sikorsky CH-53E Super Stallion|C27J=Alenia C-27J Spartan|SW4=Fairchild Swearingen Metroliner|LJ35=Learjet 35|LJ45=Learjet 45|LJ60=Learjet 60|PC21=Pilatus PC-21|PC7=Pilatus PC-7|PC9=Pilatus PC-9|PC12=Pilatus PC-12|PC24=Pilatus PC-24|PC6T=Pilatus PC-6 Porter|E3TF=Boeing E-3 Sentry|E3CF=Boeing E-3 Sentry|E737=Boeing E-7 Wedgetail|E6=Boeing E-6 Mercury|E2=Northrop Grumman E-2 Hawkeye|C2=Grumman C-2 Greyhound|AS32=Eurocopter AS332 Super Puma|AS50=Eurocopter AS350 Écureuil|AS55=Eurocopter AS355 Écureuil 2|NH90=NHIndustries NH90|R44=Robinson R44|R66=Robinson R66|A310=Airbus A310 MRTT|A319=Airbus A320 family|A320=Airbus A320 family|A321=Airbus A320 family|A20N=Airbus A320neo family|A21N=Airbus A320neo family|A19N=Airbus A320neo family|A318=Airbus A318|A339=Airbus A330neo|A343=Airbus A340|A346=Airbus A340|A359=Airbus A350|A35K=Airbus A350|A388=Airbus A380|BCS1=Airbus A220|BCS3=Airbus A220|DHC2=de Havilland Canada DHC-2 Beaver|DHC6=de Havilland Canada DHC-6 Twin Otter|DH8A=De Havilland Canada Dash 8|DH8B=De Havilland Canada Dash 8|DH8C=De Havilland Canada Dash 8|DH8D=De Havilland Canada Dash 8|P28A=Piper PA-28 Cherokee|C172=Cessna 172|C182=Cessna 182 Skylane|C208=Cessna 208 Caravan|C560=Cessna Citation V|C56X=Cessna Citation Excel|C680=Cessna Citation Sovereign|C750=Cessna Citation X|C25A=Cessna CitationJet/M2|C25B=Cessna CitationJet/M2|E390=Embraer C-390 Millennium|E190=Embraer E-Jet family|E170=Embraer E-Jet family|E75L=Embraer E-Jet family|E75S=Embraer E-Jet family|E195=Embraer E-Jet family|E290=Embraer E-Jet E2 family|E135=Embraer ERJ family|E145=Embraer ERJ family|E121=Embraer EMB 121 Xingu|E50P=Embraer Phenom 100|E55P=Embraer Phenom 300|E314=Embraer EMB 314 Super Tucano|SIRA=Tecnam P2002 Sierra|G120=Grob G 120|G12T=Grob G 120TP|G115=Grob G 115|FA50=Dassault Falcon 50|FA7X=Dassault Falcon 7X|FA8X=Dassault Falcon 8X|F900=Dassault Falcon 900|F2TH=Dassault Falcon 2000|FA20=Dassault Falcon 20|IL76=Ilyushin Il-76|IL78=Ilyushin Il-78|A124=Antonov An-124 Ruslan|A225=Antonov An-225 Mriya|AN12=Antonov An-12|AN26=Antonov An-26|AN32=Antonov An-32|AN72=Antonov An-72|LYNX=Westland Lynx|WILD=AgustaWestland AW159 Wildcat|EH10=AgustaWestland AW101|PUMA=Aérospatiale SA 330 Puma|GAZL=Aérospatiale Gazelle|TIGR=Eurocopter Tiger|MI8=Mil Mi-8|MI17=Mil Mi-17|MI24=Mil Mi-24|MI26=Mil Mi-26|F16=General Dynamics F-16 Fighting Falcon|F15=McDonnell Douglas F-15 Eagle|F18H=McDonnell Douglas F/A-18 Hornet|F18S=Boeing F/A-18E/F Super Hornet|F22=Lockheed Martin F-22 Raptor|F35=Lockheed Martin F-35 Lightning II|A10=Fairchild Republic A-10 Thunderbolt II|B52=Boeing B-52 Stratofortress|B1=Rockwell B-1 Lancer|B2=Northrop B-2 Spirit|RFAL=Dassault Rafale|MIR2=Dassault Mirage 2000|GRIF=Saab JAS 39 Gripen|SB39=Saab JAS 39 Gripen|TOR=Panavia Tornado|F5=Northrop F-5|AJET=Dassault/Dornier Alpha Jet|L39=Aero L-39 Albatros|L159=Aero L-159 ALCA|T6=North American T-6 Texan|T45=McDonnell Douglas T-45 Goshawk|T1=Raytheon T-1 Jayhawk|BE40=Hawker 400|T34=Beechcraft T-34 Mentor|T34T=Beechcraft T-34 Mentor|PC6=Pilatus PC-6 Porter|C160=Transall C-160|CL60=Bombardier Challenger 600 series|CL30=Bombardier Challenger 300|CL35=Bombardier Challenger 300|CRJ2=Bombardier CRJ100/200|CRJ7=Bombardier CRJ700 series|CRJ9=Bombardier CRJ700 series|AT72=ATR 72|AT76=ATR 72|AT43=ATR 42|AT45=ATR 42|AT75=ATR 72|SF34=Saab 340|SB20=Saab 2000|D228=Dornier 228|D328=Dornier 328|C212=CASA C-212 Aviocar|C12=Beechcraft C-12 Huron|C40=Boeing C-40 Clipper|C37=Gulfstream V|Q4=Northrop Grumman RQ-4 Global Hawk|Q9=General Atomics MQ-9 Reaper|MQ9=General Atomics MQ-9 Reaper|HRON=IAI Heron|U28=Pilatus PC-12|H25B=British Aerospace 125|H500=MD Helicopters MD 500|S92=Sikorsky S-92|S76=Sikorsky S-76|S61=Sikorsky S-61|H160=Airbus Helicopters H160|EC30=Eurocopter EC130|EC20=Eurocopter EC120 Colibri|EC75=Airbus Helicopters H175|A748=Hawker Siddeley HS 748|BA11=BAC One-Eleven|B461=British Aerospace 146|B462=British Aerospace 146|B463=British Aerospace 146|RJ85=British Aerospace 146|RJ1H=British Aerospace 146|JS41=British Aerospace Jetstream 41|SHAR=British Aerospace Sea Harrier|HAR=Hawker Siddeley Harrier|AV8B=McDonnell Douglas AV-8B Harrier II|VC10=Vickers VC10|NIM=Hawker Siddeley Nimrod|TUCA=Short Tucano|TEX=North American T-6 Texan|SPIT=Supermarine Spitfire|LANC=Avro Lancaster|DC3=Douglas DC-3|C47=Douglas C-47 Skytrain|KODI=Daher Kodiak|P180=Piaggio P.180 Avanti|C130J=Lockheed Martin C-130J Super Hercules|K130=Lockheed Martin KC-130|C135=Boeing C-135 Stratolifter|C32=Boeing C-32|VC25=Boeing VC-25|E4=Boeing E-4|E8=Northrop Grumman E-8 Joint STARS|C2A=Kawasaki C-2|C1=Kawasaki C-1|US2=ShinMaywa US-2|Y20=Xi'an Y-20|SU27=Sukhoi Su-27|SU30=Sukhoi Su-30|MG29=Mikoyan MiG-29|T204=Tupolev Tu-204|T154=Tupolev Tu-154|T134=Tupolev Tu-134|SU95=Sukhoi Superjet 100".split("|").forEach(function(s){ var i = s.indexOf("="); TYPES[s.slice(0, i)] = s.slice(i + 1); });
+var typePics = {};
+function plain(h){ return String(h || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim(); }
+function wiki(q){
+  var u = "https://en.wikipedia.org/w/api.php?format=json&origin=*&" + q;
+  return net(u).catch(function(){ return fetch(u).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.text(); }); }).then(function(x){ return JSON.parse(x); });
+}
+function typePic(code){
+  var name = TYPES[code]; if(!name) return Promise.resolve(null);
+  if(typePics[code]) return typePics[code];
+  return typePics[code] = wiki("action=query&redirects=1&prop=pageimages%7Cinfo&piprop=thumbnail%7Cname&pithumbsize=640&inprop=url&titles=" + encodeURIComponent(name)).then(function(d){
+    var pg = d.query.pages, p = pg[Object.keys(pg)[0]];
+    if(!p || !p.thumbnail || !/^https:\/\/[a-z.]*wikimedia\.org\//.test(p.thumbnail.source) || /logo|\.svg$/i.test(p.pageimage)) return null;
+    var pic = {src:p.thumbnail.source, page:/^https:\/\/en\.wikipedia\.org\//.test(p.fullurl || "") ? p.fullurl : "", name:name, by:"", lic:"", file:"https://commons.wikimedia.org/wiki/File:" + encodeURIComponent(p.pageimage)};
+    return wiki("action=query&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CLicenseShortName&titles=" + encodeURIComponent("File:" + p.pageimage)).then(function(m){
+      var q = m.query.pages, x = q[Object.keys(q)[0]], em = (x && x.imageinfo && x.imageinfo[0] && x.imageinfo[0].extmetadata) || {};
+      pic.by = plain((em.Artist || {}).value).slice(0, 70); pic.lic = plain((em.LicenseShortName || {}).value).slice(0, 30); return pic;
+    }).catch(function(){ return pic; });
+  }).catch(function(){ typePics[code] = null; return null; });
+}
+
 /* ---------------- selection and the card ---------------- */
 function selPos(){
   if(!sel) return null;
@@ -825,6 +855,9 @@ function selPos(){
 function select(hit, near){
   sel = hit ? {layer:hit.layer, o:hit.o, near:(near || []).map(function(h){ return {layer:h.layer, o:h.o}; })} : null; tracking = false;
   if(sel && sel.layer === "storms") stormTrack(sel.o);
+  if(sel && (sel.layer === "flights" || sel.layer === "mil") && TYPES[sel.o.type]){
+    var mine = sel; typePic(sel.o.type).then(function(pic){ if(pic && sel === mine){ sel.pic = pic; cardKey = ""; paintCard(); clearCard(); } });
+  }
   cardKey = ""; paintCard(); clearCard();
 }
 /* The card must not sit on the thing it describes. On a phone the globe moves up while a card is open;
@@ -865,7 +898,7 @@ function paintCard(){
     kind = o.mil ? "Military aircraft" : o.ground ? "Aircraft on the ground" : "Flight";
     title = o.call || o.reg || o.id.toUpperCase();
     if(o.sq === "7700") warn = "Squawking 7700: general emergency"; else if(o.sq === "7600") warn = "Squawking 7600: radio failure"; else if(o.sq === "7500") warn = "Squawking 7500: unlawful interference";
-    h = row("Type", o.desc || o.type) + row("Registration", o.reg) + row("Altitude", o.ground ? "On ground" : o.alt != null ? Math.round(o.alt).toLocaleString() + " ft" : "") +
+    h = row("Type", o.desc || (TYPES[o.type] ? TYPES[o.type] + " · " + o.type : o.type)) + row("Registration", o.reg) + row("Altitude", o.ground ? "On ground" : o.alt != null ? Math.round(o.alt).toLocaleString() + " ft" : "") +
         row("Speed", o.gs ? Math.round(o.gs) + " kt" : "") + row("Heading", o.trk != null ? Math.round(o.trk) + "°" : "") + row("Squawk", o.sq) +
         row("Operator", o.op) + row("Position", fmtLL(p.lat, p.lon)) + row("Heard", Math.max(0, Math.round((Date.now() - o.at) / 1000)) + " s ago");
     link = "https://globe.adsb.lol/?icao=" + encodeURIComponent(o.id);
@@ -897,16 +930,24 @@ function paintCard(){
     '<dl>' + h + '</dl>' + (note ? '<p class="note">' + esc(note) + '</p>' : '');
   /* The buttons are built once for a selection. The once-a-second refresh only rewrites the figures above them:
      a button replaced while a finger is on it never gets its tap. */
-  var key = sel.layer + "|" + o.id + "|" + (tracking ? 1 : 0) + "|" + link + "|" + sel.near.map(function(n){ return n.layer + n.o.id; }).join(",");
+  var key = sel.layer + "|" + o.id + "|" + (tracking ? 1 : 0) + "|" + link + "|" + (sel.pic ? sel.pic.src : "") + "|" + sel.near.map(function(n){ return n.layer + n.o.id; }).join(",");
   if(key === cardKey && el("cardBody")){ if(body !== cardBody){ el("cardBody").innerHTML = body; cardBody = body; } c.hidden = false; return; }
   cardKey = key; cardBody = body;
-  c.innerHTML = '<div id="cardBody">' + body + '</div>' +
+  var pc = sel.pic, shot = "";
+  if(pc){
+    var im = '<img src="' + esc(pc.src) + '" alt="' + esc(pc.name) + '">';
+    shot = (pc.page ? '<a class="pic" href="' + esc(pc.page) + '" target="_blank" rel="noopener">' + im + '</a>' : '<div class="pic">' + im + '</div>') +
+      '<p class="cred">A ' + esc(pc.name) + ', not this aircraft. Photo: ' + esc(pc.by || "see source") + (pc.lic ? ', ' + esc(pc.lic) : '') +
+      ', <a href="' + esc(pc.file) + '" target="_blank" rel="noopener">Wikimedia Commons</a></p>';
+  }
+  c.innerHTML = shot + '<div id="cardBody">' + body + '</div>' +
     (sel.near.length ? '<div class="also"><span>Also here</span>' + sel.near.map(function(n, i){
       return '<button type="button" data-i="' + i + '" style="--c:' + inkFor(L[n.layer].col) + '"><i></i>' + esc(nameOf(n.layer, n.o)) + '</button>'; }).join("") + '</div>' : '') +
     '<div class="acts"><button type="button" class="pb' + (tracking ? ' on' : '') + '" id="bTrack">' + (tracking ? 'Following' : 'Follow') + '</button>' +
     (/^https:\/\//.test(link || "") ? '<a class="pb" id="bMore" href="' + esc(link) + '" target="_blank" rel="noopener">Source</a>' : '') +
     '<button type="button" class="pb" id="bCardX">Close</button></div>';
   c.hidden = false;
+  var pim = c.querySelector(".pic img"); if(pim){ pim.onload = clearCard; pim.onerror = function(){ if(sel){ sel.pic = null; cardKey = ""; paintCard(); clearCard(); } }; }
   el("bTrack").onclick = function(){ haptic("light"); tracking = !tracking; if(tracking){ var q = selPos(); if(q) flyTo(q.lat, q.lon, Math.max(cam.zoom, sel.layer === "sats" || sel.layer === "gps" ? 1.6 : 5)); } paintCard(); };
   el("bCardX").onclick = function(){ select(null); };
   Array.prototype.forEach.call(c.querySelectorAll(".also button"), function(b){
