@@ -126,7 +126,7 @@ body.look3{ --acc:#ffd27a; --ink:#ffeccc; --muted:#c7a570; --line:rgba(255,200,1
     <li><b>Clouds</b>: infrared pictures from the weather satellites, from EUMETSAT. The whole-Earth picture is made every 3 hours and arrives a few hours late; over Europe, Africa and the Indian Ocean a Meteosat picture made every 15 minutes is laid on top. The times are shown when you switch the layer on. Infrared shows cold: high cloud is brightest, and very cold ground can look like cloud.</li>
     <li><b>Rain</b>: rain and snow rates worked out from satellites by NASA (IMERG), usually 4 to 6 hours behind.</li>
     <li><b>Storms</b>: tropical depressions, tropical storms, hurricanes, typhoons and cyclones being followed by GDACS (United Nations and European Commission), with the track and forecast cone when you tap one.</li>
-    <li><b>Flights</b>: aircraft broadcasting their position (ADS-B) within about 460 km of the centre of the view, from adsb.lol volunteers (ODbL). Aircraft without a transponder, or outside volunteer coverage, do not appear. Positions are moved along their heading between updates.</li>
+    <li><b>Flights</b>: aircraft broadcasting their position (ADS-B). Within about 460 km of the centre of the view they come from adsb.lol volunteers (ODbL) every 12 seconds, with type and registration. Everywhere else they come from The OpenSky Network, one picture of the whole world every 5 minutes, and are moved along their heading in between, so a far aircraft can be some kilometres from where it is drawn. Aircraft without a transponder, or over oceans and regions with no volunteer receivers, do not appear. If the world picture cannot be fetched, only the aircraft near the centre are shown.</li>
     <li><b>Aircraft photos</b>: a photo of the very aircraft you tapped when Planespotters.net has one, credited to its photographer. Otherwise a typical picture of the aircraft type from Wikipedia, marked as an example of the type. Types the app does not recognise show no picture.</li>
     <li><b>Military</b>: aircraft flagged as military in the same data, worldwide. The flag comes from public registers and can be wrong.</li>
     <li><b>Satellites</b>: space stations and the brightest satellites; <b>GPS</b>: the navigation satellites. Positions are calculated on your phone from orbit data published by CelesTrak, and are good to a few tens of kilometres.</li>
@@ -365,8 +365,45 @@ function toast(s){ var t = el("toast"); t.textContent = s; t.classList.remove("o
 function setState(l, state){ l.state = state; paintChip(l); paintStatus(); }
 function failed(l){ return function(){ var have = l.pic ? !!wxSrc[l.id] : l.items.length > 0; setState(l, have ? "ok" : "error"); if(!have) toast(l.name + ": no answer from the source just now"); }; }
 
-/* --- flights: adsb.lol, a 250 nautical mile circle around the centre of the view --- */
-var flightAt = null, FL_NM = 250;
+/* --- flights: two sources. adsb.lol gives full detail every 12 s for a 250 nautical mile circle round the centre
+   of the view. OpenSky gives every aircraft its receivers hear, worldwide, in one picture; anonymous use allows
+   about a hundred of those a day from one address, so it is asked for every 5 minutes and carried forward between. --- */
+var flightAt = null, FL_NM = 250, nearFl = [], worldFl = [], worldAt = 0, worldWait = 0, worldBusy = false, WORLD_EVERY = 5 * 60000, knownFl = {};
+function mergeFlights(){
+  var skip = {}, out = [];
+  if(L.mil.on) L.mil.items.forEach(function(p){ skip[p.id] = 1; });
+  nearFl.forEach(function(p){ if(!skip[p.id]){ skip[p.id] = 1; out.push(p); } });
+  worldFl.forEach(function(p){ if(!skip[p.id]) out.push(p); });
+  L.flights.items = out;
+}
+function num(v){ return typeof v === "number" && isFinite(v) ? v : null; }
+function loadWorld(){
+  if(worldBusy || Date.now() < worldWait) return;
+  worldBusy = true;
+  net("https://opensky-network.org/api/states/all").then(function(body){
+    var j = JSON.parse(body), now = Date.now(), t0 = num(j.time) || now / 1000;
+    worldFl = (j.states || []).map(function(s){
+      if(num(s[5]) == null || num(s[6]) == null || num(s[3]) == null || t0 - s[3] > 120) return null;
+      var v = num(s[9]), m = num(s[7]) != null ? s[7] : num(s[13]);
+      var p = {id:String(s[0] || "").trim().toLowerCase(), lat:s[6], lon:s[5], at:now - Math.max(0, t0 - s[3]) * 1000, trk:num(s[10]),
+        gs:v == null ? 0 : v * 1.94384, alt:s[8] ? 0 : (m == null ? null : m * 3.28084), ground:!!s[8], call:String(s[1] || "").trim(),
+        type:"", reg:"", sq:"", desc:"", op:"", mil:false, far:true, from:s[2] || ""};     /* its squawk is left out: OpenSky repeats old emergency codes */
+      var k = knownFl[p.id]; if(k){ p.type = k.type; p.reg = k.reg; p.desc = k.desc; p.op = k.op; p.mil = k.mil; p.asked = 1; }
+      return p.id ? p : null;
+    }).filter(Boolean);
+    worldAt = now; worldWait = now + WORLD_EVERY; mergeFlights(); paintStatus();
+  }).catch(function(){ worldWait = Date.now() + (worldFl.length ? 10 : 3) * 60000; }).then(function(){ worldBusy = false; });
+}
+/* What a far aircraft is: OpenSky gives no type or registration, so adsb.lol is asked about the one that was tapped. */
+function whatIs(o){
+  if(!o.far || o.asked) return Promise.resolve();
+  o.asked = 1;
+  return net("https://api.adsb.lol/v2/hex/" + encodeURIComponent(o.id)).then(function(body){
+    var a = (JSON.parse(body).ac || [])[0]; if(!a) return;
+    o.type = a.t || ""; o.reg = a.r || ""; o.desc = a.desc || ""; o.op = a.ownOp || ""; o.sq = a.squawk || ""; if(a.dbFlags & 1) o.mil = true;
+    knownFl[o.id] = {type:o.type, reg:o.reg, desc:o.desc, op:o.op, mil:o.mil};
+  }).catch(function(){});
+}
 function plane(a, mil){
   if(typeof a.lat !== "number" || typeof a.lon !== "number") return null;
   return {id:a.hex, lat:a.lat, lon:a.lon, at:Date.now() - (a.seen_pos || 0) * 1000, trk:typeof a.track === "number" ? a.track : null,
@@ -377,21 +414,20 @@ function plane(a, mil){
 function loadFlights(){
   var l = L.flights, at = {lat:cam.lat, lon:cam.lon}; setState(l, "loading");
   return net("https://api.adsb.lol/v2/point/" + at.lat.toFixed(3) + "/" + at.lon.toFixed(3) + "/" + FL_NM).then(function(body){
-    var mine = {}; L.mil.items.forEach(function(p){ mine[p.id] = 1; });
-    l.items = (JSON.parse(body).ac || []).map(function(a){ return plane(a, false); }).filter(function(p){ return p && !(L.mil.on && mine[p.id]); });
+    nearFl = (JSON.parse(body).ac || []).map(function(a){ return plane(a, false); }).filter(Boolean); mergeFlights();
     flightAt = at; l.fetched = Date.now(); setState(l, "ok");
   }).catch(failed(l));
 }
 function loadMil(){
   var l = L.mil; setState(l, "loading");
   return net("https://api.adsb.lol/v2/mil").then(function(body){
-    l.items = (JSON.parse(body).ac || []).map(function(a){ return plane(a, true); }).filter(Boolean);
+    l.items = (JSON.parse(body).ac || []).map(function(a){ return plane(a, true); }).filter(Boolean); mergeFlights();
     l.fetched = Date.now(); setState(l, "ok");
   }).catch(failed(l));
 }
 /* Where an aircraft is now: its last report carried forward along its heading. */
 function planeNow(p, now){
-  var dt = Math.min((now - p.at) / 1000, 90);
+  var dt = Math.min((now - p.at) / 1000, p.far ? 600 : 90);
   if(p.trk == null || p.gs < 30 || dt <= 0) return [p.lat, p.lon];
   var d = p.gs * 0.514444 * dt / 1000 / RE, t = p.trk * RAD;
   return [p.lat + d * Math.cos(t) / RAD, p.lon + d * Math.sin(t) / Math.max(0.05, Math.cos(p.lat * RAD)) / RAD];
@@ -595,6 +631,8 @@ function heartbeat(){
   LAYERS.forEach(function(l){ refresh(l.id, false); });
   /* the flight circle follows the view once the globe has come to rest */
   if(L.flights.on && flightAt && !busy.flights && Date.now() - lastMove > 700 && kmBetween(flightAt.lat, flightAt.lon, cam.lat, cam.lon) > 110) refresh("flights", true);
+  if(L.flights.on && !document.hidden) loadWorld();
+  if(worldFl.length && Date.now() - worldAt > 20 * 60000){ worldFl = []; mergeFlights(); }   /* too old to carry forward honestly */
   paintStatus(); if(sel) paintCard();
 }
 
@@ -610,18 +648,6 @@ function drawOverlay(now){
   if(!glOK) plainPlanet(g, date);
   drawGeo(g);
 
-  if(L.flights.on && flightAt){                       /* the edge of the flight data, so an empty sky is not mistaken for no flights */
-    g.strokeStyle = inkFor(L.flights.col); g.globalAlpha = 0.28; g.lineWidth = 1; g.setLineDash([4, 6]); g.beginPath();
-    var d = FL_NM * 1.852 / RE, first = true;
-    for(var b = 0; b <= 360; b += 6){
-      var la = Math.asin(Math.sin(flightAt.lat * RAD) * Math.cos(d) + Math.cos(flightAt.lat * RAD) * Math.sin(d) * Math.cos(b * RAD));
-      var lo = flightAt.lon * RAD + Math.atan2(Math.sin(b * RAD) * Math.sin(d) * Math.cos(flightAt.lat * RAD), Math.cos(d) - Math.sin(flightAt.lat * RAD) * Math.sin(la));
-      var q = project(la / RAD, lo / RAD, 0);
-      if(!q){ first = true; continue; }
-      if(first){ g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]);
-    }
-    g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-  }
 
   if(L.quakes.on){
     var qc = inkFor(L.quakes.col);
@@ -692,26 +718,42 @@ function drawOverlay(now){
   });
   ["flights", "mil"].forEach(function(id){
     var l = L[id]; if(!l.on) return;
-    var fc = inkFor(l.col), sz = clamp(3.2 + cam.zoom * 0.35, 3.6, 8);
+    var fc = inkFor(l.col), sz = clamp(3.2 + cam.zoom * 0.35, 3.6, 8), farSz = clamp(1.3 + cam.zoom * 0.45, 1.8, sz), dots = farSz < 3.2, hf = farSz / 2, urgent = [];
+    function arrow(p, ang, s){
+      var ca = Math.cos(ang), sa = Math.sin(ang);
+      g.moveTo(p[0] + ca * s, p[1] + sa * s);
+      g.lineTo(p[0] - ca * s * 0.8 - sa * s * 0.62, p[1] - sa * s * 0.8 + ca * s * 0.62);
+      g.lineTo(p[0] - ca * s * 0.35, p[1] - sa * s * 0.35);
+      g.lineTo(p[0] - ca * s * 0.8 + sa * s * 0.62, p[1] - sa * s * 0.8 - ca * s * 0.62); g.closePath();
+    }
+    function shape(f, p, ll, s){
+      if(f.trk == null){ g.moveTo(p[0] + s * 0.55, p[1]); g.arc(p[0], p[1], s * 0.55, 0, 7); return; }
+      /* the heading drawn on the globe as it sits on screen: a short step along the track, projected */
+      var ah = project(ll[0] + 0.05 * Math.cos(f.trk * RAD), ll[1] + 0.05 * Math.sin(f.trk * RAD) / Math.max(0.05, Math.cos(ll[0] * RAD)), 0);
+      arrow(p, ah ? Math.atan2(ah[1] - p[1], ah[0] - p[0]) : 0, s);
+    }
+    g.fillStyle = fc; g.beginPath();
     l.items.forEach(function(f){
-      var ll = planeNow(f, t); f.nowLat = ll[0]; f.nowLon = ll[1];
-      var p = project(ll[0], ll[1], 0); if(!p) return;
-      var em = f.sq === "7700" || f.sq === "7600" || f.sq === "7500";
-      g.fillStyle = em ? "#ff2d2d" : fc;
-      if(f.trk == null){ g.beginPath(); g.arc(p[0], p[1], sz * 0.55, 0, 7); g.fill(); }
-      else {
-        /* the heading drawn on the globe as it sits on screen: a short step along the track, projected */
-        var ah = project(ll[0] + 0.05 * Math.cos(f.trk * RAD), ll[1] + 0.05 * Math.sin(f.trk * RAD) / Math.max(0.05, Math.cos(ll[0] * RAD)), 0);
-        var ang = ah ? Math.atan2(ah[1] - p[1], ah[0] - p[0]) : 0, ca = Math.cos(ang), sa = Math.sin(ang);
-        g.beginPath(); g.moveTo(p[0] + ca * sz, p[1] + sa * sz);
-        g.lineTo(p[0] - ca * sz * 0.8 - sa * sz * 0.62, p[1] - sa * sz * 0.8 + ca * sz * 0.62);
-        g.lineTo(p[0] - ca * sz * 0.35, p[1] - sa * sz * 0.35);
-        g.lineTo(p[0] - ca * sz * 0.8 + sa * sz * 0.62, p[1] - sa * sz * 0.8 - ca * sz * 0.62); g.closePath(); g.fill();
-      }
+      var ll, p;
+      if(f.far){
+        if(f.ground && cam.zoom < 6) return;
+        if(!f.v || t > f.vT){ ll = planeNow(f, t); f.nowLat = ll[0]; f.nowLon = ll[1]; f.v = vec(ll[0], ll[1]); f.vT = t + 2500 + Math.random() * 1000; }
+        var v = f.v, vz = U[0]*v[0] + U[1]*v[1] + U[2]*v[2]; if(vz < 0) return;
+        p = [c[0] + R * (E[0]*v[0] + E[1]*v[1] + E[2]*v[2]), c[1] - R * (N[0]*v[0] + N[1]*v[1] + N[2]*v[2]), vz];
+      } else { ll = planeNow(f, t); f.nowLat = ll[0]; f.nowLon = ll[1]; p = project(ll[0], ll[1], 0); if(!p) return; }
+      if(p[0] < -12 || p[0] > W + 12 || p[1] < -12 || p[1] > H + 12) return;
       hits.push({x:p[0], y:p[1], layer:id, o:f});
-      if(em) labels.push([p[0] + sz + 4, p[1], "EMERGENCY " + f.sq, "#ff5a5a"]);
-      else if(cam.zoom >= 9 && f.call && labels.length < 60) labels.push([p[0] + sz + 4, p[1], f.call, fc]);
+      if(f.sq === "7700" || f.sq === "7600" || f.sq === "7500"){ urgent.push([f, p]); return; }
+      if(f.far && dots) g.rect(p[0] - hf, p[1] - hf, farSz, farSz);
+      else shape(f, p, ll || [f.nowLat, f.nowLon], f.far ? farSz : sz);
+      if(cam.zoom >= 9 && f.call && labels.length < 60) labels.push([p[0] + sz + 4, p[1], f.call, fc]);
     });
+    g.fill();
+    if(urgent.length){
+      g.fillStyle = "#ff2d2d"; g.beginPath();
+      urgent.forEach(function(u){ shape(u[0], u[1], [u[0].nowLat, u[0].nowLon], sz); labels.push([u[1][0] + sz + 4, u[1][1], "EMERGENCY " + u[0].sq, "#ff5a5a"]); });
+      g.fill();
+    }
   });
   if(me){
     var mp = project(me.lat, me.lon, 0);
@@ -876,7 +918,7 @@ function select(hit, near){
   sel = hit ? {layer:hit.layer, o:hit.o, near:(near || []).map(function(h){ return {layer:h.layer, o:h.o}; })} : null; tracking = false;
   if(sel && sel.layer === "storms") stormTrack(sel.o);
   if(sel && (sel.layer === "flights" || sel.layer === "mil")){
-    var mine = sel; exactPic(sel.o.id, sel.o.reg).then(function(pic){ return pic || typePic(mine.o.type); }).then(function(pic){ if(pic && sel === mine){ sel.pic = pic; cardKey = ""; paintCard(); clearCard(); } });
+    var mine = sel; whatIs(sel.o).then(function(){ if(sel === mine){ cardKey = ""; paintCard(); } return exactPic(mine.o.id, mine.o.reg); }).then(function(pic){ return pic || typePic(mine.o.type); }).then(function(pic){ if(pic && sel === mine){ sel.pic = pic; cardKey = ""; paintCard(); clearCard(); } });
   }
   cardKey = ""; paintCard(); clearCard();
 }
@@ -920,7 +962,8 @@ function paintCard(){
     if(o.sq === "7700") warn = "Squawking 7700: general emergency"; else if(o.sq === "7600") warn = "Squawking 7600: radio failure"; else if(o.sq === "7500") warn = "Squawking 7500: unlawful interference";
     h = row("Type", o.desc || (TYPES[o.type] ? TYPES[o.type] + " · " + o.type : o.type)) + row("Registration", o.reg) + row("Altitude", o.ground ? "On ground" : o.alt != null ? Math.round(o.alt).toLocaleString() + " ft" : "") +
         row("Speed", o.gs ? Math.round(o.gs) + " kt" : "") + row("Heading", o.trk != null ? Math.round(o.trk) + "°" : "") + row("Squawk", o.sq) +
-        row("Operator", o.op) + row("Position", fmtLL(p.lat, p.lon)) + row("Heard", Math.max(0, Math.round((Date.now() - o.at) / 1000)) + " s ago");
+        row("Operator", o.op) + row("Registered in", o.far ? o.from : "") + row("Position", fmtLL(p.lat, p.lon)) + row("Heard", Math.max(0, Math.round((Date.now() - o.at) / 1000)) + " s ago");
+    if(o.far) note = "Far from the centre of the view, positions come from OpenSky every 5 minutes and are carried along the heading in between. Bring it to the middle for a 12 second update.";
     link = "https://globe.adsb.lol/?icao=" + encodeURIComponent(o.id);
   } else if(sel.layer === "sats" || sel.layer === "gps"){
     var a = satAt(o, new Date());
