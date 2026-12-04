@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEURAL ACADEMY</title>
+
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #060b14;
+    --panel: #101c2c;
+    --mint: #72f5ce;
+    --purple: #a993ff;
+    --text: #eaf3ff;
+    --muted: #9aafc5;
+    --border: #294157;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: var(--text);
+    background:
+        radial-gradient(
+            ellipse at top,
+            #19364b,
+            var(--bg) 65%
+        );
+    font: 16px/1.6 system-ui, sans-serif;
+    min-height: 100vh;
+}
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 18px;
+    padding-bottom: 40px;
+}
+
+h1 {
+    font-size: clamp(36px, 9vw, 64px);
+    line-height: 1;
+    letter-spacing: -2px;
+    margin: 22px 0;
+}
+
+h2 {
+    margin: 0 0 14px;
+}
+
+small {
+    color: var(--muted);
+}
+
+.brand {
+    color: var(--mint);
+    letter-spacing: 3px;
+    font-size: 11px;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    margin: 14px 0;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+button, select {
+    background: #1a3045;
+    color: var(--text);
+    border: 1px solid #36566e;
+    border-radius: 10px;
+    padding: 12px;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+button:hover,
+button.active {
+    background: var(--mint);
+    color: #06291e;
+}
+
+button:disabled {
+    opacity: .45;
+}
+
+.primary {
+    background: var(--mint);
+    color: #06291e;
+    font-weight: bold;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 300px;
+    border-radius: 12px;
+    background: #030710;
+    touch-action: none;
+}
+
+input[type=range] {
+    width: 100%;
+    accent-color: var(--mint);
+}
+
+textarea, pre {
+    width: 100%;
+    background: #050c18;
+    color: #a8ffdf;
+    border: 1px solid #30465d;
+    border-radius: 10px;
+    padding: 14px;
+    font: 16px/1.8 monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}
+
+textarea {
+    min-height: 230px;
+    resize: vertical;
+}
+
+.value {
+    font-size: 32px;
+    color: var(--mint);
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.metric {
+    background: #0a1422;
+    border: 1px solid #1e3449;
+    border-radius: 12px;
+    padding: 12px;
+    min-width: 0;
+}
+
+.bar {
+    height: 8px;
+    background: #20334a;
+    border-radius: 9px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    width: 0;
+    background: var(--mint);
+    transition: width .25s;
+}
+
+.answer {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 10px 0;
+}
+
+.good {
+    color: #72f5ce;
+}
+
+.bad {
+    color: #ff899c;
+}
+
+.status {
+    display: block;
+    margin: 5px 0;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body.large {
+    font-size: 20px;
+}
+
+body.large pre,
+body.large textarea {
+    font-size: 19px;
+}
+
+body.calm * {
+    transition: none !important;
+}
+
+@media(max-width: 380px) {
+    main {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
+    .value {
+        font-size: 26px;
+    }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <div class="brand">
+        INTELLIGENCE ENGINEERING SYSTEM
+    </div>
+
+    <h1>NEURAL<br>ACADEMY</h1>
+
+    <p>Understand intelligence. Engineer intelligence.</p>
+
+    <small id="wasmStatus" class="status">
+        STARTING COMPUTATION ENGINE
+    </small>
+
+    <small id="storageStatus" class="status">
+        CONNECTING PROGRESS STORAGE
+    </small>
+</header>
+
+<div class="panel grid">
+    <div class="metric">
+        <small>EXPERIENCE</small>
+        <div class="value" id="xp">0</div>
+    </div>
+
+    <div class="metric">
+        <small>ENGINEERING RANK</small>
+        <div id="rank">Recruit</div>
+    </div>
+
+    <div class="metric">
+        <small>PROGRAMS MASTERED</small>
+        <div class="value" id="mastered">0</div>
+    </div>
+
+    <div class="metric">
+        <small>COMPUTATION</small>
+        <div id="backend">Starting</div>
+    </div>
+</div>
+
+<nav>
+    <button onclick="page('learn')">Learn</button>
+    <button onclick="page('neuron')">Neuron</button>
+    <button onclick="page('training')">Train AI</button>
+    <button onclick="page('graphics')">Graphics</button>
+    <button onclick="page('forge')">Python</button>
+    <button onclick="page('quiz')">Quiz</button>
+</nav>
+
+<p>
+    <button onclick="toggleLarge()">Large text</button>
+    <button onclick="toggleCalm()">Calm mode</button>
+</p>
+
+<section id="learn" class="panel">
+
+    <div class="brand">MODULE 01</div>
+    <h2>Engineering lessons</h2>
+
+    <select id="lessonSelect"
+        onchange="loadLesson()">
+    </select>
+
+    <h2 id="lessonTitle"></h2>
+
+    <p id="lessonMeaning"></p>
+
+    <pre id="lessonCode"></pre>
+
+    <div class="metric">
+        <small>ENGINEERING PRINCIPLE</small>
+        <p id="formula"></p>
+    </div>
+
+    <p id="lessonOutput"></p>
+
+    <button class="primary"
+        onclick="practiceLesson()">
+        Practice Python
+    </button>
+
+    <button onclick="nextLesson()">
+        Next lesson
+    </button>
+
+</section>
+
+<section id="neuron" class="panel" hidden>
+
+    <div class="brand">MODULE 02</div>
+    <h2>Artificial neuron</h2>
+
+    <canvas id="neuronCanvas"></canvas>
+
+    <p>INPUT = <b id="xLabel">5</b></p>
+
+    <input id="x" type="range"
+        min="-10" max="10" value="5"
+        oninput="updateNeuron()">
+
+    <p>WEIGHT = <b id="wLabel">2</b></p>
+
+    <input id="w" type="range"
+        min="-5" max="5" value="2"
+        oninput="updateNeuron()">
+
+    <p>BIAS = <b id="bLabel">1</b></p>
+
+    <input id="b" type="range"
+        min="-10" max="10" value="1"
+        oninput="updateNeuron()">
+
+    <div class="grid">
+
+        <div class="metric">
+            <small>PRE-ACTIVATION</small>
+            <div class="value" id="z">11</div>
+        </div>
+
+        <div class="metric">
+            <small>ReLU OUTPUT</small>
+            <div class="value" id="y">11</div>
+        </div>
+
+    </div>
+
+    <pre id="neuronCode"></pre>
+
+    <div class="metric">
+        <small>ENGINEERING PRINCIPLE</small>
+        <p>PRE-ACTIVATION = INPUT × WEIGHT + BIAS</p>
+        <p>OUTPUT = MAX(0, PRE-ACTIVATION)</p>
+    </div>
+
+</section>
+
+<section id="training" class="panel" hidden>
+
+    <div class="brand">MODULE 03</div>
+    <h2>Machine learning laboratory</h2>
+
+    <p>
+        Train a model to discover the multiplier 2.
+    </p>
+
+    <canvas id="trainCanvas"></canvas>
+
+    <div class="grid">
+
+        <div class="metric">
+            <small>WEIGHT</small>
+            <div class="value" id="weight">0</div>
+        </div>
+
+        <div class="metric">
+            <small>LOSS</small>
+            <div class="value" id="loss">4</div>
+        </div>
+
+        <div class="metric">
+            <small>TRAINING STEPS</small>
+            <div class="value" id="epoch">0</div>
+        </div>
+
+        <div class="metric">
+            <small>PREDICTION FOR 5</small>
+            <div class="value" id="prediction">0</div>
+        </div>
+
+    </div>
+
+    <p>
+        Learning rate =
+        <b id="rateLabel">0.20</b>
+    </p>
+
+    <input type="range" id="lr"
+        min="0.01" max="0.9"
+        value="0.2" step="0.01"
+        oninput="updateRate()">
+
+    <button class="primary"
+        onclick="train(1)">
+        Train once
+    </button>
+
+    <button onclick="train(10)">
+        Train ×10
+    </button>
+
+    <button onclick="train(100)">
+        Train ×100
+    </button>
+
+    <button onclick="resetTraining()">
+        Reset
+    </button>
+
+    <pre id="trainingCode"></pre>
+
+    <div class="metric">
+        <small>ENGINEERING PRINCIPLE</small>
+        <p>ERROR = TARGET − PREDICTION</p>
+        <p>NEW WEIGHT = WEIGHT + ERROR × RATE</p>
+        <p>PREDICT → FIND ERROR → IMPROVE → REPEAT</p>
+    </div>
+
+</section>
+
+<section id="graphics" class="panel" hidden>
+
+    <div class="brand">MODULE 04</div>
+    <h2>Particle universe</h2>
+
+    <canvas id="universe"></canvas>
+
+    <p>
+        Gravitational strength =
+        <b id="gravityLabel">0.001</b>
+    </p>
+
+    <input id="gravity" type="range"
+        min="0" max="0.008"
+        value="0.001" step="0.0001"
+        oninput="updateGraphicsLabels()">
+
+    <p>
+        Particle count =
+        <b id="countLabel">500</b>
+    </p>
+
+    <input id="count" type="range"
+        min="100" max="1000"
+        value="500" step="100"
+        oninput="updateGraphicsLabels()">
+
+    <button onclick="resetParticles()">
+        Reset universe
+    </button>
+
+    <button onclick="togglePause()" id="pauseButton">
+        Pause
+    </button>
+
+    <p>
+        Touch the simulation to move its
+        gravitational center.
+    </p>
+
+    <pre>velocity = velocity + force
+position = position + velocity</pre>
+
+    <div class="metric">
+        <small>ENGINEERING PRINCIPLE</small>
+        <p>VELOCITY = OLD VELOCITY + FORCE</p>
+        <p>POSITION = OLD POSITION + VELOCITY</p>
+    </div>
+
+</section>
+
+<section id="forge" class="panel" hidden>
+
+    <div class="brand">MODULE 05</div>
+    <h2>Python Forge</h2>
+
+    <p>
+        Type the program using correct Python syntax.
+    </p>
+
+    <select id="forgeSelect"
+        onchange="loadForge()">
+    </select>
+
+    <pre id="reference"></pre>
+
+    <button onclick="toggleMemory()">
+        Show / Hide reference
+    </button>
+
+    <textarea id="editor"
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        placeholder="Type your Python code here..."
+        oninput="checkTyping(false)"></textarea>
+
+    <nav id="symbols"></nav>
+
+    <p>
+        Code accuracy:
+        <b id="accuracy">0%</b>
+    </p>
+
+    <div class="bar">
+        <div id="typingBar" class="fill"></div>
+    </div>
+
+    <p>
+        <button class="primary"
+            onclick="checkTyping(true)">
+            Check code
+        </button>
+
+        <button onclick="clearEditor()">
+            Clear
+        </button>
+    </p>
+
+    <pre id="terminal">Ready.</pre>
+
+    <small>
+        Reference-code assessment.
+        Expected outputs are educational examples.
+        This module does not execute arbitrary Python.
+    </small>
+
+</section>
+
+<section id="quiz" class="panel" hidden>
+
+    <div class="brand">MODULE 06</div>
+    <h2>Neural Arena</h2>
+
+    <p id="quizProgress"></p>
+
+    <div class="bar">
+        <div id="quizBar" class="fill"></div>
+    </div>
+
+    <h3 id="question"></h3>
+
+    <div id="answers"></div>
+
+    <p id="feedback"></p>
+
+    <button id="nextQuiz"
+        onclick="nextQuestion()">
+        Next question
+    </button>
+
+    <button onclick="restartQuiz()">
+        Restart
+    </button>
+
+</section>
+
+<footer class="panel">
+    <small>
+        NEURAL ACADEMY — OFFLINE EDITION
+    </small>
+
+    <p>
+        Learn Python. Understand mathematics.
+        Build intelligent systems.
+    </p>
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+/* =====================================
+   MYLLM ASYNCHRONOUS STORAGE SYSTEM
+   ===================================== */
+
+let xp = 0;
+let completed = new Set();
+let storage = null;
+let saveQueue = Promise.resolve();
+let storageConnected = false;
+
+async function initializeStorage() {
+
+    try {
+
+        if (typeof myllmStorage !== "undefined") {
+            storage = myllmStorage;
+        } else if (window.myllmStorage) {
+            storage = window.myllmStorage;
+        }
+
+        if (!storage) {
+            $("storageStatus").textContent =
+                "SESSION MODE — STORAGE UNAVAILABLE";
+            return;
+        }
+
+        let saved;
+
+        if (typeof storage.getItem === "function") {
+
+            saved = await storage.getItem(
+                "academyProgressV4"
+            );
+
+        } else if (typeof storage.get === "function") {
+
+            saved = await storage.get(
+                "academyProgressV4"
+            );
+
+        } else {
+
+            throw new Error(
+                "Storage read method unavailable"
+            );
+        }
+
+        if (saved !== null &&
+            saved !== undefined &&
+            saved !== "") {
+
+            const data =
+                typeof saved === "string"
+                ? JSON.parse(saved)
+                : saved;
+
+            xp += Math.max(
+                0,
+                Number(data.xp) || 0
+            );
+
+            if (Array.isArray(data.completed)) {
+
+                for (const id of data.completed) {
+
+                    if (Number.isInteger(id)) {
+                        completed.add(id);
+                    }
+                }
+            }
+
+        } else {
+
+            let oldXP = null;
+
+            if (typeof storage.getItem === "function") {
+
+                oldXP = await storage.getItem(
+                    "academyXP"
+                );
+
+            } else if (
+                typeof storage.get === "function"
+            ) {
+
+                oldXP = await storage.get(
+                    "academyXP"
+                );
+            }
+
+            xp += Math.max(
+                0,
+                Number(oldXP) || 0
+            );
+        }
+
+        storageConnected =
+            typeof storage.setItem === "function" ||
+            typeof storage.set === "function";
+
+        $("storageStatus").textContent =
+            storageConnected
+            ? "MYLLM STORAGE CONNECTED"
+            : "STORAGE READ-ONLY";
+
+    } catch (error) {
+
+        storageConnected = false;
+
+        $("storageStatus").textContent =
+            "SESSION MODE — STORAGE ERROR";
+
+        console.warn(
+            "Academy storage:",
+            error
+        );
+
+    } finally {
+
+        refreshXP();
+    }
+}
+
+const storageReady = initializeStorage();
+
+function saveProgress() {
+
+    saveQueue = saveQueue
+        .catch(() => {})
+        .then(async () => {
+
+            await storageReady;
+
+            if (!storageConnected) return;
+
+            const data = JSON.stringify({
+                version: 4,
+                xp: xp,
+                completed: [...completed]
+            });
+
+            try {
+
+                if (
+                    typeof storage.setItem === "function"
+                ) {
+
+                    await storage.setItem(
+                        "academyProgressV4",
+                        data
+                    );
+
+                } else if (
+                    typeof storage.set === "function"
+                ) {
+
+                    await storage.set(
+                        "academyProgressV4",
+                        data
+                    );
+                }
+
+                $("storageStatus").textContent =
+                    "MYLLM PROGRESS SAVED";
+
+            } catch (error) {
+
+                $("storageStatus").textContent =
+                    "SAVE FAILED — SESSION RETAINED";
+
+                console.warn(
+                    "Academy save:",
+                    error
+                );
+            }
+        });
+
+    return saveQueue;
+}
+
+function award(n) {
+
+    xp += Math.max(0, Number(n) || 0);
+
+    refreshXP();
+
+    saveProgress();
+}
+
+function refreshXP() {
+
+    $("xp").textContent = xp;
+
+    $("mastered").textContent =
+        completed.size;
+
+    $("rank").textContent =
+        xp >= 1000 ? "AI Engineer" :
+        xp >= 500 ? "Neural Specialist" :
+        xp >= 200 ? "Programmer" :
+        xp >= 50 ? "Cadet" :
+        "Recruit";
+}
+
+/* =====================================
+   APPLICATION NAVIGATION
+   ===================================== */
+
+let currentPage = "learn";
+let calm = false;
+
+function page(id) {
+
+    currentPage = id;
+
+    document.querySelectorAll("section")
+        .forEach(section => {
+
+            section.hidden =
+                section.id !== id;
+        });
+
+    if (id === "neuron") {
+        updateNeuron();
+    }
+
+    if (id === "training") {
+        drawTraining();
+    }
+}
+
+function toggleLarge() {
+
+    document.body.classList.toggle("large");
+}
+
+function toggleCalm() {
+
+    calm = !calm;
+
+    document.body.classList.toggle(
+        "calm",
+        calm
+    );
+}
+
+/* =====================================
+   ENGINEERING CURRICULUM
+   ===================================== */
+
+const lessons = [
+
+[
+    "Variables",
+    "A variable is a name referring to a value.",
+    "x = 5\nprint(x)",
+    "VALUE = 5",
+    "5"
+],
+
+[
+    "Mathematics",
+    "Python uses * for multiplication.",
+    "x = 5\ny = x * 2\nprint(y)",
+    "OUTPUT = INPUT × 2",
+    "10"
+],
+
+[
+    "Artificial intelligence",
+    "An if statement checks a condition.",
+    "hunger = 90\nif hunger > 50:\n    print(\"Eat\")\nelse:\n    print(\"Wait\")",
+    "DECISION = RULE APPLIED TO INPUT",
+    "Eat"
+],
+
+[
+    "Machine learning",
+    "Improve a prediction by correcting its error.",
+    "guess = 0\nfor i in range(10):\n    error = 10 - guess\n    guess += error * 0.5\nprint(guess)",
+    "NEW GUESS = GUESS + ERROR × RATE",
+    "9.990234375"
+],
+
+[
+    "Artificial neuron",
+    "A weight controls an input's influence.",
+    "x = 5\nw = 2\nb = 1\ny = x * w + b\nprint(y)",
+    "OUTPUT = INPUT × WEIGHT + BIAS",
+    "11"
+],
+
+[
+    "Activation",
+    "ReLU changes negative values to zero.",
+    "x = -5\nw = 2\nb = 1\ny = max(0, x*w+b)\nprint(y)",
+    "OUTPUT = MAX(0, PRE-ACTIVATION)",
+    "0"
+],
+
+[
+    "Python lists",
+    "A list stores multiple values in order.",
+    "x = [2, 3]\nprint(x[0])",
+    "INDEX 0 = FIRST POSITION",
+    "2"
+],
+
+[
+    "Multiple inputs",
+    "Multiply each input by its own weight.",
+    "x = [2, 3]\nw = [4, 5]\na = x[0] * w[0]\nc = x[1] * w[1]\nprint(a + c)",
+    "TOTAL = FIRST RESULT + SECOND RESULT",
+    "23"
+],
+
+[
+    "Functions",
+    "A function is a reusable block of code.",
+    "def neuron(x, w, b):\n    return x*w+b\nprint(neuron(5, 2, 1))",
+    "RETURN = SEND BACK RESULT",
+    "11"
+],
+
+[
+    "Squared error",
+    "Squared error measures prediction error.",
+    "target = 10\nprediction = 7\nerror = target - prediction\nloss = error ** 2\nprint(loss)",
+    "LOSS = ERROR × ERROR",
+    "9"
+],
+
+[
+    "Neural layers",
+    "One neuron can send its output to another.",
+    "x = 3\nh = max(0, x*2+1)\ny = h * 2\nprint(y)",
+    "OUTPUT = HIDDEN RESULT × WEIGHT",
+    "14"
+],
+
+[
+    "Language tokens",
+    "A token is a unit of text.",
+    "text = 'AI learns patterns'\ntokens = text.split()\nprint(tokens)",
+    "TOKENS = TEXT UNITS",
+    "['AI', 'learns', 'patterns']"
+]
+
+];
+
+for (let i = 0; i < lessons.length; i++) {
+
+    for (const id of [
+        "lessonSelect",
+        "forgeSelect"
+    ]) {
+
+        const option =
+            document.createElement("option");
+
+        option.value = i;
+
+        option.textContent =
+            (i + 1) + " — " + lessons[i][0];
+
+        $(id).append(option);
+    }
+}
+
+function loadLesson() {
+
+    const lesson =
+        lessons[+$("lessonSelect").value];
+
+    $("lessonTitle").textContent = lesson[0];
+
+    $("lessonMeaning").textContent = lesson[1];
+
+    $("lessonCode").textContent = lesson[2];
+
+    $("formula").textContent = lesson[3];
+
+    $("lessonOutput").textContent =
+        "OUTPUT = " + lesson[4];
+}
+
+function nextLesson() {
+
+    $("lessonSelect").value =
+        (+$("lessonSelect").value + 1)
+        % lessons.length;
+
+    loadLesson();
+}
+
+function practiceLesson() {
+
+    $("forgeSelect").value =
+        $("lessonSelect").value;
+
+    loadForge();
+
+    page("forge");
+}
+
+/* =====================================
+   EMBEDDED WEBASSEMBLY ENGINE
+
+   neuron(x,w,b) = x*w+b
+
+   f64 multiplication and addition
+   ===================================== */
+
+const wasmBytes = new Uint8Array([
+
+    0,97,115,109,1,0,0,0,
+
+    1,8,1,96,3,124,124,124,1,124,
+
+    3,2,1,0,
+
+    7,10,1,6,
+    110,101,117,114,111,110,
+    0,0,
+
+    10,12,1,10,0,
+    32,0,32,1,162,
+    32,2,160,11
+
+]);
+
+let wasmNeuron = (x,w,b) => x*w+b;
+
+try {
+
+    const module =
+        new WebAssembly.Module(wasmBytes);
+
+    const instance =
+        new WebAssembly.Instance(module);
+
+    const candidate =
+        instance.exports.neuron;
+
+    if (
+        candidate(5,2,1) !== 11 ||
+        candidate(-5,2,1) !== -9 ||
+        candidate(0,0,3) !== 3
+    ) {
+
+        throw new Error(
+            "Computation verification failed"
+        );
+    }
+
+    wasmNeuron = candidate;
+
+    $("wasmStatus").textContent =
+        "WEBASSEMBLY ONLINE — SELF-TEST PASSED";
+
+    $("backend").textContent =
+        "WASM / F64";
+
+} catch (error) {
+
+    $("wasmStatus").textContent =
+        "JAVASCRIPT FALLBACK ACTIVE";
+
+    $("backend").textContent =
+        "JavaScript";
+
+    console.warn(
+        "WASM fallback:",
+        error
+    );
+}
+
+/* =====================================
+   CANVAS GRAPHICS ENGINE
+   ===================================== */
+
+function surface(id) {
+
+    const canvas = $(id);
+
+    const scale = Math.min(
+        window.devicePixelRatio || 1,
+        2
+    );
+
+    const width =
+        canvas.clientWidth || 320;
+
+    const height = 300;
+
+    canvas.width =
+        Math.round(width * scale);
+
+    canvas.height =
+        Math.round(height * scale);
+
+    const g = canvas.getContext("2d");
+
+    g.setTransform(
+        scale,0,0,scale,0,0
+    );
+
+    return {
+        canvas,
+        g,
+        w: width,
+        h: height
+    };
+}
+
+function drawGrid(g,w,h) {
+
+    g.fillStyle = "#030710";
+    g.fillRect(0,0,w,h);
+
+    g.strokeStyle = "#142333";
+    g.lineWidth = 1;
+
+    for (let x = 0; x < w; x += 24) {
+
+        g.beginPath();
+        g.moveTo(x,0);
+        g.lineTo(x,h);
+        g.stroke();
+    }
+
+    for (let y = 0; y < h; y += 24) {
+
+        g.beginPath();
+        g.moveTo(0,y);
+        g.lineTo(w,y);
+        g.stroke();
+    }
+}
+
+/* =====================================
+   ARTIFICIAL NEURON LAB
+   ===================================== */
+
+function updateNeuron() {
+
+    const x = +$("x").value;
+    const w = +$("w").value;
+    const b = +$("b").value;
+
+    const z = wasmNeuron(x,w,b);
+    const y = Math.max(0,z);
+
+    $("xLabel").textContent = x;
+    $("wLabel").textContent = w;
+    $("bLabel").textContent = b;
+
+    $("z").textContent = z;
+    $("y").textContent = y;
+
+    $("neuronCode").textContent =
+        `x = ${x}\n` +
+        `w = ${w}\n` +
+        `b = ${b}\n` +
+        `y = max(0, x*w+b)\n` +
+        `print(y)`;
+
+    const s = surface("neuronCanvas");
+
+    const g = s.g;
+
+    drawGrid(g,s.w,s.h);
+
+    g.strokeStyle = "#72f5ce";
+    g.lineWidth = 2;
+
+    g.beginPath();
+    g.moveTo(s.w*.18,150);
+    g.lineTo(s.w*.82,150);
+    g.stroke();
+
+    const nodes = [
+
+        [s.w*.18,x,"INPUT","#72f5ce"],
+
+        [s.w*.50,z,"NEURON","#a993ff"],
+
+        [s.w*.82,y,"OUTPUT","#72f5ce"]
+
+    ];
+
+    for (const [px,v,t,color] of nodes) {
+
+        g.shadowBlur = calm ? 0 : 18;
+
+        g.shadowColor = color;
+
+        g.fillStyle = "#142f43";
+        g.strokeStyle = color;
+
+        g.beginPath();
+
+        g.arc(
+            px,
+            150,
+            Math.min(32,s.w*.10),
+            0,
+            Math.PI*2
+        );
+
+        g.fill();
+        g.stroke();
+
+        g.shadowBlur = 0;
+        g.fillStyle = "#ffffff";
+
+        g.textAlign = "center";
+
+        g.font = "bold 22px monospace";
+        g.fillText(v,px,157);
+
+        g.font = "11px system-ui";
+        g.fillText(t,px,207);
+    }
+
+    g.fillStyle = "#a993ff";
+    g.font = "13px monospace";
+
+    g.fillText(
+        "× "+w,
+        s.w*.34,
+        108
+    );
+
+    g.fillText(
+        "BIAS "+b,
+        s.w*.5,
+        55
+    );
+
+    g.fillStyle = "#72f5ce";
+
+    g.fillText(
+        "ReLU",
+        s.w*.66,
+        108
+    );
+
+    g.fillStyle = "#9aafc5";
+
+    g.fillText(
+        "LIVE NEURON COMPUTATION",
+        s.w*.5,
+        265
+    );
+}
+
+/* =====================================
+   GRADIENT DESCENT TRAINING LAB
+   ===================================== */
+
+let weight = 0;
+let epochs = 0;
+let history = [4];
+let trainingRewarded = false;
+
+function updateRate() {
+
+    const rate = +$("lr").value;
+
+    $("rateLabel").textContent =
+        rate.toFixed(2);
+
+    $("trainingCode").textContent =
+        "weight = 0\n" +
+        "for i in range(10):\n" +
+        "    error = 2 - weight\n" +
+        "    weight += error * " + rate + "\n" +
+        "print(weight)";
+}
+
+function train(n) {
+
+    const rate = +$("lr").value;
+
+    for (let i = 0; i < n; i++) {
+
+        const error = 2-weight;
+
+        weight = wasmNeuron(
+            error,
+            rate,
+            weight
+        );
+
+        epochs++;
+
+        history.push(
+            (2-weight)**2
+        );
+    }
+
+    if (history.length > 1024) {
+
+        history = history.slice(-1024);
+    }
+
+    drawTraining();
+
+    if (
+        Math.abs(2-weight) < .01 &&
+        !trainingRewarded
+    ) {
+
+        trainingRewarded = true;
+
+        award(50);
+    }
+}
+
+function resetTraining() {
+
+    weight = 0;
+    epochs = 0;
+    history = [4];
+
+    drawTraining();
+}
+
+function drawTraining() {
+
+    $("weight").textContent =
+        weight.toFixed(4);
+
+    $("loss").textContent =
+        ((2-weight)**2).toFixed(6);
+
+    $("epoch").textContent =
+        epochs;
+
+    $("prediction").textContent =
+        (5*weight).toFixed(3);
+
+    const {g,w,h} =
+        surface("trainCanvas");
+
+    drawGrid(g,w,h);
+
+    g.strokeStyle = "#334a60";
+    g.lineWidth = 1;
+
+    for (let i = 0; i < 5; i++) {
+
+        g.beginPath();
+
+        g.moveTo(
+            25,
+            25+i*60
+        );
+
+        g.lineTo(
+            w-20,
+            25+i*60
+        );
+
+        g.stroke();
+    }
+
+    g.strokeStyle = "#72f5ce";
+    g.lineWidth = 3;
+
+    g.beginPath();
+
+    history.forEach((value,i) => {
+
+        const px =
+            25+i*(w-45) /
+            Math.max(1,history.length-1);
+
+        const py =
+            h-25-value/4*(h-50);
+
+        if (i===0) {
+            g.moveTo(px,py);
+        } else {
+            g.lineTo(px,py);
+        }
+    });
+
+    g.stroke();
+
+    g.fillStyle = "#a8c5df";
+    g.font = "11px monospace";
+    g.textAlign = "left";
+
+    g.fillText(
+        "TRAINING LOSS",
+        20,
+        15
+    );
+
+    g.fillStyle = "#72f5ce";
+
+    g.fillText(
+        "STEP "+epochs,
+        20,
+        h-7
+    );
+}
+
+/* =====================================
+   DETERMINISTIC PARTICLE SIMULATION
+   ===================================== */
+
+let seed = 42;
+let particles = [];
+let paused = false;
+
+let centerX = .5;
+let centerY = .5;
+
+function random() {
+
+    seed = (
+        Math.imul(seed,1664525)
+        +1013904223
+    ) >>> 0;
+
+    return seed / 4294967296;
+}
+
+function resetParticles() {
+
+    seed = 42;
+
+    centerX = .5;
+    centerY = .5;
+
+    particles = Array.from(
+        {length:1000},
+        () => ({
+
+            x: random(),
+
+            y: random(),
+
+            vx: (random()-.5)*.008,
+
+            vy: (random()-.5)*.008
+
+        })
+    );
+}
+
+function togglePause() {
+
+    paused = !paused;
+
+    $("pauseButton").textContent =
+        paused ? "Resume" : "Pause";
+}
+
+function updateGraphicsLabels() {
+
+    $("gravityLabel").textContent =
+        $("gravity").value;
+
+    $("countLabel").textContent =
+        $("count").value;
+}
+
+$("universe").addEventListener(
+    "pointerdown",
+    event => {
+
+        const rect =
+            $("universe").getBoundingClientRect();
+
+        centerX =
+            (event.clientX-rect.left)/rect.width;
+
+        centerY =
+            (event.clientY-rect.top)/rect.height;
+    }
+);
+
+let lastFrame = 0;
+
+function animate(time) {
+
+    requestAnimationFrame(animate);
+
+    if (
+        currentPage !== "graphics" ||
+        paused
+    ) return;
+
+    const frameInterval =
+        calm ? 100 : 30;
+
+    if (
+        time-lastFrame < frameInterval
+    ) return;
+
+    lastFrame = time;
+
+    const canvas = $("universe");
+
+    const scale = Math.min(
+        window.devicePixelRatio || 1,
+        2
+    );
+
+    const width =
+        canvas.clientWidth;
+
+    const height = 300;
+
+    if (!width) return;
+
+    const pixelWidth =
+        Math.round(width*scale);
+
+    const pixelHeight =
+        Math.round(height*scale);
+
+    if (
+        canvas.width !== pixelWidth ||
+        canvas.height !== pixelHeight
+    ) {
+
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+    }
+
+    const g =
+        canvas.getContext("2d");
+
+    g.setTransform(
+        scale,0,0,scale,0,0
+    );
+
+    g.fillStyle =
+        calm
+        ? "#030710"
+        : "rgba(3,7,16,.22)";
+
+    g.fillRect(
+        0,0,width,height
+    );
+
+    const gravity =
+        +$("gravity").value;
+
+    const count =
+        +$("count").value;
+
+    for (let i = 0; i < count; i++) {
+
+        const p = particles[i];
+
+        p.vx +=
+            (centerX-p.x)*gravity;
+
+        p.vy +=
+            (centerY-p.y)*gravity;
+
+        p.vx *= .999;
+        p.vy *= .999;
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x<0 || p.x>1) {
+
+            p.vx *= -1;
+
+            p.x = Math.max(
+                0,
+                Math.min(1,p.x)
+            );
+        }
+
+        if (p.y<0 || p.y>1) {
+
+            p.vy *= -1;
+
+            p.y = Math.max(
+                0,
+                Math.min(1,p.y)
+            );
+        }
+
+        const speed = Math.hypot(
+            p.vx,
+            p.vy
+        );
+
+        g.fillStyle =
+            `hsl(${170+speed*4500},85%,70%)`;
+
+        g.fillRect(
+            p.x*width,
+            p.y*height,
+            2,
+            2
+        );
+    }
+
+    g.strokeStyle = "#ffffff77";
+
+    g.beginPath();
+
+    g.arc(
+        centerX*width,
+        centerY*height,
+        8,
+        0,
+        Math.PI*2
+    );
+
+    g.stroke();
+
+    g.fillStyle = "#eaf3ff";
+
+    g.font = "11px monospace";
+
+    g.fillText(
+        count+" LIVE PARTICLES",
+        10,
+        20
+    );
+}
+
+/* =====================================
+   PYTHON TYPING AND MEMORY TRAINER
+   ===================================== */
+
+function loadForge() {
+
+    const lesson =
+        lessons[+$("forgeSelect").value];
+
+    $("reference").textContent =
+        lesson[2];
+
+    $("reference").hidden = false;
+
+    $("editor").value = "";
+
+    $("terminal").textContent =
+        "Ready.";
+
+    checkTyping(false);
+}
+
+function toggleMemory() {
+
+    $("reference").hidden =
+        !$("reference").hidden;
+}
+
+function clearEditor() {
+
+    $("editor").value = "";
+
+    $("terminal").textContent =
+        "Ready.";
+
+    checkTyping(false);
+}
+
+const symbols = [
+
+    "(",")","[","]",
+    ":","*","=","+","-",
+    '"',"'","<",">",
+    "    ","\n"
+
+];
+
+for (const symbol of symbols) {
+
+    const button =
+        document.createElement("button");
+
+    button.textContent =
+        symbol === "\n" ? "Enter" :
+        symbol === "    " ? "Indent" :
+        symbol;
+
+    button.onclick = () => {
+
+        const editor = $("editor");
+
+        editor.setRangeText(
+            symbol,
+            editor.selectionStart,
+            editor.selectionEnd,
+            "end"
+        );
+
+        editor.focus();
+
+        checkTyping(false);
+    };
+
+    $("symbols").append(button);
+}
+
+function normalizeCode(code) {
+
+    return code
+        .replace(/\r\n/g,"\n")
+        .replace(/\t/g,"    ")
+        .replace(/[ \t]+$/gm,"")
+        .replace(/^\n+|\n+$/g,"");
+}
+
+function checkTyping(final) {
+
+    const index =
+        +$("forgeSelect").value;
+
+    const expected =
+        normalizeCode(
+            lessons[index][2]
+        );
+
+    const actual =
+        normalizeCode(
+            $("editor").value
+        );
+
+    let matches = 0;
+
+    for (
+        let i = 0;
+        i < expected.length;
+        i++
+    ) {
+
+        if (
+            expected[i] === actual[i]
+        ) matches++;
+    }
+
+    const accuracy = Math.floor(
+
+        matches /
+
+        Math.max(
+            expected.length,
+            actual.length,
+            1
+        )
+
+        *100
+    );
+
+    $("accuracy").textContent =
+        accuracy+"%";
+
+    $("typingBar").style.width =
+        accuracy+"%";
+
+    if (!final) return;
+
+    if (actual === expected) {
+
+        $("terminal").textContent =
+            "REFERENCE MATCH — CORRECT\n\n" +
+            "EXPECTED OUTPUT:\n" +
+            lessons[index][4];
+
+        if (!completed.has(index)) {
+
+            completed.add(index);
+
+            award(25);
+        }
+
+        return;
+    }
+
+    if (
+        /\b(PRINT|FOR|IF|ELSE|RANGE|MAX|DEF|RETURN)\b/
+        .test(actual)
+    ) {
+
+        $("terminal").textContent =
+            "CAPITALIZATION\n\n" +
+            "Use lowercase Python keywords " +
+            "and built-in functions.\n\n" +
+            "PRINT becomes print\n" +
+            "FOR becomes for\n" +
+            "IF becomes if";
+
+        return;
+    }
+
+    const submitted =
+        actual.split("\n");
+
+    const reference =
+        expected.split("\n");
+
+    let errors = [];
+
+    for (
+        let i=0;
+        i<reference.length;
+        i++
+    ) {
+
+        if (
+            submitted[i] !== reference[i]
+        ) {
+
+            errors.push(
+
+                "LINE "+(i+1)+
+
+                "\nExpected: "+reference[i]+
+
+                "\nYour code: "+
+
+                (
+                    submitted[i]
+                    || "[empty]"
+                )
+            );
+        }
+    }
+
+    if (
+        submitted.length >
+        reference.length
+    ) {
+
+        errors.push(
+            "Remove additional lines."
+        );
+    }
+
+    $("terminal").textContent =
+
+        "REVIEW YOUR CODE\n\n" +
+
+        errors.join("\n\n");
+}
+
+/* =====================================
+   ENGINEERING QUESTION BANK
+   ===================================== */
+
+const questions = [
+
+[
+    "What does x represent?",
+    ["Input","Weight","Bias"],
+    0,
+    "Input is information given to a neuron."
+],
+
+[
+    "What does w represent?",
+    ["Output","Weight","Error"],
+    1,
+    "Weight controls the input's influence."
+],
+
+[
+    "What does b represent?",
+    ["Input","Loop","Bias"],
+    2,
+    "Bias adds an adjustment."
+],
+
+[
+    "What does y represent?",
+    ["Output","Weight","Input"],
+    0,
+    "Output is the result produced."
+],
+
+[
+    "What does z represent?",
+    ["Pre-activation","Training","List"],
+    0,
+    "Z is the result before activation."
+],
+
+[
+    "What is 5 × 2 + 1?",
+    ["10","11","12"],
+    1,
+    "Multiply first. Then add the bias."
+],
+
+[
+    "What does max(0,-9) return?",
+    ["-9","9","0"],
+    2,
+    "max returns the largest value."
+],
+
+[
+    "What does print() do?",
+    ["Displays information","Trains AI","Stores weights"],
+    0,
+    "print displays information."
+],
+
+[
+    "What does range(10) provide?",
+    ["10 integers","One integer","100 integers"],
+    0,
+    "The integers zero through nine."
+],
+
+[
+    "What is x[0] if x = [2,3]?",
+    ["0","2","3"],
+    1,
+    "Index zero is the first position."
+],
+
+[
+    "What is x[1] if x = [2,3]?",
+    ["2","1","3"],
+    2,
+    "Index one is the second position."
+],
+
+[
+    "What is training?",
+    ["Improving a model","Deleting data","Stopping AI"],
+    0,
+    "Training improves a model using data."
+],
+
+[
+    "What does a weight control?",
+    ["Training duration","Input influence","List length"],
+    1,
+    "A weight controls an input's influence."
+],
+
+[
+    "What is a bias?",
+    ["A repeated loop","An output error","An adjustment"],
+    2,
+    "Bias adds an adjustment."
+],
+
+[
+    "What does ReLU do?",
+    ["Negative values become zero","Doubles numbers","Deletes positive values"],
+    0,
+    "Positive numbers remain unchanged."
+],
+
+[
+    "What is a function?",
+    ["Reusable code","One number","A weight"],
+    0,
+    "A function is a reusable block of code."
+],
+
+[
+    "What is a neural network?",
+    ["Connected mathematical neurons","A variable","A single loop"],
+    0,
+    "Neural networks connect mathematical units."
+],
+
+[
+    "What is deep learning?",
+    ["Deleting data","Learning with multilayer networks","Printing text"],
+    1,
+    "Deep learning uses multilayer neural networks."
+],
+
+[
+    "What is a token?",
+    ["A unit of text","A learning rate","A neuron bias"],
+    0,
+    "Tokens are units used to represent text."
+],
+
+[
+    "What is WebAssembly?",
+    ["A text editor","A portable execution format","A neural network"],
+    1,
+    "WebAssembly executes low-level compiled code."
+]
+
+];
+
+/* Additional generated mathematics exercises */
+
+for (let i = 1; i <= 10; i++) {
+
+    const x = i;
+
+    const w = 2+(i%3);
+
+    const b = i%4;
+
+    const result = x*w+b;
+
+    const choices = [
+        String(result),
+        String(result+1),
+        String(result+x+1)
+    ];
+
+    const shift = i%3;
+
+    const options = choices
+        .slice(shift)
+        .concat(choices.slice(0,shift));
+
+    questions.push([
+
+        `x = ${x}, w = ${w}, b = ${b}. What is x*w+b?`,
+
+        options,
+
+        options.indexOf(String(result)),
+
+        `${x} × ${w} + ${b} = ${result}`
+
+    ]);
+}
+
+for (let i = -5; i <= 5; i++) {
+
+    const result = Math.max(0,i);
+
+    const choices = [
+        String(result),
+        String(result+1),
+        String(result+2)
+    ];
+
+    const shift = (i+5)%3;
+
+    const options = choices
+        .slice(shift)
+        .concat(choices.slice(0,shift));
+
+    questions.push([
+
+        `What is max(0, ${i})?`,
+
+        options,
+
+        options.indexOf(String(result)),
+
+        "ReLU keeps positive values and replaces negative values with zero."
+
+    ]);
+}
+
+/* =====================================
+   QUIZ AND ADAPTIVE REVIEW
+   ===================================== */
+
+let quizOrder =
+    questions.map((q,i) => i);
+
+let quizIndex = 0;
+let score = 0;
+let answered = false;
+let mistakes = [];
+
+function renderQuiz() {
+
+    $("answers").replaceChildren();
+
+    $("feedback").textContent = "";
+
+    $("quizProgress").textContent =
+
+        "SCORE "+score+
+
+        " | QUESTION "+
+
+        Math.min(
+            quizIndex+1,
+            quizOrder.length
+        )+
+
+        " / "+quizOrder.length;
+
+    $("quizBar").style.width =
+
+        (
+            quizIndex /
+            Math.max(1,quizOrder.length)
+            *100
+        )+"%";
+
+    if (
+        quizIndex >= quizOrder.length
+    ) {
+
+        const percentage = Math.round(
+
+            score /
+
+            Math.max(
+                1,
+                quizOrder.length
+            )
+
+            *100
+        );
+
+        $("question").textContent =
+
+            "Assessment complete — "+
+            percentage+"%";
+
+        $("nextQuiz").disabled = true;
+
+        $("feedback").textContent =
+
+            score+" correct answers out of "+
+
+            quizOrder.length+".";
+
+        if (mistakes.length) {
+
+            const retry =
+                document.createElement("button");
+
+            retry.className = "primary";
+
+            retry.textContent =
+                "Practice mistakes only";
+
+            retry.onclick = () => {
+
+                quizOrder = [...mistakes];
+
+                quizIndex = 0;
+                score = 0;
+                mistakes = [];
+
+                renderQuiz();
+            };
+
+            $("answers").append(retry);
+        }
+
+        return;
+    }
+
+    const id =
+        quizOrder[quizIndex];
+
+    const q = questions[id];
+
+    answered = false;
+
+    $("nextQuiz").disabled = true;
+
+    $("question").textContent = q[0];
+
+    q[1].forEach((choice,i) => {
+
+        const button =
+            document.createElement("button");
+
+        button.className = "answer";
+
+        button.textContent = choice;
+
+        button.onclick = () => {
+
+            if (answered) return;
+
+            answered = true;
+
+            if (i === q[2]) {
+
+                score++;
+
+                award(10);
+
+                $("feedback").className =
+                    "good";
+
+                $("feedback").textContent =
+
+                    "Correct. "+q[3];
+
+            } else {
+
+                mistakes.push(id);
+
+                $("feedback").className =
+                    "bad";
+
+                $("feedback").textContent =
+
+                    "Correct answer: "+
+
+                    q[1][q[2]]+
+
+                    ". "+q[3];
+            }
+
+            [
+                ...$("answers").children
+
+            ].forEach((item,j) => {
+
+                item.disabled = true;
+
+                if (j === q[2]) {
+
+                    item.classList.add(
+                        "active"
+                    );
+                }
+            });
+
+            $("nextQuiz").disabled =
+                false;
+        };
+
+        $("answers").append(button);
+    });
+}
+
+function nextQuestion() {
+
+    if (!answered) return;
+
+    quizIndex++;
+
+    renderQuiz();
+}
+
+function restartQuiz() {
+
+    quizOrder =
+        questions.map((q,i) => i);
+
+    quizIndex = 0;
+    score = 0;
+    mistakes = [];
+
+    renderQuiz();
+}
+
+/* =====================================
+   INITIALIZATION
+   ===================================== */
+
+loadLesson();
+
+loadForge();
+
+updateRate();
+
+resetParticles();
+
+updateGraphicsLabels();
+
+renderQuiz();
+
+refreshXP();
+
+requestAnimationFrame(animate);
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        if (currentPage === "neuron") {
+            updateNeuron();
+        }
+
+        if (currentPage === "training") {
+            drawTraining();
+        }
+    }
+);
+
+</script>
+</body>
+</html>

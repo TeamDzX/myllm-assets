@@ -130,3 +130,13 @@ not masked):
   don't author.
 - **Scoped + re-reviewed.** The waiver covers one named finding; add nothing to
   its blast radius, and re-review the app on every change.
+
+## Reviewed community apps
+
+One line per approved version. An update from the author is a new review.
+
+- **neural-academy** v1 — submitted in issue #1 by Toymaker474, reviewed 4 Dec 2026.
+  Scanner PASS (bridges: `myllmStorage` only); runtime harness clean; no network
+  calls; the embedded 41-byte WebAssembly module is one function, `x*w+b`; all
+  twelve lesson outputs match real Python. Published byte-for-byte as submitted
+  (not stamped: the author keeps ownership).
