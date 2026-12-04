@@ -63,6 +63,9 @@ jobs:
             add(/-\s*\[x\]\s*I have read/i.test(outside), "Gallery Terms box ticked",
                 "tick the Agreement box at the bottom");
 
+            // Optional artwork: images attached outside the code fence.
+            const art = (outside.match(/!\[[^\]]*\]\([^)]+\)|<img\b[^>]*>/gi) || []).length;
+
             const bridges = [...new Set(code.match(/myllm[A-Z][a-zA-Z]+/g) || [])];
             const failed = checks.filter(c => !c.ok);
             const lines = checks.map(c =>
@@ -71,6 +74,8 @@ jobs:
             await post("🤖 **Automated check** (same rules as the in-app wizard):\n\n" +
               lines.join("\n") +
               "\n\n**Bridges used:** " + (bridges.length ? bridges.join(", ") : "none — fully self-contained") +
+              "\n**Icon and banner:** " + (art ? art + " image(s) attached — we'll use them if they suit the gallery"
+                                               : "none attached (optional) — we'll make them in the gallery's style") +
               "\n\n" + (failed.length
                 ? "⚠️ **" + failed.length + " check(s) failing.** Fix and edit this issue — I'll re-check. A human reviews once everything is green."
                 : "🎉 **All checks pass.** A human will now review the app itself — expect a reply here within a few days."));

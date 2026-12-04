@@ -60,7 +60,7 @@ can't change after review") and be ready to explain any **REVIEW** items.
 ## What happens next
 
 We run the scanner, run your app on a device, and read the code (the reviewer
-process is in `GALLERY-REVIEW.md`). If it's a fit we generate banner art in the
-gallery's house style, credit you, and merge — it appears in every MyLLM user's
+process is in `GALLERY-REVIEW.md`). If it's a fit we use the icon and banner you
+attached (both optional) or make them in the gallery's house style, credit you, and merge — it appears in every MyLLM user's
 gallery within minutes. If something needs fixing we'll say exactly what in the
 issue thread. Any later update from you is reviewed again as a new submission.

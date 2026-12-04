@@ -75,6 +75,21 @@ scan still gets the human pass below.
 - [ ] **Family-friendly & lawful** (content policy).
 - [ ] **Feature-detects bridges** and degrades gracefully when a permission is off.
 
+## Submitted artwork (optional)
+
+An author may attach an icon and a banner to the issue. Treat them like the code:
+
+- **Review them**: the author's own work or licensed for this use, no third-party
+  logos or characters, family-friendly, and honest about what the app does.
+- **Re-host, never hot-link.** Download the images and commit them to
+  `myllm-assets-xl` (`apps/<id>.jpg` 800×400, `apps/icons/<id>.jpg` 256²). A URL
+  the author controls could change after review.
+- **Banner framing:** cards crop a 2:1 banner to 16:10, show a NEW label top-left
+  and the title along the bottom. Add the "COMMUNITY SUBMISSION by <credit>" badge
+  top-right, inside the middle 80 % of the width.
+- If the artwork doesn't suit, or none came, make both in the house style and say
+  so on the issue.
+
 ## Step 3 — on approval
 
 - Merge the app into `apps.json` on the **Community** shelf, credited to the author.
