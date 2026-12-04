@@ -48,6 +48,21 @@ jobs:
             add(!(/\bfetch\s*\(/.test(code) && !/myllmFetch/.test(code)), "No raw fetch()",
                 "use myllmFetch — browser fetch is CORS-dead in the sandbox");
 
+            // The details we need to list and credit the app. The template can't
+            // make them mandatory, so a blank one fails here instead.
+            const outside = body.replace(/```[\s\S]*?```/g, "");
+            const field = (re) => { const f = outside.match(re); return f ? f[1].replace(/<!--[\s\S]*?-->/g, "").trim() : ""; };
+            add(!!field(/\*\*App name:\*\*[ \t]*(.*)/i), "App name filled in",
+                "write it after \"App name:\"");
+            add(!!field(/\*\*One-line pitch:\*\*[ \t]*(.*)/i), "One-line pitch filled in",
+                "one sentence on what the app does, after \"One-line pitch:\"");
+            add(!!field(/\*\*Author credit[^*]*\*\*[ \t]*(.*)/i), "Author credit filled in",
+                "the name or handle to credit you as");
+            add(!!field(/\*\*Tested on\*\*[^:\n]*:[ \t]*(.*)/i), "Tested on filled in",
+                "for example: MyLLM iOS 6.9.3");
+            add(/-\s*\[x\]\s*I have read/i.test(outside), "Gallery Terms box ticked",
+                "tick the Agreement box at the bottom");
+
             const bridges = [...new Set(code.match(/myllm[A-Z][a-zA-Z]+/g) || [])];
             const failed = checks.filter(c => !c.ok);
             const lines = checks.map(c =>

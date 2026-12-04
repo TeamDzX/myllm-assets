@@ -114,6 +114,8 @@ body.imm .imm-safe{display:block}
   <input id="pitch" placeholder="What does it do, in a sentence?">
   <label for="author">Credit you as</label>
   <input id="author" placeholder="Your name or handle">
+  <label for="tested">Tested on</label>
+  <input id="tested" placeholder="e.g. MyLLM on iPhone, version 6.9.3">
   <button class="go" onclick="buildPackage()"><svg class="i"><use href="#i-box"/></svg><span>Package my submission</span></button>
 </div>
 
@@ -121,7 +123,7 @@ body.imm .imm-safe{display:block}
   <label>Your submission package</label>
   <textarea id="pkg" readonly onclick="this.select()"></textarea>
   <button class="go" id="shareBtn" onclick="sharePkg()"><svg class="i"><use href="#i-share"/></svg><span>Share it (email, AirDrop…)</span></button>
-  <button class="go ghost" onclick="openIssue()"><svg class="i"><use href="#i-ext"/></svg><span>Open the GitHub submission form</span></button>
+  <button class="go ghost" id="issueBtn" onclick="openIssue()"><svg class="i"><use href="#i-ext"/></svg><span>Open the GitHub submission form</span></button>
   <p class="note">Send the package to <b>MyLLM@opticell-limited.com</b> or paste it into a GitHub issue at <b>github.com/TeamDzX/myllm-assets</b>. You'll hear back on the issue or by reply — most reviews take a few days. Submissions are covered by the <b>Gallery Terms</b> (github.com/TeamDzX/myllm-assets → GALLERY-TERMS.md) — in short: the code is yours to publish, you keep ownership, and you licence us to host and distribute it.</p>
 </div>
 
@@ -184,12 +186,16 @@ function buildPackage(){
   var name = el("name").value.trim();
   var pitch = el("pitch").value.trim();
   var author = el("author").value.trim();
-  if (!code.trim() || !name || !author){
+  var tested = el("tested").value.trim();
+  if (!code.trim() || !name || !pitch || !author || !tested){
     haptic("light");
     el("out").style.display = "block";
-    el("pkg").value = "Fill in the code, app name and your credit first.";
+    el("pkg").value = "Fill in the code, app name, one-line pitch, your credit and what you tested on first.";
+    el("shareBtn").style.display = "none";
+    el("issueBtn").style.display = "none";
     return;
   }
+  el("issueBtn").style.display = "flex";
   var failed = lastChecks.filter(function(c){ return !c.ok; });
   var bridges = (code.match(/myllm[A-Z][a-zA-Z]+/g) || []).filter(function(v,i,a){ return a.indexOf(v) === i; });
   var pkg = {
@@ -197,6 +203,7 @@ function buildPackage(){
     name: name,
     pitch: pitch,
     author: author,
+    testedOn: tested,
     bridges: bridges,
     sizeKB: Math.round(code.length / 1024),
     checksFailed: failed.map(function(c){ return c.t; }),
@@ -216,8 +223,21 @@ function sharePkg(){
 }
 function openIssue(){
   haptic("light");
-  var name = encodeURIComponent("[App] " + (el("name").value.trim() || "My app"));
-  window.open("https://github.com/TeamDzX/myllm-assets/issues/new?template=app-submission.md&title=" + name);
+  var v = function(id){ return el(id).value.trim().replace(/\s+/g, " "); };
+  var bridges = (el("code").value.match(/myllm[A-Z][a-zA-Z]+/g) || []).filter(function(x,i,a){ return a.indexOf(x) === i; });
+  /* The form opens with your details already in it, so nothing is typed twice.
+     The code is too long to travel in a link: that part is pasted on the form. */
+  var body = "**App name:** " + v("name") + "\n\n" +
+    "**One-line pitch:** " + v("pitch") + "\n\n" +
+    "**Author credit (name or handle):** " + v("author") + "\n\n" +
+    "**What it uses:** " + (bridges.length ? bridges.join(", ") : "nothing beyond the page itself") + "\n\n" +
+    "**Tested on** (MyLLM iOS / Android, version): " + v("tested") + "\n\n" +
+    "**The app** — paste the complete HTML between the two fence lines below, or attach the file:\n\n" +
+    "```html\n\n```\n\n" +
+    "**Agreement** (required):\n" +
+    "- [ ] I have read the [Gallery Terms](../../blob/main/GALLERY-TERMS.md) and agree to them — in short: this code and its assets are mine to publish, I grant Opticell the licence in §4 to host and distribute the app (I keep ownership), and it meets the content standards in §3.\n";
+  window.open("https://github.com/TeamDzX/myllm-assets/issues/new?labels=app-submission&title=" +
+    encodeURIComponent("[App] " + (v("name") || "My app")) + "&body=" + encodeURIComponent(body));
 }
 
 /* myllm-fullscreen-v2 — full screen where MyLLM can also close the app for us

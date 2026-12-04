@@ -5,6 +5,8 @@ title: "[App] Your App Name"
 labels: app-submission
 ---
 
+<!-- Every field below is required: the automated check flags any left blank. -->
+
 **App name:**
 
 **One-line pitch:**
