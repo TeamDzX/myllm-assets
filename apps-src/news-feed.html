@@ -238,15 +238,64 @@ body.imm .imm-safe{display:block}
    (plenty do — Reuters, Sky and AP all 403 a non-browser regardless of what
    user agent it claims) the app says so plainly and offers the original. */
 
+/* Every built-in topic blends several outlets; stories are dealt out one per
+   outlet in turn, so no single newsroom fills the top of the list. */
 var TOPICS=[
-  {name:"Top",url:"https://feeds.bbci.co.uk/news/rss.xml"},
-  {name:"World",url:"https://feeds.bbci.co.uk/news/world/rss.xml"},
-  {name:"UK",url:"https://feeds.bbci.co.uk/news/uk/rss.xml"},
-  {name:"Tech",url:"https://feeds.bbci.co.uk/news/technology/rss.xml"},
-  {name:"Business",url:"https://feeds.bbci.co.uk/news/business/rss.xml"},
-  {name:"Science",url:"https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
-  {name:"Sport",url:"https://feeds.bbci.co.uk/sport/rss.xml"}
+  {name:"Top",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/uk/rss"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/home.xml"},
+    {src:"The Independent",url:"https://www.independent.co.uk/news/rss"},
+    {src:"Al Jazeera",url:"https://www.aljazeera.com/xml/rss/all.xml"},
+    {src:"Daily Express",url:"https://www.express.co.uk/posts/rss/1"}]},
+  {name:"World",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/world/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/world/rss"},
+    {src:"Al Jazeera",url:"https://www.aljazeera.com/xml/rss/all.xml"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/world.xml"},
+    {src:"France 24",url:"https://www.france24.com/en/rss"},
+    {src:"DW",url:"https://rss.dw.com/rdf/rss-en-all"}]},
+  {name:"UK",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/uk/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/uk-news/rss"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/uk.xml"},
+    {src:"The Sun",url:"https://www.thesun.co.uk/news/feed/"},
+    {src:"Daily Express",url:"https://www.express.co.uk/posts/rss/1"}]},
+  {name:"Tech",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/technology/rss.xml"},
+    {src:"Ars Technica",url:"https://feeds.arstechnica.com/arstechnica/index"},
+    {src:"The Guardian",url:"https://www.theguardian.com/uk/technology/rss"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/technology.xml"}]},
+  {name:"Business",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/business/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/uk/business/rss"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/business.xml"},
+    {src:"DW",url:"https://rss.dw.com/rdf/rss-en-bus"}]},
+  {name:"Science",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/science/rss"},
+    {src:"The Guardian",url:"https://www.theguardian.com/environment/rss"}]},
+  {name:"Politics",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/politics/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/politics/rss"},
+    {src:"Sky News",url:"https://feeds.skynews.com/feeds/rss/politics.xml"},
+    {src:"GB News",url:"https://www.gbnews.com/feeds/politics.rss"},
+    {src:"Daily Express",url:"https://www.express.co.uk/posts/rss/139"}]},
+  {name:"Health",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/health/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/society/rss"}]},
+  {name:"Culture",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/culture/rss"},
+    {src:"The Sun",url:"https://www.thesun.co.uk/tvandshowbiz/feed/"},
+    {src:"New York Post",url:"https://nypost.com/entertainment/feed/"}]},
+  {name:"Sport",srcs:[
+    {src:"BBC",url:"https://feeds.bbci.co.uk/sport/rss.xml"},
+    {src:"The Guardian",url:"https://www.theguardian.com/uk/sport/rss"},
+    {src:"Daily Mirror",url:"https://www.mirror.co.uk/sport/rss.xml"}]}
 ];
+TOPICS.forEach(function(t){t.url="mix:"+t.srcs.map(function(s){return s.url}).join("|")});
+
 /* Looked up on each use, never kept: MyLLM can add its bridges after this script has run. */
 var store={getItem:function(k){var s=window.myllmStorage;return s?s.getItem(k):Promise.resolve(null)},setItem:function(k,v){var s=window.myllmStorage;return s?s.setItem(k,v):Promise.resolve()}};
 var custom=[],active=0,artCache={},readSize=17,items=[];
@@ -275,6 +324,7 @@ function allTopics(){
   base.forEach(function(t){if(by[t.key])out.push(t)});
   return out;
 }
+function outlets(t){var n=[];t.srcs.forEach(function(x){if(n.indexOf(x.src)<0)n.push(x.src)});return n.join(' · ')}
 function isHidden(k){return (prefs.hidden||[]).indexOf(k)>=0}
 function rebuild(keep){
   var all=allTopics(),list=all.filter(function(t){return !isHidden(t.key)});
@@ -557,14 +607,14 @@ function refresh(t,gen){
     ptrDone();return;
   }
   if(shownWall)setStamp('updating',shownWall.t);
-  var p;
-  try{p=Promise.resolve(myllmFetch(t.url,{headers:{Accept:'application/rss+xml,application/xml,text/xml'}}))}catch(e){p=Promise.reject(e)}
-  p.then(function(r){
-    if(!r||!r.ok)throw new Error('feed returned '+((r&&r.status)||'no response'));
-    var list=parseFeed(r.body,t.url);
-    if(!list.length)throw new Error('no stories found in this feed');
-    return list;
-  }).then(function(list){
+  var p=t.srcs?Promise.all(t.srcs.map(function(s){
+    return feedOf(s.url).then(function(list){list.forEach(function(i){i.source=s.src});return list},function(){return null});
+  })).then(function(feeds){
+    var ok=feeds.filter(function(f){return f&&f.length});
+    if(!ok.length)throw new Error('none of its outlets answered');
+    return blend(ok);
+  }):feedOf(t.url);
+  p.then(function(list){
     if(gen!==loadGen)return;              /* they switched topic while it loaded */
     ptrDone();
     var w={t:Date.now(),url:t.url,items:list};
@@ -585,6 +635,37 @@ function refresh(t,gen){
     if(shownWall)setStamp('stale',shownWall.t);
     else setStatus('Couldn’t load this feed: '+((err&&err.message)||'no connection')+'\nTap the topic again to retry.');
   });
+}
+
+/* One feed, as stories. A slow outlet is given 9 seconds, then the topic goes on without it. */
+function feedOf(url){
+  var p;
+  try{p=Promise.resolve(myllmFetch(url,{headers:{Accept:'application/rss+xml,application/atom+xml,application/xml,text/xml'}}))}catch(e){p=Promise.reject(e)}
+  var late=new Promise(function(_,no){setTimeout(function(){no(new Error('the feed took too long'))},9000)});
+  return Promise.race([p,late]).then(function(r){
+    if(!r||!r.ok)throw new Error('feed returned '+((r&&r.status)||'no response'));
+    var list=parseFeed(r.body,url);
+    if(!list.length)throw new Error('no stories found in this feed');
+    return list;
+  });
+}
+/* Story 1 of each outlet, then story 2 of each, and so on (12 apiece at most);
+   a story two feeds both carry is listed once. */
+function blend(feeds){
+  var out=[],seen={},i=0,more=true;
+  while(more&&out.length<60){
+    more=false;
+    for(var f=0;f<feeds.length;f++){
+      var it=feeds[f][i];
+      if(!it||i>=12)continue;
+      more=true;
+      var k=it.link||it.title;
+      if(seen[k])continue;
+      seen[k]=1;out.push(it);
+    }
+    i++;
+  }
+  return out;
 }
 
 function parseFeed(xml,feedUrl){
@@ -1072,7 +1153,7 @@ function renderManage(){
     var off=isHidden(t.key),nm=esc(t.name);
     var r=document.createElement('div');r.className='trow'+(off?' off':'');
     r.innerHTML='<button type="button" class="tsee'+(off?'':' on')+'" aria-pressed="'+(off?'false':'true')+'" aria-label="Show '+nm+'"'+((!off&&showing<2)?' disabled':'')+'>'+TICK+'</button>'+
-      '<span class="tn">'+nm+(t.custom?'<small>'+esc(host(t.url)||t.url)+'</small>':'')+'</span>'+
+      '<span class="tn">'+nm+(t.custom?'<small>'+esc(host(t.url)||t.url)+'</small>':t.srcs?'<small>'+esc(outlets(t))+'</small>':'')+'</span>'+
       (t.custom?'<button type="button" class="tdel" aria-label="Remove '+nm+'">'+DEL+'</button>':'')+
       '<button type="button" class="tup" aria-label="Move '+nm+' up"'+(i===0?' disabled':'')+'>'+UP+'</button>'+
       '<button type="button" class="tdown" aria-label="Move '+nm+' down"'+(i===list.length-1?' disabled':'')+'>'+DOWN+'</button>';
