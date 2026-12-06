@@ -96,6 +96,40 @@ body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env
   .mon-i span{ display:block; font-size:11.5px; color:var(--myllm-muted,#8a8a8e); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mrm{ border:0; background:rgba(255,59,48,.12); color:#ff3b30; border-radius:9px; padding:6px 11px; font-size:12.5px; font-weight:650; }
   .tools .narrow{ display:none; }
+  /* v12 — cards open a detail screen; a strip of recent checks; groups; a grid on wide screens */
+  .card{ cursor:pointer; }
+  .card:active{ opacity:.75; }
+  .card.paused{ opacity:.62; border-left-color:#c7c7cc; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:10px; margin-bottom:10px; align-items:start; }
+  .grid .card{ margin-bottom:0; min-width:0; }
+  .gh{ font-size:12px; font-weight:750; letter-spacing:.06em; text-transform:uppercase; color:var(--myllm-muted,#8a8a8e); margin:14px 4px 7px; }
+  .strip{ display:flex; gap:2px; height:12px; margin-top:10px; }
+  .strip i{ flex:1; max-width:9px; border-radius:2px; background:#34c759; }
+  .strip i.w{ background:#ff9500; } .strip i.e{ background:#ff3b30; }
+  .strip.big{ height:20px; margin-top:6px; }
+  .metric{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dline{ display:flex; align-items:center; gap:8px; font-size:15px; margin:2px 0 8px; }
+  .dline b{ font-weight:750; } .dline span.when{ color:var(--myllm-muted,#8a8a8e); font-size:13px; }
+  .kv{ font-size:13px; line-height:1.5; color:var(--myllm-muted,#8a8a8e); overflow-wrap:anywhere; }
+  .kv b{ color:var(--myllm-text,#111); font-weight:650; }
+  .nums{ display:flex; gap:8px; margin:12px 0 4px; }
+  .nums div{ flex:1; background:var(--myllm-bg,#f2f2f7); border-radius:12px; padding:9px 8px; text-align:center; min-width:0; }
+  .nums b{ display:block; font-size:18px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nums small{ font-size:11px; color:var(--myllm-muted,#8a8a8e); font-weight:650; }
+  .chart{ margin-top:12px; }
+  .chart .ct{ display:flex; justify-content:space-between; font-size:12px; color:var(--myllm-muted,#8a8a8e); font-weight:650; }
+  .chart svg{ display:block; width:100%; height:54px; margin-top:4px; background:var(--myllm-bg,#f2f2f7); border-radius:10px; }
+  .chart polyline{ fill:none; stroke:var(--myllm-accent,#0a84ff); stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; stroke-linecap:round; }
+  .dacts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
+  .dacts .btn{ padding:11px 8px; font-size:14.5px; }
+  .btn.danger{ background:rgba(255,59,48,.12); color:#ff3b30; }
+  .medit{ border:0; background:var(--myllm-bg,#f2f2f7); color:var(--myllm-text,#111); border-radius:9px; padding:6px 11px; font-size:12.5px; font-weight:650; }
+  @media (min-width:760px){
+    body{ max-width:1180px; }
+    .sheet{ align-items:center; }
+    .sheetcard{ border-radius:20px; max-height:84dvh; }
+    .summary .stat{ padding:14px 12px; }
+  }
   /* narrow phones: the title keeps the row; Monitors and Sync join the tools row */
   @media (max-width:360px){ .head .acts{ display:none; } .tools .narrow{ display:inline-flex; } }
 
@@ -118,7 +152,7 @@ body.imm .imm-safe{display:block}
 <script type="application/myllm-actions">
 [{"name":"add-monitor",
   "description":"Add a URL for Command Center to monitor on the systems dashboard. Use when the user wants MyLLM to keep an eye on a system/service/database that exposes an http(s) endpoint returning JSON.",
-  "parameters":{"name":"a short display name for the system","url":"the http(s) URL that returns the system's status as JSON (for an Ollama server, its address)","kind":"optional: 'ollama' for an Ollama server, 'json' to compare one value in the reply with a limit; leave out for a plain status URL","expect":"optional, kind ollama: the model that should be loaded","path":"kind json: dotted path of the value to read, e.g. gpu.temperature","op":"kind json: one of > < = != contains !contains","value":"kind json: the limit to compare with"}},
+  "parameters":{"name":"a short display name for the system","url":"the http(s) URL that returns the system's status as JSON (for an Ollama server, its address)","kind":"optional: 'ollama' for an Ollama server, 'json' to compare one value in the reply with a limit; 'website' to check that a web page is up and time it; leave out for a plain status URL","keyword":"optional, kind website: words the page must contain","group":"optional group name to file it under, e.g. Home or Servers","expect":"optional, kind ollama: the model that should be loaded","path":"kind json: dotted path of the value to read, e.g. gpu.temperature","op":"kind json: one of > < = != contains !contains","value":"kind json: the limit to compare with"}},
  {"name":"remove-monitor",
   "description":"Remove a system from the Command Center dashboard, and stop monitoring it. Use only when the user asks to stop monitoring or remove a named system.",
   "parameters":{"name":"the display name or id of the system to remove"}},
@@ -149,6 +183,7 @@ body.imm .imm-safe{display:block}
   <div class="stat warn"><b id="cWarn">0</b><small>warn</small></div>
   <div class="stat err"><b id="cErr">0</b><small>error</small></div>
   <div class="stat" id="sStale" style="display:none"><b id="cStale">0</b><small>no news</small></div>
+  <div class="stat" id="sPaused" style="display:none"><b id="cPaused">0</b><small>paused</small></div>
 </div>
 <div class="alertbar" id="alertbar" style="display:none" onclick="this.style.display='none'"></div>
 <div class="synced" id="synced"></div>
@@ -166,7 +201,15 @@ body.imm .imm-safe{display:block}
 </div>
 
 <p class="note" id="cardHint" style="display:none; text-align:center; margin:10px 0 0">
-  Touch and hold a system to remove it.</p>
+  Tap a system for its details, trends and settings.</p>
+
+<!-- One system: what it is, how it has been doing, and what you can do with it -->
+<div class="sheet" id="detail">
+  <div class="sheetcard">
+    <div class="sheethead"><h2 id="dName"></h2><button class="x" onclick="closeDetail()">✕</button></div>
+    <div id="dBody"></div>
+  </div>
+</div>
 
 <!-- History — the record of state changes -->
 <div class="sheet" id="history">
@@ -197,15 +240,16 @@ body.imm .imm-safe{display:block}
   <div class="sheetcard">
     <div class="sheethead"><h2>Monitors</h2><button class="x" onclick="closeSheet('monitors')">✕</button></div>
     <p style="font-size:13px; line-height:1.5; color:var(--myllm-muted,#8a8a8e)">
-      Each monitor is a URL Command Center polls. It should return JSON — e.g. a small status
-      endpoint in front of a database or service. Top-level numbers/text become metrics.</p>
+      Each monitor is an address Command Center checks: a website, a status endpoint that
+      returns JSON, an Ollama server, or one value with a limit.</p>
     <div id="monList" style="margin:10px 0"></div>
     <button class="btn sec" style="width:100%; margin-bottom:8px" onclick="addPresets()">Add example monitors (GitHub, Cloudflare, Claude, OpenAI)</button>
     <button class="btn sec" style="width:100%; margin-bottom:12px" onclick="setUpBackgroundPolling()">Keep polling when the app is closed…</button>
     <p class="note" style="margin:-6px 0 12px">Monitors are only polled while this app is open. That button drafts a routine for the assistant, which can poll them in the background — you send it.</p>
 
-    <label>What to check</label>
+    <label id="mFormTitle">What to check</label>
     <select id="mKind" onchange="kindChanged()">
+      <option value="web" selected>A website: is it up, and how fast?</option>
       <option value="url">A status URL (JSON)</option>
       <option value="ollama">An Ollama server: which models are loaded</option>
       <option value="json">A value in JSON, with a limit</option>
@@ -237,10 +281,21 @@ body.imm .imm-safe{display:block}
       </div>
       <p class="note">For example <code>status</code> not equal to <code>ok</code> for a <code>/health</code> endpoint, or <code>gpu.temperature</code> above <code>80</code>. The app can't read a GPU by itself: the server needs an endpoint that reports it (an nvidia-smi exporter or a small script).</p>
     </div>
+    <div id="fWeb" style="display:none">
+      <label>Words the page must contain (optional)</label>
+      <input id="mKeyword" type="text" autocomplete="off" placeholder="Welcome">
+      <label>Warn when it takes longer than (ms, optional)</label>
+      <input id="mSlow" type="text" inputmode="numeric" autocomplete="off" placeholder="3000">
+      <p class="note">Loads the address and times it. Red when it doesn't answer or the words are missing; amber when it is slower than the limit.</p>
+    </div>
+    <label>Group (optional)</label>
+    <input id="mGroup" type="text" autocomplete="off" placeholder="Home, Servers, Services…" list="groupList">
+    <datalist id="groupList"></datalist>
     <label>Auth header (optional, kept private to this app)</label>
     <input id="mToken" type="text" autocomplete="off" placeholder="Bearer abc123">
     <div class="btnrow" style="margin-top:14px; justify-content:flex-start">
-      <button class="btn" onclick="submitMonitor()">Add monitor</button>
+      <button class="btn" id="mSubmit" onclick="submitMonitor()">Add monitor</button>
+      <button class="btn sec" id="mCancel" style="display:none" onclick="cancelEdit()">Cancel</button>
       <button class="btn sec" onclick="pollNow()">Poll now</button>
     </div>
     <div class="status-line" id="mStatus"></div>
@@ -289,8 +344,12 @@ body.imm .imm-safe{display:block}
       status pages for GitHub, Cloudflare, Claude and OpenAI on the board. They're real, need no
       account, and give the assistant something true to answer with straight away.</div>
 
-    <div class="note"><b>Removing a system</b> — touch and hold its card. If it came from a URL monitor,
-      the monitor goes with it, otherwise the card would return on the next poll.</div>
+    <div class="note"><b>One system</b> — tap its card for how it has been doing (uptime, response time,
+      recent changes) and to check it now, pause it, edit it or remove it. Removing a monitored system
+      removes its monitor too, otherwise the card would return on the next poll.</div>
+
+    <div class="note"><b>Is my website up?</b> — in Monitors, <b>A website</b> loads any address, times it,
+      and can look for words that should be on the page. No status endpoint needed.</div>
 
     <div class="note"><b>Polling when the app is closed</b> — monitors are only fetched while Command
       Center is on screen. In 🌐 Monitors, <b>Keep polling when the app is closed</b> drafts a routine for
@@ -422,9 +481,12 @@ function readStatus(v){
 
 /* myllmFetch hands back {ok,status,body} in MyLLM for iPhone and the body text
    alone on Android, so both shapes come through here. */
+var lastMs = null;                    /* how long the most recent fetch took */
 async function fetchText(url, headers){
   if(!window.myllmFetch) throw new Error("internet is off for apps");
+  var t0 = Date.now(); lastMs = null;
   var r = await myllmFetch(url, { headers: headers || {} });
+  lastMs = Date.now() - t0;
   if(typeof r === 'string') return r;
   if(!r || !r.ok) throw new Error("HTTP "+(r ? r.status : '?'));
   return r.body;
@@ -537,15 +599,62 @@ async function readHistory(){
 }
 
 async function renderHistory(){
-  var h = await readHistory();
+  var h = await readHistory(), later = {};
+  h.forEach(function(e){ if(later[e.id]) e.until = later[e.id]; later[e.id] = e.ts; });   /* newest first: each state lasted until the next one */
   el('histList').innerHTML = h.length ? h.slice(0,60).map(function(e){
     var cls = e.to==='error'?'err':(e.to==='warn'?'warn':'ok');
     return '<div class="mon"><div class="mon-i"><b>'+esc(e.name)+'</b>'
-      + '<span>'+esc(e.from)+' → '+esc(e.to)+(e.errors&&e.errors.length?' · '+esc(e.errors[0]):'')+'</span></div>'
+      + '<span>'+esc(e.from)+' → '+esc(e.to)+' · '+(e.until ? 'for '+fmtDur(e.until-e.ts) : 'for '+fmtDur(Date.now()-e.ts)+' so far')+(e.errors&&e.errors.length?' · '+esc(e.errors[0]):'')+'</span></div>'
       + '<span class="seen" style="white-space:nowrap"><span class="dot '+cls+'"></span> '+rel(e.ts)+'</span></div>';
   }).join('') : '<p class="note">Nothing yet. Changes are recorded when a system moves between ok, warn and error — steady systems stay quiet.</p>';
 }
 async function openHistory(){ await renderHistory(); el('history').classList.add('show'); }
+
+/* ---------- trends ----------
+   A heartbeat is only ever "now". To show how a system has been doing, each new
+   reading leaves a small sample here: when, ok/warn/error, how long the check
+   took, and up to three numeric metrics. The last 200 per system are kept, in
+   the shared workspace so the assistant can read them too. Named with a leading
+   underscore so the registry never mistakes it for a system. */
+var SAMPLES_FILE = "system/_samples.json", SAMPLE_MAX = 200, SAMPLES = null;
+function isNum(v){ return (typeof v==='number' && isFinite(v)) || (typeof v==='string' && v.trim()!=='' && isFinite(Number(v))); }
+async function loadSamples(){
+  if(SAMPLES) return SAMPLES;
+  try{ SAMPLES = JSON.parse((files && await files.read(SAMPLES_FILE)) || '{}'); }catch(e){ SAMPLES = {}; }
+  if(!SAMPLES || typeof SAMPLES !== 'object' || Array.isArray(SAMPLES)) SAMPLES = {};
+  return SAMPLES;
+}
+async function takeSamples(items){
+  var all = await loadSamples(), changed = false;
+  items.forEach(function(h){
+    var key = String(h.id), rec = all[key], t = Math.round(h.ts||0);
+    if(!rec || !Array.isArray(rec.s) || !Array.isArray(rec.k)) rec = all[key] = { k:[], s:[] };
+    var last = rec.s[rec.s.length-1];
+    if(!t || (last && last[0] >= t)) return;
+    var m = (h.metrics && typeof h.metrics==='object') ? h.metrics : {};
+    Object.keys(m).forEach(function(k){ if(rec.k.length < 3 && rec.k.indexOf(k) < 0 && isNum(m[k])) rec.k.push(k); });
+    var st = readStatus(h.status).st, row = [t, st==='error' ? 2 : st==='warn' ? 1 : 0, h.ms >= 0 ? Math.round(h.ms) : null];
+    rec.k.forEach(function(k){ row.push(isNum(m[k]) ? Number(m[k]) : null); });
+    rec.s.push(row);
+    if(rec.s.length > SAMPLE_MAX) rec.s = rec.s.slice(-SAMPLE_MAX);
+    changed = true;
+  });
+  if(items.length) Object.keys(all).forEach(function(k){      /* a system that is gone takes its samples with it */
+    if(!items.some(function(h){ return String(h.id)===k; })){ delete all[k]; changed = true; }
+  });
+  if(changed && files) try{ await files.write(SAMPLES_FILE, JSON.stringify(all)); }catch(e){}
+}
+function samplesOf(id){ var r = SAMPLES && SAMPLES[String(id)]; return r && Array.isArray(r.s) ? r : { k:[], s:[] }; }
+function stripHTML(id, n, big){
+  var rows = samplesOf(id).s.slice(-n);
+  if(rows.length < 2) return '';
+  return '<div class="strip'+(big?' big':'')+'" aria-hidden="true">'+rows.map(function(r){ return '<i'+(r[1]===2?' class="e"':r[1]===1?' class="w"':'')+'></i>'; }).join('')+'</div>';
+}
+function fmtDur(ms){
+  var s = Math.max(0, Math.round(ms/1000));
+  if(s < 90) return s+' s'; if(s < 5400) return Math.round(s/60)+' min';
+  if(s < 129600) return (Math.round(s/360)/10)+' h'; return Math.round(s/86400)+' days';
+}
 
 /* ---------- render ---------- */
 function rel(ts){
@@ -555,21 +664,42 @@ function rel(ts){
   if(s<86400) return Math.round(s/3600)+'h ago'; return Math.round(s/86400)+'d ago';
 }
 function effectiveStatus(hb){
+  if(monitorIds[hb.id] && monitorIds[hb.id].paused) return 'paused';
   if(Date.now()-(hb.ts||0) > staleAfter(hb)) return 'stale';
   var st = readStatus(hb.status).st;
   return st==='error' ? 'err' : st;
 }
 async function render(){
   var items = await readRegistry();
-  monitorIds = {}; (await readCollectors()).forEach(function(c){ monitorIds[c.id] = true; });
-  var counts={ok:0,warn:0,err:0,stale:0};
+  monitorIds = {}; (await readCollectors()).forEach(function(c){ monitorIds[c.id] = c; });
+  await takeSamples(items);
+  var counts={ok:0,warn:0,err:0,stale:0,paused:0};
   items.forEach(function(h){ counts[effectiveStatus(h)]++; });
   el('cStale').textContent = counts.stale; el('sStale').style.display = counts.stale ? '' : 'none';
+  el('cPaused').textContent = counts.paused; el('sPaused').style.display = counts.paused ? '' : 'none';
   el('summary').style.display = items.length? 'flex':'none';
   el('empty').style.display = items.length? 'none':'block';
   el('cTotal').textContent=items.length; el('cOk').textContent=counts.ok; el('cWarn').textContent=counts.warn; el('cErr').textContent=counts.err;
 
-  el('cards').innerHTML = items.map(function(h){
+  /* Problems first, then by name: a card keeps its place from one poll to the
+     next instead of jumping to the top whenever it reports. */
+  var RANK = { err:0, warn:1, stale:2, ok:3, paused:4 };
+  function nameOf(h){ return String(h.name||h.id).toLowerCase(); }
+  function byWorst(a, b){ return RANK[effectiveStatus(a)] - RANK[effectiveStatus(b)] || (nameOf(a) < nameOf(b) ? -1 : nameOf(a) > nameOf(b) ? 1 : 0); }
+  function groupOf(h){ var c = monitorIds[h.id]; return String((c && c.group) || h.group || '').trim(); }
+  items.sort(byWorst);
+  var sections = [], bucket = {};
+  items.forEach(function(h){
+    var g = groupOf(h);
+    if(!bucket[g]){ bucket[g] = { name:g, list:[] }; sections.push(bucket[g]); }
+    bucket[g].list.push(h);
+  });
+  var grouped = sections.some(function(x){ return x.name; });
+  /* named groups in name order, with the worst news first inside each; ungrouped systems last */
+  sections.sort(function(a, b){ return (!a.name) - (!b.name) || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1); });
+  el('groupList').innerHTML = sections.filter(function(x){ return x.name; }).map(function(x){ return '<option value="'+esc(x.name)+'">'; }).join('');
+
+  function cardHTML(h){
     var s=effectiveStatus(h);
     var metrics = h.metrics && typeof h.metrics==='object'
       ? Object.keys(h.metrics).map(function(k){ return '<span class="metric"><span class="k">'+esc(k)+'</span> <b>'+esc(h.metrics[k])+'</b></span>'; }).join('') : '';
@@ -578,11 +708,15 @@ async function render(){
     return '<div class="card '+s+'" data-sys="'+esc(h.id)+'" data-name="'+esc(h.name||h.id)+'"><div class="row1"><span class="dot '+s+'"></span>'
       + '<span class="name">'+esc(h.name||h.id)+'</span>'
       + (h.source? '<span class="src">'+esc(h.source)+'</span>':'')
-      + '<span class="seen">'+(s==='stale'?'no news · ':'')+rel(h.ts)+'</span></div>'
-      + (metrics? '<div class="metrics">'+metrics+'</div>':'') + errs + '</div>';
+      + '<span class="seen">'+(s==='paused'?'paused':(s==='stale'?'no news · ':'')+rel(h.ts))+'</span></div>'
+      + (metrics? '<div class="metrics">'+metrics+'</div>':'') + errs + stripHTML(h.id, 30) + '</div>';
+  }
+  el('cards').innerHTML = sections.map(function(x){
+    return (grouped ? '<div class="gh">'+esc(x.name || 'Other')+'</div>' : '')
+      + '<div class="grid">'+x.list.map(cardHTML).join('')+'</div>';
   }).join('');
+  if(detailId) renderDetail(items);
   el('cardHint').style.display = items.length ? 'block' : 'none';
-  bindLongPress();
   publishTile(items.length, counts);
   showFlips();
 }
@@ -611,29 +745,106 @@ function publishTile(total, counts){
    long-press may as well not exist. The web view forbids native JS dialogs, so
    the confirmation is an in-page sheet. */
 var pendingRemove = null;
-function bindLongPress(){
-  var cards = document.querySelectorAll('#cards .card');
-  Array.prototype.forEach.call(cards, function(card){
-    var timer = null, moved = false;
-    function start(){
-      moved = false;
-      timer = setTimeout(function(){
-        if(moved) return;
-        haptic('impact');
-        askRemove(card.getAttribute('data-sys'), card.getAttribute('data-name'));
-      }, 500);
-    }
-    function cancel(){ if(timer){ clearTimeout(timer); timer=null; } }
-    card.addEventListener('touchstart', start, {passive:true});
-    card.addEventListener('touchmove', function(){ moved = true; cancel(); }, {passive:true});
-    card.addEventListener('touchend', cancel);
-    card.addEventListener('touchcancel', cancel);
-    /* Mouse equivalent so the same code is testable in a desktop preview. */
-    card.addEventListener('mousedown', start);
-    card.addEventListener('mouseup', cancel);
-    card.addEventListener('mouseleave', cancel);
-  });
+el('cards').addEventListener('click', function(ev){
+  var card = ev.target.closest ? ev.target.closest('[data-sys]') : null;
+  if(card){ haptic('light'); openDetail(card.getAttribute('data-sys')); }
+});
+
+/* ---------- one system ---------- */
+var detailId = null;
+var KIND_WORDS = { web:'Website check', ollama:'Ollama server', json:'One value with a limit', url:'Status URL (JSON)' };
+var STATE_WORDS = { ok:'OK', warn:'Needs a look', err:'Down', stale:'No news', paused:'Paused' };
+function sparkHTML(title, values, unit){
+  var v = values.filter(function(x){ return x != null; });
+  if(v.length < 2) return '';
+  var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), span = (hi - lo) || 1, n = values.length, pts = [];
+  values.forEach(function(x, i){ if(x != null) pts.push((i/(n-1)*300).toFixed(1)+','+(48 - (x-lo)/span*42).toFixed(1)); });
+  var fmt = function(x){ return (Math.round(x*100)/100)+(unit||''); };
+  return '<div class="chart"><div class="ct"><span>'+esc(title)+'</span><span>'+(lo===hi ? fmt(lo) : fmt(lo)+' to '+fmt(hi))+' · now '+fmt(v[v.length-1])+'</span></div>'
+    + '<svg viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="'+esc(title)+' over recent checks"><polyline points="'+pts.join(' ')+'"/></svg></div>';
 }
+async function renderDetail(items){
+  if(!detailId) return;
+  items = items || await readRegistry();
+  var h = items.filter(function(x){ return String(x.id)===detailId; })[0];
+  if(!h){ closeDetail(); return; }
+  var c = monitorIds[h.id] || null, s = effectiveStatus(h), rec = samplesOf(h.id), rows = rec.s, html = '';
+  el('dName').textContent = h.name || h.id;
+  html += '<div class="dline"><span class="dot '+s+'"></span><b>'+STATE_WORDS[s]+'</b><span class="when">'+(h.ts ? 'checked '+rel(h.ts) : '')+'</span></div>';
+  if(h.errors && h.errors.length) html += '<div class="errs" style="margin:0 0 10px">'+h.errors.slice(0,6).map(function(e){ return '<div>'+esc(e)+'</div>'; }).join('')+'</div>';
+  if(c){
+    html += '<div class="kv"><b>'+KIND_WORDS[c.kind||'url']+'</b> · '+esc(c.url)+'</div>';
+    var rule = c.kind==='json' ? 'Warns when '+c.path+' is '+(OP_WORDS[c.op]||c.op)+' '+c.value
+      : c.kind==='ollama' ? (c.expect ? 'Expects '+c.expect+' to be loaded' : '')
+      : c.kind==='web' ? [c.keyword ? 'Must contain \u201c'+c.keyword+'\u201d' : '', c.slow ? 'Warns over '+c.slow+' ms' : ''].filter(Boolean).join(' · ') : '';
+    if(rule) html += '<div class="kv">'+esc(rule)+'</div>';
+    if(c.group) html += '<div class="kv">Group: '+esc(c.group)+'</div>';
+  } else {
+    html += '<div class="kv"><b>Reports by itself</b>'+(h.source ? ' · '+esc(h.source) : '')+' · Command Center does not check this one; it shows what the system last wrote.</div>';
+  }
+  if(rows.length >= 2){
+    var up = rows.filter(function(r){ return r[1] !== 2; }).length, ms = rows.map(function(r){ return r[2]; }).filter(function(x){ return x != null; });
+    var avg = ms.length ? Math.round(ms.reduce(function(a, b){ return a+b; }, 0)/ms.length) : null;
+    var pct = up/rows.length*100;
+    html += '<div class="nums"><div><b>'+(pct === 100 ? '100' : pct.toFixed(1))+'%</b><small>up</small></div>'
+      + (avg != null ? '<div><b>'+avg+' ms</b><small>average response</small></div>' : '')
+      + '<div><b>'+rows.length+'</b><small>checks in '+fmtDur(rows[rows.length-1][0]-rows[0][0])+'</small></div></div>'
+      + stripHTML(h.id, 60, true)
+      + sparkHTML('Response time', rows.map(function(r){ return r[2]; }), ' ms');
+    rec.k.forEach(function(k, i){ html += sparkHTML(k, rows.map(function(r){ var x = r[3+i]; return x === undefined ? null : x; }), ''); });
+  } else {
+    html += '<p class="note">Trends appear here after a few checks.</p>';
+  }
+  if(h.metrics && typeof h.metrics==='object' && Object.keys(h.metrics).length)
+    html += '<div class="metrics" style="margin-top:12px">'+Object.keys(h.metrics).map(function(k){ return '<span class="metric"><span class="k">'+esc(k)+'</span> <b>'+esc(h.metrics[k])+'</b></span>'; }).join('')+'</div>';
+
+  var hist = (await readHistory()).filter(function(e){ return String(e.id)===detailId; }).slice(0,8);
+  if(hist.length) html += '<label style="margin-top:16px">Recent changes</label>'+hist.map(function(e, i){
+    var cls = e.to==='error'?'err':(e.to==='warn'?'warn':'ok');
+    var lasted = i === 0 ? 'for '+fmtDur(Date.now()-e.ts)+' so far' : 'for '+fmtDur(hist[i-1].ts-e.ts);
+    return '<div class="mon"><div class="mon-i"><b><span class="dot '+cls+'" style="display:inline-block;margin-right:6px"></span>'+esc(e.to)+' '+lasted+'</b>'
+      + '<span>'+(e.errors&&e.errors.length ? esc(e.errors[0])+' · ' : '')+rel(e.ts)+'</span></div></div>';
+  }).join('');
+
+  html += '<div class="dacts">'
+    + (c ? '<button class="btn" data-act="check">Check now</button><button class="btn sec" data-act="pause">'+(c.paused ? 'Resume' : 'Pause')+'</button>'
+         + '<button class="btn sec" data-act="edit">Edit</button>' : '')
+    + '<button class="btn danger" data-act="remove">Remove</button></div><div class="status-line" id="dStatus"></div>';
+  if(el('dBody').innerHTML !== html) el('dBody').innerHTML = html;
+}
+async function openDetail(id){
+  detailId = String(id);
+  /* open at once, then fill: reading the registry takes a moment with many systems */
+  var card = Array.prototype.filter.call(document.querySelectorAll('#cards [data-sys]'), function(c){ return c.getAttribute('data-sys') === detailId; })[0];
+  el('dName').textContent = card ? card.getAttribute('data-name') : detailId;
+  el('dBody').innerHTML = '';
+  el('detail').classList.add('show');
+  await renderDetail();
+}
+function closeDetail(){ detailId = null; el('detail').classList.remove('show'); }
+el('detail').addEventListener('click', async function(ev){
+  if(ev.target === el('detail')){ closeDetail(); return; }
+  var b = ev.target.closest ? ev.target.closest('[data-act]') : null, id = detailId;
+  if(!b || !id) return;
+  var act = b.getAttribute('data-act'), c = monitorIds[id];
+  if(act === 'remove'){ var nm = el('dName').textContent; closeDetail(); askRemove(id, nm); return; }
+  if(!c) return;
+  if(act === 'check'){
+    el('dStatus').textContent = 'Checking…'; haptic('light');
+    if(c.paused){ el('dStatus').textContent = 'Paused. Resume it to check.'; return; }
+    await collectOne(c); await render();
+    if(el('dStatus')) el('dStatus').textContent = 'Checked just now.';
+  } else if(act === 'pause'){
+    var list = await readCollectors();
+    list.forEach(function(x){ if(x.id === id){ if(x.paused) delete x.paused; else x.paused = true; } });
+    await writeCollectors(list); haptic('selection');
+    var now = list.filter(function(x){ return x.id === id; })[0];
+    if(now && !now.paused) await collectOne(now);
+    await render();
+  } else if(act === 'edit'){
+    closeDetail(); openEdit(id);
+  }
+});
 
 async function askRemove(id, name){
   pendingRemove = id;
@@ -681,14 +892,21 @@ async function collectOne(c){
   var headers = {};
   var auth = await authMap(); if(auth[c.id]) headers.Authorization = auth[c.id];
   try{
+    if(c.kind === 'web'){
+      var body = String(await fetchText(c.url, headers) || ''), took = lastMs, werr = [], wst = 'ok';
+      if(c.keyword && body.toLowerCase().indexOf(String(c.keyword).toLowerCase()) < 0){ wst = 'error'; werr.push('the page no longer contains \u201c'+c.keyword+'\u201d'); }
+      else if(c.slow > 0 && took > c.slow){ wst = 'warn'; werr.push('slow: '+took+' ms (limit '+c.slow+' ms)'); }
+      await writeHeartbeat({ id:c.id, name:c.name||c.id, status:wst, metrics:{ response: took+' ms' }, errors:werr, source:'web', ms:took });
+      return true;
+    }
     if(c.kind === 'ollama'){
       var ps = ollamaReport(parseJSON(await fetchText(ollamaBase(c.url)+'/api/ps', headers)), c.expect);
-      await writeHeartbeat({ id:c.id, name:c.name||c.id, status:ps.status, metrics:ps.metrics, errors:ps.errors, source:'ollama' });
+      await writeHeartbeat({ id:c.id, name:c.name||c.id, status:ps.status, metrics:ps.metrics, errors:ps.errors, source:'ollama', ms:lastMs });
       return true;
     }
     if(c.kind === 'json'){
       var jr = jsonReport(parseJSON(await fetchText(c.url, headers)), c);
-      await writeHeartbeat({ id:c.id, name:c.name||c.id, status:jr.status, metrics:jr.metrics, errors:jr.errors, source:'json' });
+      await writeHeartbeat({ id:c.id, name:c.name||c.id, status:jr.status, metrics:jr.metrics, errors:jr.errors, source:'json', ms:lastMs });
       return true;
     }
     var data = parseJSON(await fetchText(c.url, headers));
@@ -709,23 +927,43 @@ async function collectOne(c){
     var read = readStatus(st), errs = Array.isArray(data.errors) ? data.errors.slice(0,6).map(String) : [];
     if(read.odd) errs.unshift(read.odd);
     else if(read.st !== 'ok' && !errs.length) errs.push('reports '+String(st));
-    await writeHeartbeat({ id:c.id, name:c.name||c.id, status:read.st, metrics:metrics, errors:errs, source:'url' });
+    await writeHeartbeat({ id:c.id, name:c.name||c.id, status:read.st, metrics:metrics, errors:errs, source:'url', ms:lastMs });
     return true;
   }catch(e){
-    await writeHeartbeat({ id:c.id, name:c.name||c.id, status:'error', metrics:{}, errors:[String(e.message||e)], source:c.kind||'url' });
+    var why = String(e.message||e);
+    if(c.kind === 'web') why = /^HTTP /.test(why) ? 'answered with an error ('+why+')' : 'did not answer ('+why+')';
+    await writeHeartbeat({ id:c.id, name:c.name||c.id, status:'error', metrics:{}, errors:[why], source:c.kind||'url' });
     return false;
   }
 }
-async function collectAll(){ var list=await readCollectors(); for(var i=0;i<list.length;i++){ await collectOne(list[i]); } return list.length; }
+async function collectAll(){
+  var list = (await readCollectors()).filter(function(c){ return !c.paused; });   /* a paused monitor is left alone */
+  for(var i=0;i<list.length;i++){ await collectOne(list[i]); }
+  return list.length;
+}
 
 /* Add a monitor — used by the UI AND by the assistant's add-monitor action. */
 async function addMonitor(name, url, metrics, token, extra){
   url = String(url||'').trim();
+  if(extra && extra.kind === 'web' && url && !/^[a-z]+:\/\//i.test(url)) url = 'https://'+url;   /* example.com is enough for a website */
   if(!/^https?:\/\//i.test(url)) throw new Error("URL must start with http:// or https://");
-  name = String(name||'').trim() || url;
-  var id = (name.toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)) || ('mon-'+Date.now());
-  var list = (await readCollectors()).filter(function(c){ return c.id!==id; });
+  name = String(name||'').trim() || url.replace(/^https?:\/\//i,'').replace(/\/$/,'');
+  /* Editing keeps the id, so the card, its trends and its history stay with it. */
+  var id = (extra && extra.id) || (name.toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)) || ('mon-'+Date.now());
+  var all = await readCollectors(), old = all.filter(function(c){ return c.id===id; })[0] || null;
+  var list = all.filter(function(c){ return c.id!==id; });
   var c = { id:id, name:name, url:url };
+  if(old && extra && extra.id){
+    if(old.paused) c.paused = true;
+    if(!extra.kind && !old.kind){ ['statusPath','statusMap','metricPaths'].forEach(function(k){ if(old[k]) c[k] = old[k]; }); }
+  }
+  var grp = extra && extra.group != null ? String(extra.group).trim().slice(0,30) : (old && extra && extra.id ? old.group : '');
+  if(grp) c.group = grp;
+  if(extra && extra.kind === 'web'){
+    c.kind = 'web';
+    if(extra.keyword && String(extra.keyword).trim()) c.keyword = String(extra.keyword).trim();
+    if(Number(extra.slow) > 0) c.slow = Math.round(Number(extra.slow));
+  }
   if(metrics && metrics.length) c.metrics = metrics;
   /* Optional shape mapping (used by the starter monitors); absent for a
      hand-added or assistant-added URL, which behaves exactly as before. */
@@ -744,7 +982,7 @@ async function addMonitor(name, url, metrics, token, extra){
   list.push(c);
   await writeCollectors(list);
   if(token){ var a=await authMap(); a[id]=token; await store.setItem('cc_auth', JSON.stringify(a)); }
-  await collectOne(c);   /* immediate first reading */
+  if(!c.paused) await collectOne(c);   /* immediate first reading */
   return id;
 }
 /* ---------- starter monitors ----------
@@ -794,41 +1032,74 @@ async function removeMonitor(id){
 async function renderMonitors(){
   var list = await readCollectors();
   el('monList').innerHTML = list.length ? list.map(function(c){
-    var what = c.kind === 'ollama' ? 'Ollama · '+c.url+(c.expect ? ' · expects '+c.expect : '')
+    var what = c.kind === 'web' ? 'Website · '+c.url+(c.keyword ? ' · contains \u201c'+c.keyword+'\u201d' : '')+(c.slow ? ' · warn over '+c.slow+' ms' : '')
+      : c.kind === 'ollama' ? 'Ollama · '+c.url+(c.expect ? ' · expects '+c.expect : '')
       : c.kind === 'json' ? c.path+' '+(OP_WORDS[c.op]||c.op)+' '+c.value+' → warn · '+c.url
       : c.url;
-    return '<div class="mon"><div class="mon-i"><b>'+esc(c.name)+'</b><span>'+esc(what)+'</span></div>'
-      + '<button class="mrm" data-rm="'+esc(c.id)+'">Remove</button></div>';
+    return '<div class="mon"><div class="mon-i"><b>'+esc(c.name)+(c.paused ? ' (paused)' : '')+'</b><span>'+esc((c.group ? c.group+' · ' : '')+what)+'</span></div>'
+      + '<button class="medit" data-edit="'+esc(c.id)+'">Edit</button><button class="mrm" data-rm="'+esc(c.id)+'">Remove</button></div>';
   }).join('') : '<p class="note">No monitors yet. Add a URL below that returns JSON — e.g. a small status endpoint in front of your database or service. The assistant can add one too: just ask MyLLM to "monitor &lt;name&gt; at &lt;url&gt;".</p>';
 }
 el('monList').addEventListener('click', function(ev){
   var b = ev.target.closest ? ev.target.closest('[data-rm]') : null;
-  if(b) removeMon(b.getAttribute('data-rm'));
+  if(b){ removeMon(b.getAttribute('data-rm')); return; }
+  b = ev.target.closest ? ev.target.closest('[data-edit]') : null;
+  if(b) openEdit(b.getAttribute('data-edit'));
 });
 async function openMonitors(){ await renderMonitors(); el('monitors').classList.add('show'); }
+kindChanged();
+var editingId = null;
+function clearForm(){
+  ['mName','mUrl','mMetrics','mToken','mExpect','mPath','mVal','mKeyword','mSlow','mGroup'].forEach(function(id){ el(id).value = ''; });
+}
+function setEditing(id){
+  editingId = id || null;
+  el('mSubmit').textContent = editingId ? 'Save changes' : 'Add monitor';
+  el('mCancel').style.display = editingId ? '' : 'none';
+  el('mFormTitle').textContent = editingId ? 'Editing: what to check' : 'What to check';
+  el('mToken').placeholder = editingId ? 'Leave empty to keep the saved one' : 'Bearer abc123';
+}
+function cancelEdit(){ clearForm(); setEditing(null); el('mStatus').textContent = ''; }
+async function openEdit(id){
+  var c = (await readCollectors()).filter(function(x){ return x.id === id; })[0];
+  if(!c) return;
+  await openMonitors();
+  clearForm(); setEditing(id);
+  el('mKind').value = c.kind || 'url'; kindChanged();
+  el('mName').value = c.name || ''; el('mUrl').value = c.url || ''; el('mGroup').value = c.group || '';
+  el('mMetrics').value = (c.metrics || []).join(', ');
+  el('mExpect').value = c.expect || ''; el('mPath').value = c.path || ''; el('mOp').value = c.op || '>'; el('mVal').value = c.value == null ? '' : c.value;
+  el('mKeyword').value = c.keyword || ''; el('mSlow').value = c.slow || '';
+  el('mStatus').textContent = '';
+  el('mFormTitle').scrollIntoView({ block:'start' });
+}
 async function submitMonitor(){
   var kind = el('mKind').value;
   var metrics = kind==='url' ? el('mMetrics').value.split(',').map(function(s){return s.trim();}).filter(Boolean) : null;
   var extra = kind==='ollama' ? { kind:'ollama', expect:el('mExpect').value }
-    : kind==='json' ? { kind:'json', path:el('mPath').value.trim(), op:el('mOp').value, value:el('mVal').value.trim() } : null;
+    : kind==='json' ? { kind:'json', path:el('mPath').value.trim(), op:el('mOp').value, value:el('mVal').value.trim() }
+    : kind==='web' ? { kind:'web', keyword:el('mKeyword').value, slow:el('mSlow').value } : {};
+  extra.group = el('mGroup').value;
+  if(editingId) extra.id = editingId;
   var name = el('mName').value || (kind==='ollama' ? 'Ollama' : '');
-  el('mStatus').textContent='Adding…';
+  el('mStatus').textContent = editingId ? 'Saving…' : 'Adding…';
   try{
     await addMonitor(name, el('mUrl').value, metrics, el('mToken').value.trim(), extra);
-    el('mName').value=el('mUrl').value=el('mMetrics').value=el('mToken').value='';
-    el('mExpect').value=el('mPath').value=el('mVal').value='';
-    el('mStatus').textContent='Added and polled once.'; haptic('success');
+    var was = editingId;
+    clearForm(); setEditing(null);
+    el('mStatus').textContent = was ? 'Saved and checked once.' : 'Added and polled once.'; haptic('success');
     await renderMonitors(); await render();
   }catch(e){ el('mStatus').textContent='✗ '+e.message; haptic('error'); }
 }
 function kindChanged(){
   var k = el('mKind').value;
   el('fUrl').style.display = k==='url' ? 'block' : 'none';
+  el('fWeb').style.display = k==='web' ? 'block' : 'none';
   el('fOllama').style.display = k==='ollama' ? 'block' : 'none';
   el('fJson').style.display = k==='json' ? 'block' : 'none';
-  el('mUrlLbl').textContent = k==='ollama' ? 'Server address' : 'URL (returns JSON)';
-  el('mUrl').placeholder = k==='ollama' ? 'http://192.168.1.20:11434' : k==='json' ? 'http://my-server:8000/health' : 'http://greenhouse.local/status';
-  el('mName').placeholder = k==='ollama' ? 'Ollama' : k==='json' ? 'GPU temperature' : 'Greenhouse';
+  el('mUrlLbl').textContent = k==='ollama' ? 'Server address' : k==='web' ? 'Address' : 'URL (returns JSON)';
+  el('mUrl').placeholder = k==='ollama' ? 'http://192.168.1.20:11434' : k==='json' ? 'http://my-server:8000/health' : k==='web' ? 'example.com' : 'http://greenhouse.local/status';
+  el('mName').placeholder = k==='ollama' ? 'Ollama' : k==='json' ? 'GPU temperature' : k==='web' ? 'My website' : 'Greenhouse';
 }
 function removeMon(id){ removeMonitor(id).then(function(){ renderMonitors(); render(); haptic('selection'); }); }
 /* ---------- background polling ----------
@@ -900,7 +1171,7 @@ function scheduleTimers(){
 }
 function openSettings(){ el('settings').classList.add('show'); }
 function openHelp(){ el('help').classList.add('show'); }
-function closeSheet(id){ el(id).classList.remove('show'); }
+function closeSheet(id){ el(id).classList.remove('show'); if(id === 'monitors' && editingId) cancelEdit(); }
 
 /* ---------- help examples ---------- */
 el('exLocal').textContent =
@@ -926,7 +1197,7 @@ if(window.myllmIntent && myllmIntent.receive){
     if(intent && intent.action==='check-systems'){
       return collectAll().then(function(){ return render(); }).then(function(){ return readRegistry(); }).then(function(items){
         if(!items.length) return 'There are no systems on the dashboard yet.';
-        var bad = items.filter(function(h){ return effectiveStatus(h)!=='ok'; });
+        var bad = items.filter(function(h){ var s = effectiveStatus(h); return s!=='ok' && s!=='paused'; });
         return items.length+' system(s) checked. '+(bad.length ? bad.map(function(h){
           var s = effectiveStatus(h);
           return (h.name||h.id)+': '+(s==='err'?'DOWN':s==='warn'?'needs a look':'no news')+((h.errors&&h.errors[0]) ? ' ('+h.errors[0]+')' : '');
@@ -935,7 +1206,9 @@ if(window.myllmIntent && myllmIntent.receive){
     }
     if(intent && intent.action==='add-monitor' && intent.data && intent.data.url){
       var d = intent.data, extra = d.kind==='ollama' ? { kind:'ollama', expect:d.expect }
-        : d.kind==='json' ? { kind:'json', path:String(d.path||'').trim(), op:d.op, value:d.value } : null;
+        : d.kind==='json' ? { kind:'json', path:String(d.path||'').trim(), op:d.op, value:d.value }
+        : (d.kind==='website' || d.kind==='web') ? { kind:'web', keyword:d.keyword } : {};
+      if(d.group) extra.group = d.group;
       return addMonitor(intent.data.name, intent.data.url, null, null, extra).then(function(id){
         renderMonitors(); render(); openMonitors();
         return 'Added monitor "'+(intent.data.name||intent.data.url)+'" ('+intent.data.url+') and took a first reading.';
