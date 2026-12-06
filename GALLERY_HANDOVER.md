@@ -113,7 +113,7 @@ Top level:
 | `requiresAI` | bool | `true` only if the app is *useless* without `myllmAsk`. If AI is optional/partial (e.g. manual fallback), keep `false` and gate gracefully in-app. |
 | `banner` | url | raw URL to `apps/<slug>.jpg` (800×400) in **myllm-assets-xl**: `https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps/<slug>.jpg`. |
 | `html` | url | raw URL to `apps-src/<slug>.html`. |
-| `json` | url | raw URL to `apps-src/<slug>.myllmapp`. |
+| `json` | url | raw URL to the bundle in myllm-assets-xl: `https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps-src/<slug>.myllmapp` (§11b). |
 | `sizeKB` | int | rough size of the html, shown in the gallery. |
 | `category` | string | one of `categories` above. |
 | `icon` | url | **optional** — a raster PNG icon URL, overrides `iconSymbol`. Only used where an SF Symbol won't do (currently just Hanyu). |
@@ -370,11 +370,13 @@ jsDelivr refuses a GitHub package over **50 MB**: past that, every new commit of
 
 **Images too (8 Oct 2026).** All of `apps/` — banners, `apps/icons/`, and the art folders Mochi, Draw, E-Grid, Kids Crossword, Metro Maps, Stretch, Stride, Jigsaw and Social load at runtime — moved to myllm-assets-xl at the same paths (~32 MB; this repo went from ~60 MB to ~28 MB). Manifest `banner`/`icon` and the apps' art bases use `raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps/…` (raw `main`, so a new image is live on push; MyLLM 5.9.3+ mirrors it to jsDelivr on failure). **New banners and icons are committed in the xl repo.** One file stays here on purpose: `apps/draw/appicon.jpg`, which the Draw seed app bundled in already-shipped iOS builds loads from this repo.
 
+**Bundles too (6 Dec 2026).** Every app was stored twice here: the `.html` page and a `.myllmapp` bundle wrapping the same page. At 52.6 MB jsDelivr started refusing fresh commits, so all `.myllmapp` bundles moved to `myllm-assets-xl/apps-src/` and this repo's `.gitignore` now excludes `apps-src/*.myllmapp` (about 30 MB left here). The manifest `json` field is `https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps-src/<slug>.myllmapp`: raw `main`, never pinned, so `pin_jsdelivr.py` and `pin_android.py` leave it alone. Only the web gallery's Install buttons (`myllm://install-app?url=…`) read bundles; the iOS and Android galleries read `html`. Build scripts may still write the bundle next to the page (git ignores it); maintainers copy it across with `sync_bundles.py --apply` from the private gallery tools and **push myllm-assets-xl before this repo**. Space Range is unchanged (page and bundle both in xl, pinned by hand).
+
 ## 12. New-app checklist
 
 1. Author `apps-src/<slug>.html` — self-contained, tokenised CSS, feature-detected
    bridges, AI cog wrapper if it uses `myllmAsk`, no native dialogs.
-2. Generate `apps-src/<slug>.myllmapp` (`{name,kind:"html",iconSymbol,iconColor,html}`).
+2. Generate `<slug>.myllmapp` (`{name,kind:"html",iconSymbol,iconColor,html}`) and commit it **in myllm-assets-xl** under `apps-src/` (§11b); push it there first.
 3. Generate `apps/<slug>.jpg` (800×400, no text) and `apps/icons/<slug>.jpg` **in myllm-assets-xl**; push them there first.
 4. Add the `apps.json` entry (surgical edit, valid category, good `description`/`tags`).
 5. Stamp it: maintainers run the stamping step from the private gallery tools,
