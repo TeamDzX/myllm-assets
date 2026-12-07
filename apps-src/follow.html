@@ -51,7 +51,16 @@
     border-radius:16px; padding:13px 14px; margin-bottom:10px; }
   .group{ background:var(--myllm-surface,#fff); border:1px solid var(--myllm-border,#e3e3e8); border-radius:16px; overflow:hidden; margin-bottom:12px; }
   .gh{ font-size:12.5px; font-weight:700; color:var(--myllm-muted,#8a8a8e); text-transform:uppercase; letter-spacing:.4px; margin:16px 4px 7px; }
-  .up{ display:block; text-decoration:none; color:inherit; padding:12px 14px; border-bottom:1px solid var(--myllm-border,#e3e3e8); }
+  .up{ display:flex; gap:12px; align-items:flex-start; text-decoration:none; color:inherit; padding:12px 14px; border-bottom:1px solid var(--myllm-border,#e3e3e8); }
+  .up .tx{ flex:1; min-width:0; }
+  /* The update's own picture. The frame goes if the picture can't load. */
+  .up .th{ width:84px; height:84px; border-radius:10px; overflow:hidden; flex-shrink:0; position:relative;
+    background:var(--myllm-bg,#f2f2f7); border:1px solid var(--myllm-border,#e3e3e8); }
+  .up .th img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .up .th.vid{ width:120px; height:68px; }
+  .up .th.vid::after{ content:""; position:absolute; left:50%; top:50%; width:30px; height:30px; margin:-15px 0 0 -15px; border-radius:50%;
+    background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 7.5v9l7-4.5z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat; }
+  @media (max-width:340px){ .up .th{ width:64px; height:64px; } .up .th.vid{ width:96px; height:54px; } }
   .up:last-child{ border-bottom:none; }
   .up .by{ font-size:12.5px; color:var(--myllm-muted,#8a8a8e); display:flex; align-items:center; gap:6px; }
   .up .by .w{ margin-left:auto; flex-shrink:0; }
@@ -75,6 +84,17 @@
   .row .n{ flex:1; min-width:0; }
   .row .n b{ font-size:15px; font-weight:700; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row .n span{ font-size:12px; color:var(--myllm-muted,#8a8a8e); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+  .row .n span.bad{ color:#d1345b; }
+  .opt{ display:flex; align-items:center; gap:12px; }
+  .opt .n{ flex:1; min-width:0; }
+  .opt .n b{ font-size:15px; font-weight:700; display:block; }
+  .opt .n span{ font-size:12.5px; color:var(--myllm-muted,#8a8a8e); line-height:1.4; display:block; margin-top:2px; }
+  .sw{ width:51px; height:31px; border-radius:999px; border:none; padding:0; flex-shrink:0; position:relative;
+    background:var(--myllm-border,#d1d1d6); transition:background .15s; }
+  .sw i{ position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .15s; }
+  .sw[aria-checked="true"]{ background:#34c759; }
+  .sw[aria-checked="true"] i{ transform:translateX(20px); }
   .x{ border:none; background:none; color:var(--myllm-muted,#8a8a8e); font-size:19px; padding:4px 8px; font-family:inherit; }
   .undo{ border:none; background:none; color:var(--myllm-accent,#0a84ff); font-size:14px; font-weight:700; padding:4px 8px; font-family:inherit; }
 
@@ -154,6 +174,10 @@
       <label>Following (<span id="count">0</span> of <span id="cap"></span>)</label>
       <div id="list"></div>
     </div>
+    <div class="card opt">
+      <div class="n"><b>Pictures</b><span>Show each update's picture in Latest. Pictures load from the project's own site.</span></div>
+      <button type="button" class="sw" id="picSw" role="switch" aria-checked="true" aria-label="Pictures" onclick="togglePics()"><i></i></button>
+    </div>
     <div class="card">
       <a class="lf" id="lfCard" href="#" target="_blank" rel="noopener">
         <div class="ic"><img src="https://raw.githubusercontent.com/TeamDzX/myllm-assets-xl/main/apps/icons/follow.jpg" alt="" onerror="this.remove()"></div>
@@ -195,6 +219,7 @@ var K_F = "follows_v1";     /* [{feed, title, site}] */
 var K_CACHE = "cache_v1";   /* last merged updates, so it opens instantly */
 var K_SEEN = "seen_v1";     /* newest update already shown, for the new dot */
 var K_CHECKED = "checked_v1";
+var K_OPTS = "opts_v1";     /* {img: pictures on or off} */
 
 var follows = [];
 var items = [];
@@ -203,6 +228,12 @@ var checkedAt = 0;
 var expanded = {};
 var pendingRemove = null;
 var busy = false;
+var opts = { img: true };
+var checkNote = "";         /* what the last check couldn't do, if anything */
+var legacySeen = 0;         /* version 1's "newest date shown", for the first check after updating */
+/* An update that first turns up dated well before the last check is an old
+   one resurfacing (a feed that renumbers its entries), not news. */
+var STALE = 3 * 86400000;
 
 /* ---------- small helpers ---------- */
 
@@ -237,6 +268,95 @@ function child(node, local){
 }
 function childText(node, local){ var n = child(node, local); return n ? (n.textContent || "").trim() : ""; }
 
+/* A feed may give a path ("/posts/1") instead of a whole address. */
+function absLink(u, base){
+  u = String(u || "").trim();
+  if (!u) return "";
+  try { var a = new URL(u, base); return /^https?:$/.test(a.protocol) ? a.href : ""; } catch(e){ return ""; }
+}
+
+/* ---------- an update's picture ---------- */
+
+var IMG_EXT = /\.(jpe?g|png|webp|gif|avif)(\?|#|$)/i;
+/* Not pictures of the update: avatars, badges, counters, smileys, spacers. */
+var IMG_SKIP = /avatars\.githubusercontent\.com|gravatar\.com|shields\.io|badge|feedburner|\/emoji\/|[\/_-]pixel|1x1|spacer|wp-includes|\.svg(\?|#|$)/i;
+
+/* The address if it is a usable picture, or "". Secure addresses only: the
+   page is secure, so a plain http picture would be refused anyway. */
+function goodImage(u, w, h, base){
+  u = String(u || "").trim();
+  if (!u || u.length > 600 || /^data:/i.test(u)) return "";
+  if ((w && parseInt(w, 10) < 60) || (h && parseInt(h, 10) < 60)) return "";
+  var a; try { a = new URL(u, base || undefined); } catch(e){ return ""; }
+  if (a.protocol === "http:") a.protocol = "https:";
+  if (a.protocol !== "https:") return "";
+  return IMG_SKIP.test(a.href) ? "" : a.href;
+}
+
+/* What the feed itself names as the picture: Media RSS (YouTube, Reddit,
+   Mastodon), an enclosure (Substack, podcasts), an iTunes image. */
+function mediaImage(e, base){
+  var all = e.getElementsByTagName("*"), thumb = "", encl = "", art = "";
+  for (var i = 0; i < all.length; i++){
+    var c = all[i], ln = c.localName, u = c.getAttribute("url") || "", ty = c.getAttribute("type") || "";
+    if (ln === "content" && u){
+      var med = c.getAttribute("medium") || "";
+      if (med === "image" || /^image\//i.test(ty) || (!ty && !med && IMG_EXT.test(u))){
+        var g = goodImage(u, c.getAttribute("width"), c.getAttribute("height"), base);
+        if (g) return g;
+      }
+    } else if (ln === "thumbnail" && !thumb){
+      thumb = goodImage(u || (c.textContent || "").trim(), c.getAttribute("width"), c.getAttribute("height"), base);
+    } else if (ln === "enclosure" && !encl){
+      if (/^image\//i.test(ty) || (!ty && IMG_EXT.test(u))) encl = goodImage(u, 0, 0, base);
+    } else if (ln === "link" && c.getAttribute("rel") === "enclosure" && !encl){
+      if (/^image\//i.test(ty)) encl = goodImage(c.getAttribute("href"), 0, 0, base);
+    } else if (ln === "image" && c.getAttribute("href") && !art){
+      art = goodImage(c.getAttribute("href"), 0, 0, base);
+    }
+  }
+  return thumb || encl || art;
+}
+
+/* The first real picture in an update's own text. The text is parsed, never
+   put on the page, so nothing in it loads or runs. */
+function htmlImage(raw, base, site){
+  raw = String(raw || "");
+  if (!/img/i.test(raw)) return "";
+  var d = new DOMParser().parseFromString("<body>" + raw + "</body>", "text/html");
+  var imgs = d.getElementsByTagName("img");
+  if (!imgs.length && /<img\b/i.test(d.body.textContent || "")){
+    d = new DOMParser().parseFromString("<body>" + d.body.textContent + "</body>", "text/html");
+    imgs = d.getElementsByTagName("img");
+  }
+  for (var i = 0; i < imgs.length && i < 8; i++){
+    var m = imgs[i];
+    var src = m.getAttribute("src") || m.getAttribute("data-src") || "";
+    /* "/img/a.jpg" is a path on the project's own site, which is not always
+       where the update's link goes (a link blog points elsewhere). */
+    var u = goodImage(src, m.getAttribute("width"), m.getAttribute("height"), /^\/(?!\/)/.test(src) && site ? site : base);
+    if (u) return u;
+  }
+  return "";
+}
+
+/* An element's text, or its markup when it holds real elements (Atom's xhtml content). */
+function rawOf(node, local){
+  var n = child(node, local);
+  if (!n) return "";
+  if (n.firstElementChild){ try { return new XMLSerializer().serializeToString(n); } catch(e){} }
+  return n.textContent || "";
+}
+
+function isVideo(x){ return /^https:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|vimeo\.com)\//i.test(x.link || ""); }
+
+/* A short stand-in for an update's id, for the list of updates already seen. */
+function hash(s){
+  var h = 2166136261; s = String(s);
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
 function hostOf(u){ try { return new URL(u).host.replace(/^www\./, ""); } catch(e){ return u; } }
 
 /* ---------- reading a feed ---------- */
@@ -251,6 +371,15 @@ function parseFeed(text, feedUrl){
   var root = doc.documentElement;
   var chan = child(root, "channel") || root;
   var title = niceTitle(childText(chan, "title")) || hostOf(feedUrl);
+  /* The project's own site, for pictures given as a bare path. */
+  var site = "";
+  for (var s = chan.firstElementChild; s; s = s.nextElementSibling){
+    if (s.localName !== "link") continue;
+    var sr = s.getAttribute("rel");
+    if (sr && sr !== "alternate") continue;
+    site = absLink(s.getAttribute("href") || (s.textContent || "").trim(), feedUrl);
+    if (site) break;
+  }
 
   var nodes = [];
   var all = root.getElementsByTagName("*");
@@ -270,16 +399,21 @@ function parseFeed(text, feedUrl){
       if (!rel || rel === "alternate"){ link = href; if (rel === "alternate") break; }
     }
     if (!link){ var g = childText(e, "guid"); if (/^https?:/.test(g)) link = g; }
+    link = absLink(link, feedUrl);
     var body = childText(e, "summary") || childText(e, "description") || childText(e, "content") || childText(e, "encoded");
     if (!body){ var grp = child(e, "group"); if (grp) body = childText(grp, "description"); }
     var t = plain(childText(e, "title"), 200);
     var sum = plain(body, 240);
     if (!t && !sum) continue;
-    if (!/^https?:/i.test(link)) continue;
+    if (!link) continue;
     var when = childText(e, "published") || childText(e, "pubDate") || childText(e, "date") || childText(e, "updated");
-    var at = parseWhen(when);
-    out.push({ id: childText(e, "id") || childText(e, "guid") || link, title: t || sum.slice(0, 90),
-               summary: sum === t ? "" : sum, link: link, at: at, by: title, feed: feedUrl });
+    var it = { id: childText(e, "id") || childText(e, "guid") || link, title: t || sum.slice(0, 90),
+               summary: sum === t ? "" : sum, link: link, at: parseWhen(when), by: title, feed: feedUrl };
+    if (isFuture(when)) it.fut = true;
+    var img = mediaImage(e, link) ||
+              htmlImage(rawOf(e, "encoded") + " " + rawOf(e, "content") + " " + rawOf(e, "description") + " " + rawOf(e, "summary"), link, site);
+    if (img) it.img = img;
+    out.push(it);
   }
   return { title: title, items: out };
 }
@@ -290,9 +424,18 @@ function parseJSONFeed(text, feedUrl){
   var title = o.title || hostOf(feedUrl);
   var out = o.items.slice(0, 30).map(function(it){
     var t = plain(it.title || "", 200), sum = plain(it.summary || it.content_text || it.content_html || "", 240);
-    return { id: String(it.id || it.url || ""), title: t || sum.slice(0, 90), summary: sum === t ? "" : sum,
-             link: it.url || it.external_url || "", at: parseWhen(it.date_published || it.date_modified), by: title, feed: feedUrl };
-  }).filter(function(x){ return /^https?:/i.test(x.link) && x.title; });
+    var link = absLink(it.url || it.external_url || "", feedUrl), when = it.date_published || it.date_modified;
+    var x = { id: String(it.id || it.url || ""), title: t || sum.slice(0, 90), summary: sum === t ? "" : sum,
+              link: link, at: parseWhen(when), by: title, feed: feedUrl };
+    if (isFuture(when)) x.fut = true;
+    var img = goodImage(it.image, 0, 0, link) || goodImage(it.banner_image, 0, 0, link);
+    if (!img && Array.isArray(it.attachments)) it.attachments.forEach(function(a){
+      if (!img && a && /^image\//i.test(a.mime_type || "")) img = goodImage(a.url, 0, 0, link);
+    });
+    if (!img) img = htmlImage(it.content_html, link, absLink(o.home_page_url || "", feedUrl));
+    if (img) x.img = img;
+    return x;
+  }).filter(function(x){ return x.link && x.title; });
   return { title: title, items: out };
 }
 
@@ -310,6 +453,7 @@ function parseWhen(s){
   if (!t) return 0;
   return Math.min(t, Date.now());
 }
+function isFuture(s){ var t = Date.parse(String(s || "").trim()); return !!t && t > Date.now(); }
 
 /* ---------- finding a project's feed ---------- */
 
@@ -373,11 +517,19 @@ function announcedFeeds(html, base){
   return out;
 }
 
+/* The text at an address, or null. MyLLM for iPhone answers {status, body};
+   MyLLM for Android answers with the text alone. A site that never answers is
+   given up on, so one slow project can't hold up the rest. */
+var GET_LIMIT = 20000;
 function get(u){
-  return NET(u).then(function(r){
+  var timer;
+  var gaveUp = new Promise(function(done){ timer = setTimeout(function(){ done(null); }, GET_LIMIT); });
+  var asked = Promise.resolve().then(function(){ return NET(u); }).then(function(r){
+    if (typeof r === "string") return r || null;
     if (!r || r.status >= 400 || !r.body) return null;
     return r.body;
   }).catch(function(){ return null; });
+  return Promise.race([asked, gaveUp]).then(function(v){ clearTimeout(timer); return v; });
 }
 
 function tryFeed(u, tried){
@@ -429,9 +581,12 @@ function addresses(text){
     u = u.replace(/[)\].,;]+$/, "");
     if (!seen[u]){ seen[u] = true; out.push(u); }
   });
+  /* No full addresses: take bare ones ("swift.org", one to a line). */
   if (!out.length){
-    var t = String(text).trim();
-    if (t && !/\s/.test(t) && /\./.test(t)) out.push(t);
+    String(text).split(/[\s,]+/).forEach(function(t){
+      t = t.replace(/^[^\w@]+/, "").replace(/[)\].,;]+$/, "");
+      if (/^[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i.test(t) && !seen[t]){ seen[t] = true; out.push(t); }
+    });
   }
   return out;
 }
@@ -449,10 +604,33 @@ function capNote(){
 /* Adds what discover() found, merging its updates straight in so the new
    project shows without a second fetch. */
 function adopt(r){
-  follows.push({ feed: r.feed, title: r.title, site: r.site || "" });
   /* Following starts caught up: what was already there isn't news. */
-  r.items.forEach(function(x){ x.old = true; });
+  r.items.forEach(function(x){ x.old = true; x.got = 0; });
+  follows.push({ feed: r.feed, title: r.title, site: r.site || "", at: Date.now(),
+                 known: r.items.map(function(x){ return hash(x.id); }).slice(0, 90) });
   mergeItems(r.items);
+}
+
+/* Marks which of a project's updates are being seen for the first time.
+   Going by the date alone missed a post published with an earlier date than
+   something already shown, so each project keeps a short list of what it has
+   shown. A project followed in version 1 has no list yet: for its first check
+   the saved updates and version 1's date line stand in. */
+function stampSeen(f, list){
+  var now = Date.now(), known = {}, cached = {}, first = !f.known;
+  (f.known || []).forEach(function(k){ known[k] = true; });
+  if (first) items.forEach(function(x){ if (x.feed === f.feed) cached[x.id] = true; });
+  var ids = [];
+  list.forEach(function(x){
+    var h = hash(x.id);
+    var seen = first ? !!(cached[x.id] || (x.at && x.at <= legacySeen)) : !!known[h];
+    if (!seen && f.at && x.at && x.at < f.at - STALE) seen = true;
+    x.got = seen ? 0 : now;
+    if (ids.indexOf(h) < 0) ids.push(h);
+  });
+  (f.known || []).forEach(function(k){ if (ids.indexOf(k) < 0) ids.push(k); });
+  f.known = ids.slice(0, 90);
+  f.at = now;
 }
 
 function addFromField(){
@@ -520,17 +698,21 @@ function followSuggested(i){
 /* Removal without a dialog: the row becomes its own undo. */
 function removeFollow(i){
   haptic("light");
-  pendingRemove = { at: i, f: follows[i] };
   var feed = follows[i].feed;
+  pendingRemove = { at: i, f: follows[i], items: items.filter(function(x){ return x.feed === feed; }) };
   follows.splice(i, 1);
   items = items.filter(function(x){ return x.feed !== feed; });
   saveFollows().then(function(){ renderList(); renderFeed(); saveCache(); });
 }
 function undoRemove(){
   if (!pendingRemove) return;
-  follows.splice(pendingRemove.at, 0, pendingRemove.f);
+  /* Its updates come back as they were, so nothing old turns "new". */
+  var back = pendingRemove.items || [];
+  follows.splice(Math.min(pendingRemove.at, follows.length), 0, pendingRemove.f);
   pendingRemove = null;
-  saveFollows().then(function(){ renderList(); refresh(false); });
+  items = items.concat(back);
+  mergeItems([]);
+  saveFollows().then(function(){ renderList(); renderFeed(); saveCache(); });
 }
 
 function renderSuggestions(){
@@ -547,7 +729,8 @@ function renderList(){
   el("count").textContent = follows.length;
   el("cap").textContent = MAX_FOLLOWS;
   var html = follows.map(function(f, i){
-    return '<div class="row"><div class="n"><b>' + esc(f.title) + '</b><span>' + esc(hostOf(f.site || f.feed)) + '</span></div>' +
+    return '<div class="row"><div class="n"><b>' + esc(f.title) + '</b>' +
+           (f.fail ? '<span class="bad">Didn\'t answer at the last check</span>' : '<span>' + esc(hostOf(f.site || f.feed)) + '</span>') + '</div>' +
            '<button class="x" onclick="removeFollow(' + i + ')" aria-label="Unfollow ' + esc(f.title) + '">✕</button></div>';
   }).join("");
   if (pendingRemove){
@@ -567,7 +750,10 @@ function mergeItems(fresh){
     var old = byKey[k];
     /* An undated update keeps the time it was first seen. */
     if (!x.at) x.at = old && old.at ? old.at : Date.now();
-    if (old && old.old) x.old = true;
+    /* A date in the future was clamped to "now": keep the first clamp, or
+       the update would climb back to the top at every check. */
+    if (x.fut && old && old.at) x.at = old.at;
+    if (old){ x.got = old.got || 0; if (old.old) x.old = true; }
     byKey[k] = x;
   });
   var all = Object.keys(byKey).map(function(k){ return byKey[k]; });
@@ -591,7 +777,7 @@ function rows(list, section){
     if (expanded[section + "|" + x.feed] || n < PER_SOURCE) out.push(upRow(x, section === "new"));
     else if (n === PER_SOURCE){
       var more = counts[x.feed] - PER_SOURCE;
-      out.push('<button class="more" onclick="expand(\'' + section + '\',' + JSON.stringify(x.feed).replace(/"/g, "&quot;") + ')">' +
+      out.push('<button class="more" data-sec="' + section + '" data-feed="' + esc(x.feed) + '">' +
                more + ' more from ' + esc(x.by) + '</button>');
     }
   });
@@ -605,11 +791,15 @@ function expand(section, feed){
 }
 
 function upRow(x, isNew){
+  var pic = opts.img && x.img
+    ? '<span class="th' + (isVideo(x) ? ' vid' : '') + '"><img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async" ' +
+      'referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>'
+    : '';
   return '<a class="up' + (isNew ? ' new' : '') + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">' +
-    '<div class="by">' + (isNew ? '<span class="dot"></span>' : '') + '<span class="src">' + esc(x.by) + '</span>' +
+    '<div class="tx"><div class="by">' + (isNew ? '<span class="dot"></span>' : '') + '<span class="src">' + esc(x.by) + '</span>' +
     '<span class="w">' + esc(timeAgo(x.at)) + '</span></div>' +
     '<h3>' + esc(x.title) + '</h3>' +
-    (x.summary ? '<div class="sum">' + esc(x.summary) + '</div>' : '') +
+    (x.summary ? '<div class="sum">' + esc(x.summary) + '</div>' : '') + '</div>' + pic +
   '</a>';
 }
 
@@ -619,10 +809,11 @@ function caught(after){
     '<span>' + (checkedAt ? 'Checked ' + esc(timeAgo(checkedAt)) : '') + '</span></div></div>';
 }
 
-function isNew(x){ return x.at > lastSeen && !x.old; }
+/* New on this visit: first seen since the last visit's final check. */
+function isNew(x){ return !x.old && (x.got || 0) > lastSeen; }
 
 function renderFeed(){
-  el("checked").textContent = busy ? "Checking…" : "";
+  el("checked").textContent = busy ? "Checking…" : checkNote;
   if (!follows.length){
     el("feed").innerHTML = '<p class="status">Nothing followed yet.<br>Add a project on the Following tab. There are a few suggestions there to start you off.</p>';
     return;
@@ -657,23 +848,36 @@ function refresh(manual){
   if (manual) haptic("light");
   el("refBtn").disabled = true;
   renderFeed();
-  var jobs = follows.map(function(f){
+  var asked = follows.slice();
+  var jobs = asked.map(function(f){
     return get(f.feed).then(function(body){
       var r = body ? parseFeed(body, f.feed) : null;
-      if (!r) return [];
+      if (!r){ f.fail = true; return []; }
+      delete f.fail;
       if (r.title && r.title !== f.title){ f.title = r.title; }
+      stampSeen(f, r.items);
       return r.items;
     });
   });
   Promise.all(jobs).then(function(lists){
     var all = [];
     lists.forEach(function(l){ all = all.concat(l); });
+    var failed = asked.filter(function(f){ return f.fail; }).length;
     busy = false;
     el("refBtn").disabled = false;
-    if (!all.length && !items.length){
-      el("feed").innerHTML = '<p class="status">Couldn\'t reach those projects just now. Tap Refresh to try again.</p>';
+    /* Nothing answered: say so, and leave "Checked …" at the last real check. */
+    if (failed === asked.length){
+      checkNote = "Couldn't reach your projects just now";
+      renderList();
+      if (items.length) renderFeed();
+      else {
+        el("checked").textContent = "";
+        el("feed").innerHTML = '<p class="status">Couldn\'t reach those projects just now. Tap Refresh to try again.</p>';
+      }
+      if (manual) haptic("error");
       return;
     }
+    checkNote = failed ? failed + " of " + asked.length + " didn't answer" : "";
     mergeItems(all);
     checkedAt = Date.now();
     renderFeed();
@@ -682,11 +886,25 @@ function refresh(manual){
     saveFollows();
     saveCache();
     store.setItem(K_CHECKED, String(checkedAt));
-    var newest = items.length ? items[0].at : 0;
-    if (newest > lastSeenStored){ lastSeenStored = newest; store.setItem(K_SEEN, String(newest)); }
   });
 }
-var lastSeenStored = 0;
+
+/* ---------- pictures on or off ---------- */
+function syncPics(){ el("picSw").setAttribute("aria-checked", opts.img ? "true" : "false"); }
+function togglePics(){
+  haptic("selection");
+  opts.img = !opts.img;
+  syncPics();
+  renderFeed();
+  store.setItem(K_OPTS, JSON.stringify(opts));
+}
+
+/* "N more" rows. The feed address rides in a data attribute rather than in
+   inline script, where an "&" in it could be misread. */
+el("feed").addEventListener("click", function(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest(".more") : null;
+  if (b) expand(b.getAttribute("data-sec"), b.getAttribute("data-feed"));
+});
 
 /* ---------- tabs ---------- */
 
@@ -713,7 +931,12 @@ function closeApp(){
   haptic("light");
   try { myllmClose().catch(function(){}); } catch(e){}
 }
-document.addEventListener("visibilitychange", function(){ if (!document.hidden) syncChrome(); });
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden) return;
+  syncChrome();
+  /* Left open and come back to later: that is a new visit, so check again. */
+  if (checkedAt && Date.now() - checkedAt > 15 * 60000 && !busy){ lastSeen = checkedAt; refresh(false); }
+});
 
 /* The field grows with a pasted list. */
 el("addr").addEventListener("input", function(){
@@ -725,12 +948,18 @@ el("lfCard").href = LINKFINDR_URL;
 /* ---------- boot ---------- */
 syncChrome();
 
-Promise.all([store.getItem(K_F), store.getItem(K_CACHE), store.getItem(K_SEEN), store.getItem(K_CHECKED)])
+Promise.all([store.getItem(K_F), store.getItem(K_CACHE), store.getItem(K_SEEN), store.getItem(K_CHECKED), store.getItem(K_OPTS)])
 .then(function(v){
   try { follows = v[0] ? JSON.parse(v[0]) : []; } catch(e){ follows = []; }
   try { items = v[1] ? JSON.parse(v[1]) : []; } catch(e){ items = []; }
-  lastSeen = lastSeenStored = Number(v[2] || 0) || 0;
+  if (!Array.isArray(follows)) follows = [];
+  if (!Array.isArray(items)) items = [];
+  try { var o = v[4] ? JSON.parse(v[4]) : null; if (o && o.img === false) opts.img = false; } catch(e){}
+  syncPics();
+  legacySeen = Number(v[2] || 0) || 0;
   checkedAt = Number(v[3] || 0) || 0;
+  /* Anything first seen after the last visit's final check is new this visit. */
+  lastSeen = checkedAt;
   if (!follows.length) showTab("f");
   renderList();
   renderFeed();
