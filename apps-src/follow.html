@@ -66,7 +66,8 @@
   .up .by .w{ margin-left:auto; flex-shrink:0; }
   .up .by .src{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:650; }
   .up h3{ font-size:15px; font-weight:650; line-height:1.32; margin-top:3px; }
-  .up.new h3{ font-weight:800; }
+  .up.new:not(.read) h3{ font-weight:800; }
+  .up:active{ background:var(--myllm-bg,#f2f2f7); }
   .up .sum{ font-size:13px; color:var(--myllm-muted,#8a8a8e); line-height:1.4; margin-top:3px;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .dot{ width:7px; height:7px; border-radius:50%; background:var(--myllm-accent,#0a84ff); flex-shrink:0; }
@@ -131,11 +132,95 @@
   .lf span{ font-size:13px; color:var(--myllm-muted,#8a8a8e); line-height:1.4; display:block; margin-top:2px; }
   .lf .get{ margin-left:auto; flex-shrink:0; border-radius:999px; padding:6px 14px; font-size:13.5px; font-weight:800;
     background:var(--myllm-bg,#f2f2f7); color:var(--myllm-accent,#0a84ff); }
+  /* A project's own icon over a lettered tile, which stays if the icon can't load. */
+  .pi{ display:inline-grid; place-items:center; position:relative; overflow:hidden; flex-shrink:0; color:#fff; font-weight:800;
+    background:hsl(var(--ph,24) 52% 46%); line-height:1; }
+  /* Shown only once it has really loaded: some failures raise no error, and
+     would leave a broken-picture mark over the letter. */
+  .pi img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--myllm-surface,#fff); opacity:0; }
+  .pi img.ok{ opacity:1; }
+  .pi.s{ width:18px; height:18px; font-size:10px; border-radius:5px; }
+  .pi.m{ width:36px; height:36px; font-size:16px; border-radius:10px; }
+
+  /* One project at a time. */
+  .filt{ display:flex; gap:7px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .filt::-webkit-scrollbar{ display:none; }
+  .fc{ display:inline-flex; align-items:center; gap:6px; flex-shrink:0; max-width:200px; border-radius:999px; padding:7px 12px; font-size:13.5px; font-weight:650; font-family:inherit;
+    border:1px solid var(--myllm-border,#e3e3e8); background:var(--myllm-surface,#fff); color:var(--myllm-text,#111); }
+  .fc span:not(.pi){ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fc b{ color:var(--myllm-accent,#0a84ff); font-weight:800; }
+  .fc.on{ background:var(--myllm-accent,#0a84ff); border-color:transparent; color:#fff; }
+  .fc.on b{ color:#fff; }
+
+  /* Pull down on Latest to check. */
+  #ptr{ height:0; overflow:hidden; text-align:center; font-size:12.5px; font-weight:650; color:var(--myllm-muted,#8a8a8e);
+    display:flex; align-items:flex-end; justify-content:center; }
+  #ptr span{ padding-bottom:8px; }
+
+  /* The reader: an update's own text, without leaving the app. */
+  .sheet{ position:fixed; inset:0; z-index:20; display:none; background:rgba(0,0,0,.42); align-items:flex-end; justify-content:center; }
+  .sheet.show{ display:flex; }
+  .panel{ width:100%; max-width:720px; height:calc(100dvh - 28px - env(safe-area-inset-top)); display:flex; flex-direction:column;
+    background:var(--myllm-bg,#f2f2f7); border-radius:18px 18px 0 0; overflow:hidden; }
+  .shead{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--myllm-border,#e3e3e8); background:var(--myllm-surface,#fff); }
+  .shead .cl{ width:38px; height:38px; border-radius:11px; border:1px solid var(--myllm-border,#e3e3e8); background:var(--myllm-bg,#f2f2f7);
+    color:var(--myllm-text,#111); display:grid; place-items:center; padding:0; }
+  .shead .cl svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2.6; stroke-linecap:round; }
+  .shead .sp{ flex:1; }
+  .shead a.go{ text-decoration:none; }
+  .sbody{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .rby{ display:flex; align-items:center; gap:7px; font-size:13px; font-weight:650; color:var(--myllm-muted,#8a8a8e); }
+  .rby .w{ margin-left:auto; font-weight:400; }
+  .sbody h2{ font-size:22px; font-weight:800; line-height:1.22; letter-spacing:-.01em; margin:8px 0 12px; overflow-wrap:anywhere; }
+  .lead{ display:block; position:relative; margin:10px 0 14px; border-radius:14px; overflow:hidden; background:var(--myllm-surface,#fff); }
+  .lead img{ display:block; width:100%; max-height:420px; object-fit:cover; }
+  .lead.vid::after{ content:""; position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
+    background:rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 7.5v9l7-4.5z' fill='%23fff'/%3E%3C/svg%3E") center/100% no-repeat; }
+  .art{ font-size:16.5px; line-height:1.58; overflow-wrap:anywhere; }
+  .art p, .art div, .art ul, .art ol, .art blockquote, .art pre, .art figure{ margin:0 0 13px; }
+  .art h3{ font-size:19px; font-weight:800; line-height:1.3; margin:20px 0 8px; }
+  .art h4{ font-size:16.5px; font-weight:800; margin:16px 0 6px; }
+  .art ul, .art ol{ padding-left:22px; }
+  .art li{ margin-bottom:5px; }
+  .art a{ color:var(--myllm-accent,#0a84ff); text-decoration:none; }
+  .art img{ display:block; max-width:100%; height:auto; border-radius:12px; margin:6px 0; }
+  .art blockquote{ border-left:3px solid var(--myllm-border,#e3e3e8); padding-left:12px; color:var(--myllm-muted,#8a8a8e); }
+  .art pre{ overflow-x:auto; padding:11px 12px; border-radius:11px; font-size:13px; line-height:1.45;
+    background:var(--myllm-surface,#fff); border:1px solid var(--myllm-border,#e3e3e8); }
+  .art code{ font-family:ui-monospace,Menlo,monospace; font-size:.9em; }
+  .art figcaption{ font-size:13px; color:var(--myllm-muted,#8a8a8e); }
+  .art hr{ border:none; border-top:1px solid var(--myllm-border,#e3e3e8); margin:16px 0; }
+  .rnote{ font-size:13px; color:var(--myllm-muted,#8a8a8e); line-height:1.5; margin-top:14px; }
+
+  /* iPad and Mac: Latest with the Following column beside it, and no tabs. */
+  @media (min-width:900px){
+    body{ max-width:1120px; }
+    .tabs{ display:none; }
+    .panes{ display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; align-items:start; }
+    #paneL, #paneF{ display:block !important; }
+    .up .th{ width:112px; height:84px; }
+    .up .th.vid{ width:150px; height:84px; }
+    .sheet{ align-items:center; }
+    .panel{ height:min(86vh, 900px); border-radius:18px; }
+  }
   .tail{ display:block; text-align:center; font-size:13px; color:var(--myllm-muted,#8a8a8e); text-decoration:none; padding:6px 10px 2px; line-height:1.5; }
   .tail u{ color:var(--myllm-accent,#0a84ff); text-decoration:none; font-weight:650; }
 </style>
 </head>
 <body>
+
+<!-- Actions the MyLLM assistant can invoke from chat ("follow github.com/owner/project", "what's new in what I follow?"). -->
+<script type="application/myllm-actions">
+[{"name":"follow-project",
+  "description":"Follow a project in the Follow app so its updates appear there. Use when the user asks to follow a GitHub project, a YouTube channel, a blog, a Substack, a Reddit community, or a Mastodon or Bluesky profile, and gives its web address.",
+  "parameters":{"url":"the project's web address, e.g. https://github.com/owner/project; several addresses may be given, separated by spaces"}},
+ {"name":"whats-new",
+  "description":"Check every project the user follows in the Follow app now, and report the updates that are new since they last looked. Use when the user asks what is new, or for the latest, from the projects they follow.",
+  "parameters":{}},
+ {"name":"unfollow-project",
+  "description":"Stop following a project in the Follow app. Use only when the user asks to unfollow or remove a named project.",
+  "parameters":{"name":"the project's name as it appears in Follow, or its site, e.g. kottke.org"}}]
+</script>
 
 <div class="wrap">
   <div class="head">
@@ -148,11 +233,15 @@
     <button id="tabF" onclick="showTab('f')">Following</button>
   </div>
 
+  <div class="panes">
   <div id="paneL">
+    <div id="ptr" aria-hidden="true"><span id="ptrText"></span></div>
     <div class="bar">
       <span class="sp" id="checked"></span>
+      <button class="go ghost small" id="readBtn" onclick="markAllRead()" style="display:none">Mark all read</button>
       <button class="go ghost small" id="refBtn" onclick="refresh(true)">Refresh</button>
     </div>
+    <div class="filt" id="filt" style="display:none"></div>
     <div id="feed"></div>
   </div>
 
@@ -173,9 +262,14 @@
     <div class="card">
       <label>Following (<span id="count">0</span> of <span id="cap"></span>)</label>
       <div id="list"></div>
+      <button class="go ghost small" id="shareBtn" onclick="shareList()" style="display:none;margin-top:10px">Share my list</button>
+      <div id="shareWrap" style="display:none">
+        <p class="note">Copy this and send it. Pasting it into Follow, or into LinkFindr, follows the same projects.</p>
+        <textarea id="shareBox" readonly rows="6" style="margin-top:8px;font-size:14px"></textarea>
+      </div>
     </div>
     <div class="card opt">
-      <div class="n"><b>Pictures</b><span>Show each update's picture in Latest. Pictures load from the project's own site.</span></div>
+      <div class="n"><b>Pictures</b><span>Show each update's picture and each project's icon. They load from the project's own site.</span></div>
       <button type="button" class="sw" id="picSw" role="switch" aria-checked="true" aria-label="Pictures" onclick="togglePics()"><i></i></button>
     </div>
     <div class="card">
@@ -185,6 +279,18 @@
         <span class="get">View</span>
       </a>
     </div>
+  </div>
+  </div>
+</div>
+
+<div class="sheet" id="reader" aria-hidden="true">
+  <div class="panel" role="dialog" aria-modal="true" aria-label="Update">
+    <div class="shead">
+      <button type="button" class="cl" id="rClose" aria-label="Close" onclick="closeReader()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <span class="sp"></span>
+      <a class="go small" id="rOpen" href="#" target="_blank" rel="noopener">Open original</a>
+    </div>
+    <div class="sbody" id="rBody"></div>
   </div>
 </div>
 
@@ -229,6 +335,13 @@ var expanded = {};
 var pendingRemove = null;
 var busy = false;
 var opts = { img: true };
+var only = "";              /* Latest shows this one project's updates, or all */
+var onScreen = [];          /* the updates drawn in Latest, by row number */
+var byFeed = {};            /* feed address -> the project followed */
+var bodies = {};            /* an update's own text, kept for this visit only (too big to save) */
+var reading = null;
+var checking = null;        /* the check in progress */
+var lastTile = "";
 var checkNote = "";         /* what the last check couldn't do, if anything */
 var legacySeen = 0;         /* version 1's "newest date shown", for the first check after updating */
 /* An update that first turns up dated well before the last check is an old
@@ -246,13 +359,23 @@ function timeAgo(at){
   return new Date(at).toLocaleDateString();
 }
 
+/* The words in a piece of HTML. Script and styling are not words, and two
+   paragraphs are two sentences, not one run-together word. */
+function textOf(html){
+  var d = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html");
+  var junk = d.body.querySelectorAll("script,style,noscript,template,svg,iframe,form");
+  for (var i = 0; i < junk.length; i++) junk[i].remove();
+  var blocks = d.body.querySelectorAll("p,div,br,li,h1,h2,h3,h4,h5,h6,tr,td,th,blockquote,pre,figure,figcaption,dt,dd");
+  for (var j = 0; j < blocks.length; j++) blocks[j].insertAdjacentText("afterend", " ");
+  return d.body.textContent || "";
+}
+
 /* Tags out, entities decoded, whitespace collapsed, cut on a word. */
 function plain(html, limit){
   if (!html) return "";
-  var d = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html");
-  var t = (d.body.textContent || "");
+  var t = textOf(html);
   /* A summary that was itself escaped HTML shows its tags after one decode. */
-  if (/<\w+[^>]*>/.test(t)) t = (new DOMParser().parseFromString("<body>" + t + "</body>", "text/html").body.textContent || "");
+  if (/<\w+[^>]*>/.test(t)) t = textOf(t);
   t = t.replace(/\s+/g, " ").trim();
   if (t.length <= limit) return t;
   var cut = t.slice(0, limit), sp = cut.lastIndexOf(" ");
@@ -357,6 +480,94 @@ function hash(s){
   return (h >>> 0).toString(36);
 }
 
+/* ---------- a project's icon ---------- */
+
+function iconURL(u, base){
+  u = String(u || "").trim();
+  if (!u || u.length > 600 || /^data:/i.test(u)) return "";
+  var a; try { a = new URL(u, base || undefined); } catch(e){ return ""; }
+  if (a.protocol === "http:") a.protocol = "https:";
+  return a.protocol === "https:" ? a.href : "";
+}
+
+/* What the feed names, else the owner's picture on GitHub, else the site's own small icon. */
+function iconSrc(f){
+  if (f.icon) return f.icon;
+  var u; try { u = new URL(f.site || f.feed); } catch(e){ return ""; }
+  var p = u.pathname.split("/").filter(Boolean);
+  if (/^(www\.)?github\.com$/i.test(u.host) && p[0]) return "https://github.com/" + encodeURIComponent(p[0]) + ".png?size=96";
+  return "https://" + u.host + "/favicon.ico";
+}
+
+function iconHTML(f, size){
+  var t = String((f && f.title) || "").replace(/^[^A-Za-z0-9]+/, "");
+  var hue = parseInt(hash((f && f.feed) || t), 36) % 360;
+  var src = opts.img && f ? iconSrc(f) : "";
+  return '<span class="pi ' + size + '" style="--ph:' + hue + '" aria-hidden="true">' + esc((t.charAt(0) || "•").toUpperCase()) +
+    (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" ' +
+            'onload="if(this.naturalWidth>1)this.className=\'ok\'" onerror="this.remove()">' : '') + '</span>';
+}
+
+/* ---------- an update's own text, made safe to show ----------
+   Nothing from a feed reaches the page as it came. The text is parsed off
+   the page and rebuilt from a short list of plain elements: no attributes
+   survive except a checked link address and a checked picture address. */
+var DROP = /^(script|style|iframe|object|embed|form|input|button|select|textarea|svg|math|noscript|template|head|title|meta|link|video|audio|canvas|source|track)$/;
+var KEEP = { p:"p", h1:"h3", h2:"h3", h3:"h3", h4:"h4", h5:"h4", h6:"h4", ul:"ul", ol:"ol", li:"li", blockquote:"blockquote", pre:"pre", code:"code",
+  b:"b", strong:"b", i:"i", em:"i", figure:"figure", figcaption:"figcaption", div:"div", section:"div", article:"div", tr:"div", dt:"p", dd:"p", sup:"sup", sub:"sub" };
+
+function textHTML(t){
+  return String(t || "").split(/\n\s*\n/).map(function(p){
+    p = p.trim();
+    if (!p) return "";
+    var h = esc(p).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]]/g, function(u){
+      return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>';
+    });
+    return "<p>" + h.replace(/\n/g, "<br>") + "</p>";
+  }).join("");
+}
+
+function cleanHTML(raw, base, site, pics){
+  var d = new DOMParser().parseFromString("<body>" + String(raw || "") + "</body>", "text/html");
+  if (!d.body.firstElementChild && /<\w+[^>]*>/.test(d.body.textContent || ""))
+    d = new DOMParser().parseFromString("<body>" + d.body.textContent + "</body>", "text/html");
+  if (!d.body.firstElementChild) return textHTML(d.body.textContent);
+  var used = { chars: 0, pics: 0 };
+  function walk(node){
+    var out = "";
+    for (var c = node.firstChild; c; c = c.nextSibling){
+      if (used.chars > 30000) break;
+      if (c.nodeType === 3){ used.chars += c.nodeValue.length; out += esc(c.nodeValue); continue; }
+      if (c.nodeType !== 1) continue;
+      var tag = c.localName;
+      if (DROP.test(tag)) continue;
+      if (tag === "br"){ out += "<br>"; continue; }
+      if (tag === "hr"){ out += "<hr>"; continue; }
+      if (tag === "img"){
+        if (!pics || used.pics >= 12) continue;
+        var src = c.getAttribute("src") || c.getAttribute("data-src") || "";
+        var u = goodImage(src, c.getAttribute("width"), c.getAttribute("height"), /^\/(?!\/)/.test(src) && site ? site : base);
+        if (u){ used.pics++; out += '<img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">'; }
+        continue;
+      }
+      var inner = walk(c);
+      if (tag === "a"){
+        var h = absLink(c.getAttribute("href"), base);
+        out += h && inner.trim() ? '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">' + inner + '</a>' : inner;
+        continue;
+      }
+      if (tag === "td" || tag === "th"){ out += inner + " "; continue; }
+      var k = KEEP[tag];
+      if (!k){ out += inner; continue; }
+      if (inner.trim()) out += "<" + k + ">" + inner + "</" + k + ">";
+    }
+    return out;
+  }
+  return walk(d.body);
+}
+
+function clip(t, n){ t = String(t || ""); return t.length > n ? t.slice(0, n - 1).trim() + "…" : t; }
+
 function hostOf(u){ try { return new URL(u).host.replace(/^www\./, ""); } catch(e){ return u; } }
 
 /* ---------- reading a feed ---------- */
@@ -380,6 +591,9 @@ function parseFeed(text, feedUrl){
     site = absLink(s.getAttribute("href") || (s.textContent || "").trim(), feedUrl);
     if (site) break;
   }
+  var icon = "", im = child(chan, "image");
+  if (im) icon = iconURL(childText(im, "url") || im.getAttribute("href"), site || feedUrl);
+  if (!icon) icon = iconURL(childText(chan, "icon") || childText(chan, "logo"), site || feedUrl);
 
   var nodes = [];
   var all = root.getElementsByTagName("*");
@@ -413,9 +627,15 @@ function parseFeed(text, feedUrl){
     var img = mediaImage(e, link) ||
               htmlImage(rawOf(e, "encoded") + " " + rawOf(e, "content") + " " + rawOf(e, "description") + " " + rawOf(e, "summary"), link, site);
     if (img) it.img = img;
+    /* The fullest text the feed gives, for the reader. */
+    var full = "";
+    [rawOf(e, "encoded"), rawOf(e, "content"), rawOf(e, "description"), rawOf(e, "summary"), body].forEach(function(r){
+      if (r && r.length > full.length) full = r;
+    });
+    if (full) bodies[feedUrl + "|" + it.id] = { raw: full.slice(0, 60000), site: site };
     out.push(it);
   }
-  return { title: title, items: out };
+  return { title: title, items: out, icon: icon };
 }
 
 function parseJSONFeed(text, feedUrl){
@@ -434,9 +654,11 @@ function parseJSONFeed(text, feedUrl){
     });
     if (!img) img = htmlImage(it.content_html, link, absLink(o.home_page_url || "", feedUrl));
     if (img) x.img = img;
+    var full = String(it.content_html || it.content_text || it.summary || "");
+    if (full) bodies[feedUrl + "|" + x.id] = { raw: full.slice(0, 60000), site: absLink(o.home_page_url || "", feedUrl) };
     return x;
   }).filter(function(x){ return x.link && x.title; });
-  return { title: title, items: out };
+  return { title: title, items: out, icon: iconURL(o.icon || o.favicon, feedUrl) };
 }
 
 /* GitHub calls a release feed "Release notes from llama.cpp". */
@@ -537,7 +759,7 @@ function tryFeed(u, tried){
   tried[u] = true;
   return get(u).then(function(body){
     var f = body ? parseFeed(body, u) : null;
-    return f ? { feed: u, title: f.title, items: f.items } : null;
+    return f ? { feed: u, title: f.title, items: f.items, icon: f.icon } : null;
   });
 }
 
@@ -563,7 +785,7 @@ function discover(raw){
     return get(input).then(function(body){
       if (!body) return null;
       var f = parseFeed(body, input);
-      if (f) return { feed: input, title: f.title, items: f.items };
+      if (f) return { feed: input, title: f.title, items: f.items, icon: f.icon };
       return firstOf(announcedFeeds(body, input), tried);
     });
   }).then(function(r){
@@ -606,7 +828,7 @@ function capNote(){
 function adopt(r){
   /* Following starts caught up: what was already there isn't news. */
   r.items.forEach(function(x){ x.old = true; x.got = 0; });
-  follows.push({ feed: r.feed, title: r.title, site: r.site || "", at: Date.now(),
+  follows.push({ feed: r.feed, title: r.title, site: r.site || "", icon: r.icon || "", at: Date.now(),
                  known: r.items.map(function(x){ return hash(x.id); }).slice(0, 90) });
   mergeItems(r.items);
 }
@@ -643,33 +865,37 @@ function addFromField(){
   haptic("light");
   var btn = el("addBtn");
   btn.disabled = true;
-  var added = [], missed = [], dup = [], full = false;
-  var i = 0;
+  followAll(list, function(i, of){ btn.textContent = of > 1 ? "Looking… " + i + " of " + of : "Looking…"; }).then(function(r){
+    var parts = [];
+    if (r.added.length) parts.push('<div class="okline">Following ' + r.added.map(esc).join(", ") + ' ✓</div>');
+    if (r.dup.length) parts.push('<div class="note">Already following ' + r.dup.map(esc).join(", ") + '.</div>');
+    if (r.missed.length) parts.push('<div class="errline">No updates found at ' + r.missed.map(function(m){ return esc(hostOf(m)); }).join(", ") +
+      '. Try the project\'s own page, or its feed address.</div>');
+    if (r.full) parts.push('<div class="errline">' + capNote() + '</div>');
+    msg.innerHTML = parts.join("");
+    if (r.added.length){ haptic("success"); el("addr").value = ""; el("addr").style.height = ""; }
+    btn.disabled = false;
+    btn.textContent = "Follow";
+  });
+}
+
+/* Follows each address in turn. Used by the field and by the assistant. */
+function followAll(list, progress){
+  var res = { added: [], missed: [], dup: [], full: false }, i = 0;
   function next(){
     if (i >= list.length) return Promise.resolve();
     var a = list[i++];
-    btn.textContent = list.length > 1 ? "Looking… " + i + " of " + list.length : "Looking…";
-    if (follows.length >= MAX_FOLLOWS){ full = true; return Promise.resolve(); }
+    if (progress) progress(i, list.length);
+    if (follows.length >= MAX_FOLLOWS){ res.full = true; return Promise.resolve(); }
     return discover(a).then(function(r){
-      if (!r) missed.push(a);
-      else if (isFollowed(r.feed)) dup.push(r.title);
-      else { adopt(r); added.push(r.title); }
+      if (!r) res.missed.push(a);
+      else if (isFollowed(r.feed)) res.dup.push(r.title);
+      else { adopt(r); res.added.push(r.title); }
     }).then(next);
   }
-  next().then(function(){
-    var parts = [];
-    if (added.length) parts.push('<div class="okline">Following ' + added.map(esc).join(", ") + ' ✓</div>');
-    if (dup.length) parts.push('<div class="note">Already following ' + dup.map(esc).join(", ") + '.</div>');
-    if (missed.length) parts.push('<div class="errline">No updates found at ' + missed.map(function(m){ return esc(hostOf(m)); }).join(", ") +
-      '. Try the project\'s own page, or its feed address.</div>');
-    if (full) parts.push('<div class="errline">' + capNote() + '</div>');
-    msg.innerHTML = parts.join("");
-    if (added.length){ haptic("success"); el("addr").value = ""; el("addr").style.height = ""; }
-    return saveFollows();
-  }).then(function(){
-    btn.disabled = false;
-    btn.textContent = "Follow";
+  return next().then(function(){ return saveFollows(); }).then(function(){
     renderList(); renderFeed(); saveCache();
+    return res;
   });
 }
 
@@ -729,7 +955,7 @@ function renderList(){
   el("count").textContent = follows.length;
   el("cap").textContent = MAX_FOLLOWS;
   var html = follows.map(function(f, i){
-    return '<div class="row"><div class="n"><b>' + esc(f.title) + '</b>' +
+    return '<div class="row">' + iconHTML(f, "m") + '<div class="n"><b>' + esc(f.title) + '</b>' +
            (f.fail ? '<span class="bad">Didn\'t answer at the last check</span>' : '<span>' + esc(hostOf(f.site || f.feed)) + '</span>') + '</div>' +
            '<button class="x" onclick="removeFollow(' + i + ')" aria-label="Unfollow ' + esc(f.title) + '">✕</button></div>';
   }).join("");
@@ -738,6 +964,26 @@ function renderList(){
             '<button class="undo" onclick="undoRemove()">Undo</button></div>';
   }
   el("list").innerHTML = html || '<p class="status">Nothing yet. Paste an address above, or tap a suggestion.</p>';
+  el("shareBtn").style.display = follows.length ? "" : "none";
+  if (!follows.length) el("shareWrap").style.display = "none";
+  else if (el("shareWrap").style.display !== "none") el("shareBox").value = shareText();
+}
+
+/* The list as text. LinkFindr shares the same shape, so a list moves either way. */
+function shareText(){
+  return "What I follow:\n" + follows.map(function(f){ return "• " + f.title + " — " + (f.site || f.feed); }).join("\n") +
+    "\n\nPaste this into Follow in MyLLM, or into LinkFindr → Following → Follow, to follow them too.";
+}
+function shareList(){
+  haptic("light");
+  var t = shareText();
+  if (window.myllmShare){
+    try { var p = myllmShare({ text: t }); if (p && p.catch) p.catch(function(){}); return; } catch(e){}
+  }
+  /* No share sheet here: show the text to copy. */
+  el("shareWrap").style.display = "";
+  el("shareBox").value = t;
+  try { el("shareBox").focus(); el("shareBox").select(); } catch(e){}
 }
 
 /* ---------- the updates ---------- */
@@ -774,7 +1020,7 @@ function rows(list, section){
   list.forEach(function(x){
     var n = shown[x.feed] || 0;
     shown[x.feed] = n + 1;
-    if (expanded[section + "|" + x.feed] || n < PER_SOURCE) out.push(upRow(x, section === "new"));
+    if (only || expanded[section + "|" + x.feed] || n < PER_SOURCE) out.push(upRow(x, section === "new"));
     else if (n === PER_SOURCE){
       var more = counts[x.feed] - PER_SOURCE;
       out.push('<button class="more" data-sec="' + section + '" data-feed="' + esc(x.feed) + '">' +
@@ -795,8 +1041,10 @@ function upRow(x, isNew){
     ? '<span class="th' + (isVideo(x) ? ' vid' : '') + '"><img src="' + esc(x.img) + '" alt="" loading="lazy" decoding="async" ' +
       'referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>'
     : '';
-  return '<a class="up' + (isNew ? ' new' : '') + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">' +
-    '<div class="tx"><div class="by">' + (isNew ? '<span class="dot"></span>' : '') + '<span class="src">' + esc(x.by) + '</span>' +
+  var unread = isNew && !x.read;
+  var i = onScreen.push(x) - 1;
+  return '<a class="up' + (isNew ? ' new' : '') + (unread ? '' : ' read') + '" data-i="' + i + '" href="' + esc(x.link) + '" target="_blank" rel="noopener">' +
+    '<div class="tx"><div class="by">' + (unread ? '<span class="dot"></span>' : '') + iconHTML(byFeed[x.feed], "s") + '<span class="src">' + esc(x.by) + '</span>' +
     '<span class="w">' + esc(timeAgo(x.at)) + '</span></div>' +
     '<h3>' + esc(x.title) + '</h3>' +
     (x.summary ? '<div class="sum">' + esc(x.summary) + '</div>' : '') + '</div>' + pic +
@@ -812,8 +1060,51 @@ function caught(after){
 /* New on this visit: first seen since the last visit's final check. */
 function isNew(x){ return !x.old && (x.got || 0) > lastSeen; }
 
+/* The row of projects above Latest. Its sideways scroll survives a redraw. */
+function renderFilter(){
+  var box = el("filt");
+  if (follows.length < 2 || !items.length){ box.style.display = "none"; box.innerHTML = ""; return; }
+  var fresh = {};
+  items.forEach(function(x){ if (isNew(x) && !x.read) fresh[x.feed] = (fresh[x.feed] || 0) + 1; });
+  var left = box.scrollLeft;
+  box.style.display = "";
+  box.innerHTML = '<button class="fc' + (only ? '' : ' on') + '" data-feed="">All</button>' + follows.map(function(f){
+    return '<button class="fc' + (only === f.feed ? ' on' : '') + '" data-feed="' + esc(f.feed) + '">' + iconHTML(f, "s") +
+      '<span>' + esc(f.title) + '</span>' + (fresh[f.feed] ? '<b>' + fresh[f.feed] + '</b>' : '') + '</button>';
+  }).join("");
+  box.scrollLeft = left;
+}
+
+/* The app's tile on the home screen: how many updates are waiting, or
+   whose update is the newest. It can only say what the last check found. */
+function publishTile(){
+  var w = window.myllmWidget;
+  if (!w) return;
+  var unread = items.filter(function(x){ return isNew(x) && !x.read; }).length;
+  var state = !follows.length || !items.length ? null
+    : unread ? { value: String(unread), label: unread === 1 ? "new update" : "new updates" }
+    : { value: clip(items[0].by, 16), label: "latest update" };
+  var key = JSON.stringify(state);
+  if (key === lastTile) return;
+  lastTile = key;
+  try { var p = state ? w.publish(state) : (w.clear ? w.clear() : null); if (p && p.catch) p.catch(function(){}); } catch(e){}
+}
+
+function markAllRead(){
+  haptic("success");
+  items.forEach(function(x){ if (isNew(x)) x.old = true; });
+  renderFeed();
+  saveCache();
+}
+
 function renderFeed(){
   el("checked").textContent = busy ? "Checking…" : checkNote;
+  onScreen = []; byFeed = {};
+  follows.forEach(function(f){ byFeed[f.feed] = f; });
+  if (only && !byFeed[only]) only = "";
+  renderFilter();
+  publishTile();
+  el("readBtn").style.display = follows.length && items.some(isNew) ? "" : "none";
   if (!follows.length){
     el("feed").innerHTML = '<p class="status">Nothing followed yet.<br>Add a project on the Following tab. There are a few suggestions there to start you off.</p>';
     return;
@@ -822,9 +1113,12 @@ function renderFeed(){
     el("feed").innerHTML = '<p class="status">' + (busy ? "Fetching the latest…" : "No updates yet. Tap Refresh.") + '</p>';
     return;
   }
-  var fresh = items.filter(isNew);
-  var earlier = items.filter(function(x){ return !isNew(x); }).slice(0, 80);
+  var pool = only ? items.filter(function(x){ return x.feed === only; }) : items;
+  var fresh = pool.filter(isNew);
+  var earlier = pool.filter(function(x){ return !isNew(x); }).slice(0, 80);
   var html = "";
+  if (only && !pool.length) html += '<p class="status">Nothing from ' + esc(byFeed[only].title) + ' yet.</p>';
+  else
   if (fresh.length){
     html += '<div class="gh">New</div><div class="group">' + rows(fresh, "new") + caught(true) + '</div>';
   } else {
@@ -843,7 +1137,7 @@ function refresh(manual){
     el("feed").innerHTML = '<p class="status">This app needs internet access for apps. Turn it on in MyLLMos settings, then reopen.</p>';
     return;
   }
-  if (busy) return;
+  if (busy) return checking || Promise.resolve();
   busy = true;
   if (manual) haptic("light");
   el("refBtn").disabled = true;
@@ -855,11 +1149,12 @@ function refresh(manual){
       if (!r){ f.fail = true; return []; }
       delete f.fail;
       if (r.title && r.title !== f.title){ f.title = r.title; }
+      if (r.icon && r.icon !== f.icon) f.icon = r.icon;
       stampSeen(f, r.items);
       return r.items;
     });
   });
-  Promise.all(jobs).then(function(lists){
+  return checking = Promise.all(jobs).then(function(lists){
     var all = [];
     lists.forEach(function(l){ all = all.concat(l); });
     var failed = asked.filter(function(f){ return f.fail; }).length;
@@ -896,15 +1191,155 @@ function togglePics(){
   opts.img = !opts.img;
   syncPics();
   renderFeed();
+  renderList();
   store.setItem(K_OPTS, JSON.stringify(opts));
 }
 
 /* "N more" rows. The feed address rides in a data attribute rather than in
    inline script, where an "&" in it could be misread. */
 el("feed").addEventListener("click", function(ev){
-  var b = ev.target && ev.target.closest ? ev.target.closest(".more") : null;
-  if (b) expand(b.getAttribute("data-sec"), b.getAttribute("data-feed"));
+  var t = ev.target && ev.target.closest ? ev.target : null;
+  if (!t) return;
+  var b = t.closest(".more");
+  if (b){ expand(b.getAttribute("data-sec"), b.getAttribute("data-feed")); return; }
+  /* An update opens in the reader. With a key held (a Mac) it opens as a link. */
+  var a = t.closest(".up");
+  if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+  var x = onScreen[Number(a.getAttribute("data-i"))];
+  if (x){ ev.preventDefault(); openReader(x); }
 });
+
+el("filt").addEventListener("click", function(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest(".fc") : null;
+  if (!b) return;
+  haptic("selection");
+  only = b.getAttribute("data-feed") || "";
+  renderFeed();
+});
+
+/* ---------- the reader ---------- */
+
+function openReader(x){
+  haptic("light");
+  reading = x;
+  var b = bodies[x.feed + "|" + x.id];
+  var html = b ? cleanHTML(b.raw, x.link, b.site, opts.img) : "";
+  if (!html.replace(/<[^>]*>/g, "").trim() && html.indexOf("<img") < 0) html = x.summary ? "<p>" + esc(x.summary) + "</p>" : "";
+  /* An update with no title of its own took its title from its text: don't say it twice. */
+  var said = plain(html, 400).replace(/…$/, "");
+  var twice = said && (said.indexOf(x.title.replace(/…$/, "")) === 0 || x.title.indexOf(said) === 0);
+  var lead = "";
+  if (opts.img && x.img && html.indexOf(esc(x.img)) < 0){
+    var pic = '<img src="' + esc(x.img) + '" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()">';
+    lead = isVideo(x) ? '<a class="lead vid" href="' + esc(x.link) + '" target="_blank" rel="noopener" aria-label="Watch">' + pic + '</a>'
+                      : '<span class="lead">' + pic + '</span>';
+  }
+  el("rBody").innerHTML =
+    '<div class="rby">' + iconHTML(byFeed[x.feed], "s") + '<span>' + esc(x.by) + '</span><span class="w">' + esc(timeAgo(x.at)) + '</span></div>' +
+    (twice ? '<div style="height:10px"></div>' : '<h2>' + esc(x.title) + '</h2>') + lead +
+    '<div class="art">' + html + '</div>' +
+    (b ? '' : '<p class="rnote">Only the summary is saved between visits. Check again to load the rest, or open the original.</p>');
+  el("rOpen").href = x.link;
+  el("rOpen").textContent = isVideo(x) ? "Watch" : "Open original";
+  el("reader").classList.add("show");
+  el("reader").setAttribute("aria-hidden", "false");
+  el("rBody").scrollTop = 0;
+  document.body.style.overflow = "hidden";
+  /* Opened means read: the dot goes, the update stays where it is. */
+  if (isNew(x) && !x.read){ x.read = true; renderFeed(); saveCache(); }
+}
+function closeReader(){
+  reading = null;
+  el("reader").classList.remove("show");
+  el("reader").setAttribute("aria-hidden", "true");
+  el("rBody").innerHTML = "";
+  document.body.style.overflow = "";
+}
+el("reader").addEventListener("click", function(ev){ if (ev.target === el("reader")) closeReader(); });
+document.addEventListener("keydown", function(ev){ if (ev.key === "Escape" && reading) closeReader(); });
+
+/* ---------- pull down on Latest to check ---------- */
+(function(){
+  var y0 = null, pulled = 0, NEED = 84;
+  function can(){ return window.scrollY <= 0 && !busy && !reading && el("paneL").offsetParent !== null && follows.length > 0; }
+  function show(px){
+    el("ptr").style.height = px > 0 ? Math.min(px * 0.5, 52) + "px" : "0";
+    el("ptrText").textContent = px > NEED ? "Release to check" : px > 12 ? "Pull to check" : "";
+  }
+  window.addEventListener("touchstart", function(e){
+    pulled = 0;
+    y0 = e.touches && e.touches.length === 1 && can() ? e.touches[0].clientY : null;
+  }, { passive: true });
+  window.addEventListener("touchmove", function(e){
+    if (y0 === null || !e.touches || !e.touches.length) return;
+    pulled = window.scrollY > 0 ? 0 : e.touches[0].clientY - y0;
+    show(pulled);
+  }, { passive: true });
+  function done(){
+    var go = y0 !== null && pulled > NEED && can();
+    y0 = null; pulled = 0; show(0);
+    if (go) refresh(true);
+  }
+  window.addEventListener("touchend", done, { passive: true });
+  window.addEventListener("touchcancel", function(){ y0 = null; pulled = 0; show(0); }, { passive: true });
+})();
+
+/* ---------- the assistant ----------
+   The line each action returns goes back to the assistant, so a failure is
+   said as a failure rather than reported as done. */
+function newLines(max){
+  var fresh = items.filter(function(x){ return isNew(x) && !x.read; });
+  if (!fresh.length) return "";
+  return fresh.slice(0, max).map(function(x){ return x.by + ": " + clip(x.title, 110) + " (" + x.link + ")"; }).join("; ") +
+    (fresh.length > max ? "; and " + (fresh.length - max) + " more" : "");
+}
+if (window.myllmIntent && myllmIntent.receive){
+  myllmIntent.receive(function(intent){
+    var a = intent && intent.action, d = (intent && intent.data) || {};
+    if (a === "follow-project"){
+      var list = addresses(String(d.url || d.address || ""));
+      if (!list.length) return "Not followed: the follow-project action needs the project's web address.";
+      if (!window.myllmFetch) return "Not followed: internet access for apps is switched off in MyLLMos settings.";
+      if (follows.length >= MAX_FOLLOWS) return "Not followed: Follow is a pocket version and already follows its limit of " + MAX_FOLLOWS + " projects.";
+      return followAll(list).then(function(r){
+        var out = [];
+        if (r.added.length) out.push("Now following " + r.added.join(", ") + ".");
+        if (r.dup.length) out.push("Already following " + r.dup.join(", ") + ".");
+        if (r.missed.length) out.push("Not followed: no public feed of updates was found at " + r.missed.map(hostOf).join(", ") + ".");
+        if (r.full) out.push("The limit of " + MAX_FOLLOWS + " projects was reached, so the rest were not followed.");
+        return out.join(" ");
+      });
+    }
+    if (a === "whats-new"){
+      if (!follows.length) return "Nothing is followed yet in Follow.";
+      if (!window.myllmFetch) return "Not checked: internet access for apps is switched off in MyLLMos settings.";
+      return refresh(false).then(function(){
+        var failed = follows.filter(function(f){ return f.fail; });
+        if (failed.length === follows.length) return "Not checked: none of the " + follows.length + " followed projects could be reached just now.";
+        var fresh = newLines(8);
+        var note = failed.length ? " (" + failed.map(function(f){ return f.title; }).join(", ") + " did not answer.)" : "";
+        if (fresh) return "New since the last visit: " + fresh + "." + note;
+        var x = items[0];
+        return "Nothing new from the " + follows.length + " followed project(s)." + note +
+          (x ? " The most recent update is from " + x.by + ": " + clip(x.title, 110) + " (" + timeAgo(x.at) + ")." : "");
+      });
+    }
+    if (a === "unfollow-project"){
+      var want = String(d.name || "").trim().toLowerCase();
+      if (!want) return "Not unfollowed: say which project.";
+      var at = -1;
+      follows.forEach(function(f, i){
+        if (at < 0 && (f.title.toLowerCase() === want || hostOf(f.site || f.feed).toLowerCase() === want.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""))) at = i;
+      });
+      if (at < 0) follows.forEach(function(f, i){ if (at < 0 && f.title.toLowerCase().indexOf(want) >= 0) at = i; });
+      if (at < 0) return 'Not unfollowed: nothing called "' + d.name + '" is followed. The projects are: ' +
+        (follows.map(function(f){ return f.title; }).join(", ") || "none") + ".";
+      var title = follows[at].title;
+      removeFollow(at);
+      return 'Unfollowed "' + title + '". It can be put back with Undo on the Following tab.';
+    }
+  });
+}
 
 /* ---------- tabs ---------- */
 
