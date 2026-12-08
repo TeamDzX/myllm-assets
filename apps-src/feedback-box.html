@@ -12,59 +12,131 @@
 <style>
   :root{ color-scheme:light dark;
     --bg:var(--myllm-bg,#f2f2f7); --surface:var(--myllm-surface,#fff); --ink:var(--myllm-text,#111);
-    --muted:var(--myllm-muted,#8a8a8e); --line:var(--myllm-border,#e3e3e8); --acc:var(--myllm-accent,#0a84ff);
-    --fill:rgba(120,120,128,.12); --h:40;--grain:0.378112886658;}
+    --muted:var(--myllm-muted,#6d6d72); --line:var(--myllm-border,#e3e3e8); --acc:var(--myllm-accent,#0a84ff);
+    --fill:rgba(120,120,128,.10); --good:#1a8a3f; --bad:#d1342f;
+    --kc:#d99700; --kt:rgba(230,161,0,.13); --h:40;--grain:0.378112886658;}
   @media (prefers-color-scheme:dark){ :root{ --bg:var(--myllm-bg,#000); --surface:var(--myllm-surface,#1c1c1e);
-    --ink:var(--myllm-text,#f2f2f7); --muted:var(--myllm-muted,#8e8e93); --line:var(--myllm-border,#2c2c2e); --fill:rgba(120,120,128,.24); } }
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    --ink:var(--myllm-text,#f2f2f7); --muted:var(--myllm-muted,#98989f); --line:var(--myllm-border,#2c2c2e);
+    --fill:rgba(120,120,128,.22); --good:#34c759; --bad:#ff6b62; } }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ -webkit-text-size-adjust:100%; }
   body{ font-family:var(--myllm-font,-apple-system,system-ui,sans-serif); background:var(--bg); color:var(--ink);
-    max-width:640px; margin:0 auto; min-height:100dvh; font-size:15.5px; line-height:1.4;
-    padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-  @media (min-width:768px){ body{ max-width:760px; } }
+    min-height:100dvh; font-size:16px; line-height:1.4;
+    padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .wrap{ max-width:620px; margin:0 auto; }
   svg.i{ width:1.25em; height:1.25em; fill:currentColor; flex-shrink:0; }
-  button{ font:inherit; color:inherit; cursor:pointer; } button:active{ transform:scale(.97); }
+  button{ font:inherit; color:inherit; cursor:pointer; border:none; background:none; }
+  button:active, a.way:active{ transform:scale(.97); }
+  [hidden]{ display:none !important; }
 
-  .head{ display:flex; align-items:center; gap:12px; margin:2px 2px 12px; }
+  .head{ display:flex; align-items:center; gap:12px; margin:2px 2px 16px; }
   .tile{ display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;
     background:linear-gradient(145deg, hsl(var(--h) 90% 50%), hsl(calc(var(--h) - 22) 80% 40%)); }
-  .head .tile{ width:44px; height:44px; border-radius:13px; font-size:19px; }
+  .head .tile{ width:46px; height:46px; border-radius:14px; font-size:20px; }
   .head .ht{ flex:1; min-width:0; }
-  h1{ font-size:22px; font-weight:800; letter-spacing:-.01em; }
-  .head p{ font-size:13px; color:var(--muted); margin-top:1px; }
-  p.sub{ font-size:14px; color:var(--muted); margin:0 2px 14px; line-height:1.5; }
+  h1{ font-size:22px; font-weight:800; letter-spacing:-.015em; line-height:1.15; }
+  .head p{ font-size:13.5px; color:var(--muted); margin-top:2px; }
 
-  .card{ background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px; margin-bottom:12px; }
-  label{ display:flex; align-items:baseline; gap:8px; font-size:12px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:16px 2px 7px; }
-  label:first-child{ margin-top:0; }
-  input, textarea{ width:100%; font:inherit; font-size:16px; padding:12px; border-radius:12px;
-    border:1px solid var(--line); background:var(--bg); color:var(--ink); outline:none; }
-  input:focus, textarea:focus{ border-color:var(--acc); }
-  textarea{ min-height:120px; resize:vertical; line-height:1.45; }
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:12px; }
+  .lab{ display:flex; align-items:baseline; gap:8px; font-size:14px; font-weight:700; margin:18px 2px 8px; }
+  .card > .lab:first-child{ margin-top:0; }
+  .lab .opt{ font-weight:500; font-size:12.5px; color:var(--muted); }
+  .lab .end{ margin-left:auto; font-weight:600; font-size:13px; color:var(--acc); padding:2px 4px; }
+
+  /* the four kinds: each carries its own colour, and the chosen one tints the page a little */
   .kinds{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .kind{ min-height:52px; border:1px solid var(--line); background:var(--bg); border-radius:14px; padding:8px 10px; font-size:14px; font-weight:650;
-    display:flex; align-items:center; gap:9px; text-align:left; line-height:1.25; }
-  .kind .ki{ width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; font-size:15px; }
-  .kind[aria-pressed="true"]{ background:var(--acc); color:#fff; border-color:transparent; }
-  .kind[aria-pressed="true"] .ki{ background:rgba(255,255,255,.22) !important; }
-  .go{ width:100%; min-height:50px; border:none; border-radius:14px; margin-top:14px; font-size:16px; font-weight:700;
-    background:var(--acc); color:#fff; display:flex; align-items:center; justify-content:center; gap:8px; }
-  .go.ghost{ background:var(--bg); color:var(--ink); border:1px solid var(--line); margin-top:10px; }
-  .go[disabled]{ opacity:.45; }
-  .note{ font-size:12.5px; color:var(--muted); line-height:1.55; margin-top:12px; }
-  .note b{ color:var(--ink); font-weight:700; }
-  .msg{ display:flex; align-items:flex-start; gap:7px; font-size:13.5px; margin-top:10px; line-height:1.45; }
+  .kind{ min-height:54px; border:1.5px solid var(--line); background:var(--bg); border-radius:15px; padding:8px 10px;
+    font-size:14.5px; font-weight:650; display:flex; align-items:center; gap:10px; text-align:left; line-height:1.2;
+    transition:background .15s, border-color .15s; }
+  .kind .ki{ width:32px; height:32px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    color:#fff; flex-shrink:0; font-size:15px; background:var(--c); }
+  .kind[aria-checked="true"]{ border-color:var(--c); background:var(--t); }
+  .kind[data-k="idea"]{ --c:#d99700; --t:rgba(230,161,0,.13); }
+  .kind[data-k="bug"] { --c:#e5342f; --t:rgba(229,52,47,.11); }
+  .kind[data-k="app"] { --c:#6e5ce6; --t:rgba(110,92,230,.12); }
+  .kind[data-k="love"]{ --c:#1f9d55; --t:rgba(31,157,85,.12); }
+
+  input[type=text], textarea{ width:100%; font:inherit; font-size:16px; padding:12px 13px; border-radius:13px;
+    border:1.5px solid var(--line); background:var(--bg); color:var(--ink); outline:none; -webkit-appearance:none; appearance:none; }
+  input[type=text]:focus, textarea:focus{ border-color:var(--kc); }
+  ::placeholder{ color:var(--muted); opacity:.8; }
+  textarea{ min-height:132px; resize:none; line-height:1.45; display:block; }
+  #expected{ min-height:76px; }
+  .near{ font-size:12.5px; color:var(--muted); margin:6px 4px 0; text-align:right; font-variant-numeric:tabular-nums; }
+  .near:empty{ display:none; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:9px; }
+  .chip{ min-height:34px; padding:6px 13px; border-radius:17px; background:var(--fill); font-size:14px; font-weight:600; }
+  .chip[aria-pressed="true"]{ background:var(--kt); box-shadow:inset 0 0 0 1.5px var(--kc); }
+
+  .dev{ display:flex; align-items:center; gap:10px; margin:16px 2px 0; font-size:14px; color:var(--muted); line-height:1.35; }
+  .dev b{ color:var(--ink); font-weight:600; }
+  .dev input{ width:22px; height:22px; flex-shrink:0; accent-color:var(--acc); }
+
+  .go{ width:100%; min-height:52px; border-radius:15px; font-size:16.5px; font-weight:700;
+    background:var(--acc); color:#fff; display:flex; align-items:center; justify-content:center; gap:9px; }
+  .go.plain{ background:var(--fill); color:var(--ink); }
+  .hint{ font-size:13px; color:var(--muted); line-height:1.5; margin:9px 3px 0; }
+  .hint b{ color:var(--ink); font-weight:600; }
+  .ways{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; }
+  .ways.two{ grid-template-columns:repeat(2,1fr); }
+  .way{ min-height:60px; border-radius:14px; background:var(--fill); color:var(--ink); text-decoration:none;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:13px; font-weight:650; }
+  .way svg{ width:20px; height:20px; fill:currentColor; }
+  .addr{ display:flex; align-items:center; gap:8px; margin-top:14px; padding:10px 12px; border-radius:13px; background:var(--fill);
+    font-size:14px; width:100%; text-align:left; }
+  .addr span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .addr em{ font-style:normal; font-size:13px; font-weight:600; color:var(--acc); flex-shrink:0; }
+  details{ margin-top:14px; }
+  summary{ font-size:13.5px; font-weight:600; color:var(--acc); cursor:pointer; list-style:none; padding:4px 3px; }
+  summary::-webkit-details-marker{ display:none; }
+  summary::after{ content:" ›"; }
+  details[open] summary::after{ content:" ‹"; }
+  pre{ font-family:ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere;
+    background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:8px; }
+
+  .msg{ display:flex; align-items:flex-start; gap:7px; font-size:14px; margin-top:12px; line-height:1.45; }
   .msg:empty{ display:none; }
-  .msg svg{ width:16px; height:16px; margin-top:1px; }
-  .msg.warn{ color:#d1342f; }
-  .msg.ok{ color:#1a8a3f; }
-  @media (prefers-color-scheme:dark){ .msg.warn{ color:#ff6b62; } .msg.ok{ color:#34c759; } }
-  #out{ display:none; }
-  #pkg{ min-height:150px; font-family:ui-monospace,Menlo,monospace; font-size:13px; }
+  .msg svg{ width:17px; height:17px; margin-top:2px; flex-shrink:0; }
+  .msg.warn{ color:var(--bad); } .msg.ok{ color:var(--good); }
+  .msg button{ color:var(--acc); font-weight:700; margin-left:4px; }
+
+  h2{ font-size:19px; font-weight:800; letter-spacing:-.01em; }
+  .ask p{ font-size:14.5px; color:var(--muted); line-height:1.5; margin-top:6px; }
+  .ask p b{ color:var(--ink); font-weight:600; }
+  .pair{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px; }
+  .thanks{ text-align:center; padding:14px 4px 4px; }
+  .ring{ width:66px; height:66px; border-radius:50%; background:rgba(31,157,85,.14); color:var(--good);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 12px; }
+  .ring svg{ width:34px; height:34px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round;
+    stroke-dasharray:30; stroke-dashoffset:30; animation:draw .45s .1s ease-out forwards; }
+  @keyframes draw{ to{ stroke-dashoffset:0; } }
+  .thanks p{ font-size:14.5px; color:var(--muted); line-height:1.5; margin:6px auto 16px; max-width:34ch; }
+
+  .sent{ list-style:none; }
+  .sent li{ border-top:1px solid var(--line); }
+  .sent li:first-child{ border-top:none; }
+  .row{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:11px 2px; min-height:48px; }
+  .dot{ width:10px; height:10px; border-radius:50%; flex-shrink:0; background:var(--c,#999); }
+  .row .t{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
+  .row .d{ font-size:12.5px; color:var(--muted); flex-shrink:0; }
+  .more{ padding:0 2px 12px; }
+  .more pre{ margin-top:0; }
+  .more .pair{ margin-top:8px; }
+  .more .go{ min-height:42px; font-size:14.5px; }
+
   .privacy{ display:flex; gap:12px; align-items:flex-start; }
-  .privacy .tile{ width:36px; height:36px; border-radius:10px; font-size:16px; background:linear-gradient(145deg,#34c759,#1f8a45); }
-  .privacy .note{ margin-top:0; }
-  .count{ margin-left:auto; font-size:11px; color:var(--muted); text-transform:none; letter-spacing:0; font-weight:600; font-variant-numeric:tabular-nums; }
-  @media (prefers-reduced-motion:reduce){ button:active{ transform:none; } }
+  .privacy .tile{ width:36px; height:36px; border-radius:11px; font-size:16px; background:linear-gradient(145deg,#34c759,#1f8a45); }
+  .privacy p{ font-size:13px; color:var(--muted); line-height:1.55; }
+  .privacy b{ color:var(--ink); font-weight:700; display:block; font-size:14px; margin-bottom:2px; }
+
+  /* iPad and Mac: the note on the left, sent notes and the privacy promise beside it */
+  @media (min-width:900px){
+    .wrap{ max-width:1000px; }
+    .cols{ display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:16px; align-items:start; }
+    textarea{ min-height:170px; }
+  }
+  @media (prefers-reduced-motion:reduce){ button:active, a.way:active{ transform:none; } .ring svg{ animation:none; stroke-dashoffset:0; } .kind{ transition:none; } }
 
 /* myllm-fullscreen-v2 — MyLLM 5.6.2+ opens this app full screen; the ✕ is the way out. */
 .head .imm-acts{display:none;flex-shrink:0;margin-left:auto}
@@ -88,178 +160,450 @@ body.imm .imm-safe{display:block}
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M11.5 2.2a1 1 0 0 1 1 0l8 4.4a1 1 0 0 1 .5.9v9a1 1 0 0 1-.5.9l-8 4.4a1 1 0 0 1-1 0l-8-4.4a1 1 0 0 1-.5-.9v-9a1 1 0 0 1 .5-.9zM5 9.2v7.7l6 3.3v-7.7zm14 0l-6 3.3v7.7l6-3.3zM12 4.2L6.1 7.5 12 10.8l5.9-3.3z" fill="currentColor"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5l-1.3-1.2C5.9 15 3 12.3 3 8.9 3 6.2 5.1 4 7.8 4c1.6 0 3.1.8 4.2 2 1.1-1.2 2.6-2 4.2-2C18.9 4 21 6.2 21 8.9c0 3.4-2.9 6.1-7.7 10.4z" fill="currentColor"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.4 2.6a1 1 0 0 1 .2 1.1l-7.2 17a1 1 0 0 1-1.9-.1l-1.9-7.2-7.2-1.9a1 1 0 0 1-.1-1.9l17-7.2a1 1 0 0 1 1.1.2zM12.6 12.8l1.1 4.2 4.4-10.4z" fill="currentColor"/></symbol>
-  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 2.5h7.1c.7 0 1.3.3 1.8.7l4.4 4.4c.5.5.7 1.1.7 1.8v10.1a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4.5 19.5v-14A3 3 0 0 1 6.5 2.5zM8 12a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2zm0 4a1 1 0 0 0 0 2h5a1 1 0 0 0 0-2z" fill="currentColor"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v10a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.500 17V7A2.5 2.5 0 0 1 5 4.5zm-.3 2.6a1 1 0 0 0-1.1 1.6l7.800 5.300a1 1 0 0 0 1.200 0l7.800-5.300a1 1 0 1 0-1.100-1.600L12 11.900z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2.300a1 1 0 0 1 .7.300l3.500 3.500a1 1 0 0 1-1.400 1.400L13 5.700V14a1 1 0 0 1-2 0V5.700L9.200 7.500a1 1 0 0 1-1.400-1.400l3.500-3.500a1 1 0 0 1 .7-.300zM6.500 10H8a1 1 0 0 1 0 2H6.500a.5.5 0 0 0-.5.500v7c0 .300.200.500.500.500h11c.300 0 .500-.200.500-.500v-7a.5.5 0 0 0-.500-.500H16a1 1 0 0 1 0-2h1.500A2.500 2.500 0 0 1 20 12.500v7a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 19.500v-7A2.500 2.500 0 0 1 6.500 10z" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9.500 2.500h8A2.500 2.500 0 0 1 20 5v9a2.500 2.500 0 0 1-2.500 2.500H17V19a2.500 2.500 0 0 1-2.500 2.500h-8A2.500 2.500 0 0 1 4 19v-9a2.500 2.500 0 0 1 2.500-2.500H7V5a2.500 2.500 0 0 1 2.500-2.500zM9 7.500h5.500A2.500 2.500 0 0 1 17 10v4.500h.500c.300 0 .500-.200.500-.500V5a.500.500 0 0 0-.500-.500h-8A.500.500 0 0 0 9 5z" fill="currentColor"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-2 0V6.4l-7.3 7.3a1 1 0 0 1-1.4-1.4L17.6 5H14a1 1 0 0 1 0-2zM6.5 6H10a1 1 0 0 1 0 2H6.5a.5.5 0 0 0-.5.5v11c0 .3.2.5.5.5h11c.3 0 .5-.2.5-.5V14a1 1 0 0 1 2 0v3.5A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9A2.5 2.5 0 0 1 6.5 6z" fill="currentColor"/></symbol>
-  <symbol id="i-again" viewBox="0 0 24 24"><path d="M12 5V2.6a.6.6 0 0 0-1-.45L7.2 5.55a.6.6 0 0 0 0 .9L11 9.85a.6.6 0 0 0 1-.45V7a5.5 5.5 0 1 1-5.5 5.5 1 1 0 0 0-2 0A7.5 7.5 0 1 0 12 5z" fill="currentColor"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 2.5a4.5 4.5 0 0 1 4.5 4.5v2h.5A2.5 2.5 0 0 1 19.5 11.5v7A2.5 2.5 0 0 1 17 21H7a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 7 9h.5V7A4.5 4.5 0 0 1 12 2.5zm0 2A2.5 2.5 0 0 0 9.5 7v2h5V7A2.5 2.5 0 0 0 12 4.5z" fill="currentColor"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.6L19.2 7.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9a2 2 0 0 1 3.4 0l8 13.6a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1zm0 7.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" fill="currentColor"/></symbol>
 </defs></svg>
 
+<!-- An action the MyLLM assistant can invoke from chat ("tell the MyLLM team that…"). It only fills in a draft. -->
+<script type="application/myllm-actions">
+[{"name":"draft-feedback",
+  "description":"Put a note for the people who make MyLLM into the Feedback & Ideas app as a draft: an idea, a report of something broken, a request for a new app, or something the user likes. Use when the user asks to tell, report to, or send feedback to the MyLLM team or developers. Nothing is sent by this action: the user opens Feedback & Ideas and sends the note themselves.",
+  "parameters":{"text":"the note, kept in the user's own words","kind":"one of: idea, bug, app, love","about":"optional: the app or part of MyLLM it concerns, e.g. Chess, voice, the gallery"}}]
+</script>
+
+<div class="wrap">
 <div class="imm-safe"></div><div class="head">
   <div class="tile"><svg class="i"><use href="#i-bulb"/></svg></div>
-  <div class="ht"><h1>Feedback &amp; Ideas</h1><p>Tell us what to build next</p></div>
+  <div class="ht"><h1>Feedback &amp; Ideas</h1><p>Every note is read by a person.</p></div>
 <div class="imm-acts"><button type="button" aria-label="Close Feedback &amp; Ideas" onclick="myllmFSClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
-<p class="sub">Tell us what to build next, what's broken, or what you love. Write it here and send it whichever way suits you — nothing is uploaded on its own.</p>
 
-<div class="card">
-  <label>What is this?</label>
-  <div class="kinds">
-    <button class="kind" id="k-idea"  aria-pressed="true"  onclick="setKind('idea')"><span class="ki" style="background:#e6a100"><svg class="i"><use href="#i-bulb"/></svg></span>Idea</button>
-    <button class="kind" id="k-bug"   aria-pressed="false" onclick="setKind('bug')"><span class="ki" style="background:#e5342f"><svg class="i"><use href="#i-bug"/></svg></span>Something's broken</button>
-    <button class="kind" id="k-app"   aria-pressed="false" onclick="setKind('app')"><span class="ki" style="background:#6e5ce6"><svg class="i"><use href="#i-box"/></svg></span>App request</button>
-    <button class="kind" id="k-love"  aria-pressed="false" onclick="setKind('love')"><span class="ki" style="background:#1f9d55"><svg class="i"><use href="#i-heart"/></svg></span>Something I like</button>
+<div class="cols">
+<div class="col">
+  <div class="card" id="compose">
+    <div class="lab" id="kindLab">What kind of note is it?</div>
+    <div class="kinds" role="radiogroup" aria-labelledby="kindLab">
+      <button type="button" class="kind" role="radio" data-k="idea" aria-checked="true"><span class="ki"><svg class="i"><use href="#i-bulb"/></svg></span>An idea</button>
+      <button type="button" class="kind" role="radio" data-k="bug"  aria-checked="false"><span class="ki"><svg class="i"><use href="#i-bug"/></svg></span>Something's broken</button>
+      <button type="button" class="kind" role="radio" data-k="app"  aria-checked="false"><span class="ki"><svg class="i"><use href="#i-box"/></svg></span>An app I'd like</button>
+      <button type="button" class="kind" role="radio" data-k="love" aria-checked="false"><span class="ki"><svg class="i"><use href="#i-heart"/></svg></span>Something I like</button>
+    </div>
+
+    <label class="lab" for="body"><span id="bodyLabel">Your idea</span><button type="button" class="end" id="clearBtn" hidden>Clear</button></label>
+    <textarea id="body" maxlength="4000" placeholder="What should MyLLM do that it doesn't yet?"></textarea>
+    <div class="near" id="near"></div>
+
+    <div id="bugWrap" hidden>
+      <label class="lab" for="expected">What did you expect instead? <span class="opt">optional</span></label>
+      <textarea id="expected" maxlength="1500" placeholder="It helps us find the fault faster."></textarea>
+    </div>
+
+    <div id="aboutWrap">
+      <label class="lab" for="area">Which part of MyLLM? <span class="opt">optional</span></label>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" aria-pressed="false">Chat</button>
+        <button type="button" class="chip" aria-pressed="false">An app</button>
+        <button type="button" class="chip" aria-pressed="false">The gallery</button>
+        <button type="button" class="chip" aria-pressed="false">Voice</button>
+        <button type="button" class="chip" aria-pressed="false">Models</button>
+        <button type="button" class="chip" aria-pressed="false">Settings</button>
+      </div>
+      <input type="text" id="area" maxlength="80" placeholder="Or name it, e.g. Chess" autocomplete="off">
+    </div>
+
+    <label class="dev" id="devRow" hidden><input type="checkbox" id="dev"><span>Add my device to the note: <b id="devText"></b></span></label>
   </div>
 
-  <label for="area">Which app or part of MyLLM? <span class="count">optional</span></label>
-  <input id="area" placeholder="e.g. Chess, the springboard, voice mode" oninput="draft()">
+  <div class="card" id="send">
+    <div id="choices">
+      <button type="button" class="go" id="mainBtn"><svg class="i"><use id="mainIcon" href="#i-mail"/></svg><span id="mainText">Email it</span></button>
+      <p class="hint" id="mainHint"></p>
+      <div class="ways" id="ways">
+        <button type="button" class="way" id="shareBtn"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg>Share</button>
+        <button type="button" class="way" id="copyBtn"><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg>Copy</button>
+        <a class="way" id="ghLink" href="https://github.com/TeamDzX/myllm-assets/issues/new" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-ext"/></svg>GitHub</a>
+      </div>
+      <p class="hint">GitHub needs an account, and notes posted there are public.</p>
+      <div class="msg" id="msg" role="status"></div>
+      <details id="peek"><summary>See exactly what will be sent</summary><pre id="pkg"></pre></details>
+    </div>
 
-  <label id="bodyLabel" for="body">Your idea <span class="count" id="len">0</span></label>
-  <textarea id="body" placeholder="The more specific, the more useful." oninput="draft()"></textarea>
+    <div class="ask" id="confirm" hidden>
+      <h2>Did it send?</h2>
+      <p id="confText"></p>
+      <button type="button" class="addr" id="addrBtn"><span>MyLLM@opticell-limited.com</span><em id="addrEm">Copy address</em></button>
+      <div class="pair">
+        <button type="button" class="go" id="yesBtn">Yes, it's sent</button>
+        <button type="button" class="go plain" id="noBtn">Not yet</button>
+      </div>
+    </div>
 
-  <div id="bugWrap" style="display:none">
-    <label for="expected">What did you expect to happen instead?</label>
-    <textarea id="expected" style="min-height:70px" placeholder="Optional, but it helps a lot." oninput="draft()"></textarea>
+    <div class="thanks" id="thanks" hidden>
+      <div class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19.2 7.4"/></svg></div>
+      <h2>Thank you</h2>
+      <p>Your note is on its way. Not every one gets a reply, but each one is read and shapes what comes next.</p>
+      <button type="button" class="go plain" id="againBtn">Write another</button>
+    </div>
+  </div>
+</div>
+
+<div class="col">
+  <div class="card" id="sentCard" hidden>
+    <div class="lab">Notes you've sent</div>
+    <ul class="sent" id="sentList"></ul>
   </div>
 
-  <label for="contact">How should we reply? <span class="count">optional</span></label>
-  <input id="contact" placeholder="Email or handle — leave blank to stay anonymous" oninput="draft()">
-
-  <button class="go" onclick="build()"><svg class="i"><use href="#i-doc"/></svg><span>Prepare my feedback</span></button>
-  <div class="msg" id="msg"></div>
+  <div class="card privacy">
+    <div class="tile"><svg class="i"><use href="#i-lock"/></svg></div>
+    <p><b>Nothing leaves this device by itself.</b>This app has no internet access. It only writes the note, and the note travels when you send it, to where you choose. Your draft and the notes you've sent are kept on this device only.</p>
+  </div>
 </div>
-
-<div class="card" id="out">
-  <label>Ready to send</label>
-  <textarea id="pkg" readonly onclick="this.select()"></textarea>
-  <button class="go" id="shareBtn" onclick="share()"><svg class="i"><use href="#i-send"/></svg><span>Send it (email, Messages…)</span></button>
-  <button class="go ghost" onclick="openIssue()"><svg class="i"><use href="#i-ext"/></svg><span>Post it on GitHub instead</span></button>
-  <button class="go ghost" onclick="reset()"><svg class="i"><use href="#i-again"/></svg><span>Clear and start again</span></button>
-  <p class="note">Send to <b>MyLLM@opticell-limited.com</b>, or open an issue at <b>github.com/TeamDzX/myllm-assets</b>. Every message is read by a human — you may not get a reply to each one, but it all feeds the roadmap.</p>
 </div>
-
-<div class="card privacy">
-  <div class="tile"><svg class="i"><use href="#i-lock"/></svg></div>
-  <p class="note"><b>Nothing leaves your phone by itself.</b> This app has no internet access at all — it only builds the text above. It travels only when you tap send, and only to where you choose. Your draft is saved on-device so you don't lose it.</p>
 </div>
 
 <script>
 /* Deliberately network-free. A suggestion box that displays nobody else's words
-   needs no server, no account and no moderation — and it keeps the app clear of
+   needs no server, no account and no moderation, and it keeps the app clear of
    the user-generated-content rules that a public board would trigger. Everything
-   here is composed locally and handed to the share sheet. */
+   here is composed locally and handed to Mail, the share sheet or the clipboard. */
 
+var TO = "MyLLM@opticell-limited.com";
+var ISSUES = "https://github.com/TeamDzX/myllm-assets/issues/new";
 var KINDS = {
-  idea: { label:"Idea",           body:"Your idea",              hint:"The more specific, the more useful." },
-  bug:  { label:"Bug report",     body:"What happened?",         hint:"What you did, and what went wrong." },
-  app:  { label:"App request",    body:"What should it do?",     hint:"Describe the app you wish existed." },
-  love: { label:"Positive note",  body:"What's working well?",   hint:"Tell us what you like — it guides us too." }
+  idea: { label:"Idea",          body:"Your idea",            hint:"What should MyLLM do that it doesn't yet?", c:"#d99700", t:"rgba(230,161,0,.13)" },
+  bug:  { label:"Bug report",    body:"What went wrong?",     hint:"What you were doing, and what happened.",   c:"#e5342f", t:"rgba(229,52,47,.11)" },
+  app:  { label:"App request",   body:"What should it do?",   hint:"Describe the app you wish existed.",        c:"#6e5ce6", t:"rgba(110,92,230,.12)" },
+  love: { label:"Something I like", body:"What do you like?", hint:"Knowing what works tells us what to keep.", c:"#1f9d55", t:"rgba(31,157,85,.12)" }
 };
-var kind = "idea";
-var KEY = "feedbackDraft";
+var KEY = "feedbackDraft", SENT_KEY = "feedbackSent", MAX_SENT = 30;
+var kind = "idea", devTouched = false, sentNotes = [], openRow = -1, lastVia = "", undoDraft = null;
+var onAndroid = !!window.Android || /Android/i.test(navigator.userAgent || "");
 
 function el(id){ return document.getElementById(id); }
-function haptic(k){ if(window.myllmHaptic){ try{ myllmHaptic(k||'light'); }catch(_){} } }
-function say(text, cls){
+function haptic(k){ if (window.myllmHaptic){ try{ myllmHaptic(k || "light"); }catch(_){} } }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); }
+
+function say(text, cls, actLabel, act){
   var m = el("msg"); m.className = "msg" + (cls ? " " + cls : "");
   m.innerHTML = "";
   if (!text) return;
-  if (cls) m.innerHTML = '<svg><use href="#i-' + (cls === "warn" ? "warn" : "check") + '"/></svg>';
+  if (cls) m.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-' + (cls === "warn" ? "warn" : "check") + '"/></svg>';
   var s = document.createElement("span"); s.textContent = text; m.appendChild(s);
+  if (actLabel){
+    var b = document.createElement("button"); b.type = "button"; b.textContent = actLabel; b.onclick = act; s.appendChild(b);
+  }
 }
 
-function setKind(k){
+/* ---- which device, in words a person would use ---- */
+function deviceText(){
+  var u = navigator.userAgent || "", m;
+  if ((m = u.match(/Android\s([\d.]+)/))) return "Android " + m[1] + (/Mobile/.test(u) ? " phone" : " tablet");
+  if ((m = u.match(/iPhone OS (\d+)[_.](\d+)/))) return "iPhone, iOS " + m[1] + "." + m[2];
+  if ((m = u.match(/iPad; CPU OS (\d+)[_.](\d+)/))) return "iPad, iPadOS " + m[1] + "." + m[2];
+  if (/Macintosh/.test(u)) return (navigator.maxTouchPoints > 1) ? "iPad" : "Mac";
+  return "";
+}
+var DEVICE = deviceText();
+
+/* ---- the form ---- */
+function setKind(k, quiet){
+  if (!KINDS[k]) k = "idea";
   kind = k;
-  Object.keys(KINDS).forEach(function(key){
-    el("k-" + key).setAttribute("aria-pressed", String(key === k));
-  });
-  el("bodyLabel").innerHTML = KINDS[k].body + ' <span class="count" id="len">' + el("body").value.length + '</span>';
+  var all = document.querySelectorAll(".kind");
+  for (var i = 0; i < all.length; i++) all[i].setAttribute("aria-checked", String(all[i].getAttribute("data-k") === k));
+  document.documentElement.style.setProperty("--kc", KINDS[k].c);
+  document.documentElement.style.setProperty("--kt", KINDS[k].t);
+  el("bodyLabel").textContent = KINDS[k].body;
   el("body").placeholder = KINDS[k].hint;
-  el("bugWrap").style.display = (k === "bug") ? "block" : "none";
-  haptic("light");
-  draft();
+  el("bugWrap").hidden = (k !== "bug");
+  el("aboutWrap").hidden = (k === "app");
+  if (!devTouched) el("dev").checked = (k === "bug");
+  if (!quiet){ haptic("selection"); changed(); }
 }
 
-/* ---- draft persistence (async storage, with a web-preview fallback) ---- */
-function snapshot(){
-  return { kind:kind, area:el("area").value, body:el("body").value,
-           expected:el("expected").value, contact:el("contact").value };
+function syncChips(){
+  var v = el("area").value.trim().toLowerCase(), chips = el("chips").children;
+  for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", String(chips[i].textContent.toLowerCase() === v));
 }
+
+function grow(t){ t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 3, Math.round(window.innerHeight * 0.55)) + "px"; }
+
+function fields(){
+  return { kind:kind, body:el("body").value.trim(), expected:(kind === "bug") ? el("expected").value.trim() : "",
+           area:(kind === "app") ? "" : el("area").value.trim(), dev:(el("dev").checked && DEVICE) ? DEVICE : "" };
+}
+
+/* The note exactly as it will arrive. One function, so the preview cannot differ from what is sent. */
+function compose(f){
+  var lines = [KINDS[f.kind].label + (f.area ? ", about " + f.area : ""), "", f.body];
+  if (f.expected){ lines.push("", "Expected instead:", f.expected); }
+  lines.push("", "Sent from Feedback & Ideas in MyLLM" + (f.dev ? " on " + f.dev : ""));
+  return lines.join("\n");
+}
+function subject(f){ return "MyLLM feedback: " + KINDS[f.kind].label + (f.area ? " (" + f.area + ")" : ""); }
+
+function issueURL(f){
+  var title = "[" + KINDS[f.kind].label + "] " + (f.area || clip(f.body, 60) || "MyLLM");
+  var text = compose(f), cut = "\n\n(The note was too long for a link. Please paste the rest.)";
+  var base = ISSUES + "?title=" + encodeURIComponent(title) + "&body=";
+  while (encodeURIComponent(text).length > 6000) text = text.slice(0, Math.floor(text.length * 0.9));
+  if (text !== compose(f)) text += cut;
+  return base + encodeURIComponent(text);
+}
+function clip(s, n){ s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; }
+
+function refresh(){
+  var f = fields(), n = el("body").value.length;
+  el("pkg").textContent = f.body ? compose(f) : "Write your note above and it appears here, word for word.";
+  el("near").textContent = n > 3600 ? (n + " of 4000 characters") : "";
+  el("clearBtn").hidden = !(el("body").value || el("expected").value || el("area").value);
+  el("ghLink").href = f.body ? issueURL(f) : ISSUES;
+  syncChips();
+}
+
 var saveTimer = null;
-function draft(){
-  var n = el("len"); if (n) n.textContent = el("body").value.length;
+function changed(){
+  refresh();
+  if (el("msg").className.indexOf("warn") >= 0) say("");
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(function(){ persist(snapshot()); }, 400);
+  saveTimer = setTimeout(saveDraft, 350);
 }
-async function persist(obj){
-  var s = JSON.stringify(obj);
-  try{ if(window.myllmStorage){ await myllmStorage.setItem(KEY, s); return; } }catch(e){}
-  try{ localStorage.setItem(KEY, s); }catch(e){}
+function snapshot(){
+  return { kind:kind, area:el("area").value, body:el("body").value, expected:el("expected").value,
+           dev:el("dev").checked, devTouched:devTouched };
 }
-async function restore(){
-  var raw = null;
-  try{ if(window.myllmStorage){ raw = await myllmStorage.getItem(KEY); } }catch(e){}
-  if(!raw){ try{ raw = localStorage.getItem(KEY); }catch(e){} }
-  if(!raw) return;
-  var d; try{ d = JSON.parse(raw); }catch(e){ return; }
-  el("area").value     = d.area     || "";
-  el("body").value     = d.body     || "";
-  el("expected").value = d.expected || "";
-  el("contact").value  = d.contact  || "";
-  setKind(d.kind && KINDS[d.kind] ? d.kind : "idea");
+function load(d){
+  d = d || {};
+  el("area").value = d.area || ""; el("body").value = d.body || ""; el("expected").value = d.expected || "";
+  devTouched = !!d.devTouched;
+  if (devTouched) el("dev").checked = !!d.dev;
+  setKind(d.kind, true);
+  grow(el("body")); grow(el("expected"));
+  refresh();
 }
 
-/* ---- compose ---- */
-function build(){
-  var body = el("body").value.trim();
-  if (body.length < 10){
-    haptic("light");
-    say("Add a little more detail first — a sentence or two is plenty.", "warn");
-    el("body").focus();
-    return;
+/* ---- storage: MyLLM's own, and memory only when previewed in a browser ---- */
+var mem = {};
+async function put(k, v){ try{ if (window.myllmStorage){ await myllmStorage.setItem(k, v); return; } }catch(e){} mem[k] = v; }
+async function get(k){ try{ if (window.myllmStorage){ return await myllmStorage.getItem(k); } }catch(e){} return mem[k] || null; }
+function saveDraft(){ clearTimeout(saveTimer); return put(KEY, JSON.stringify(snapshot())); }
+function saveSent(){ return put(SENT_KEY, JSON.stringify(sentNotes)); }
+function parse(raw, fallback){ try{ var v = JSON.parse(raw); return v == null ? fallback : v; }catch(e){ return fallback; } }
+
+/* ---- sending ---- */
+function ready(){
+  if (el("body").value.trim().length >= 3) return true;
+  haptic("light");
+  say("Write your note first. A sentence is plenty.", "warn");
+  el("body").focus();
+  return false;
+}
+
+function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return oldCopy(text); });
   }
-  var lines = [];
-  lines.push("MyLLM feedback — " + KINDS[kind].label);
-  lines.push("");
-  if (el("area").value.trim()) lines.push("About: " + el("area").value.trim());
-  lines.push("");
-  lines.push(body);
-  if (kind === "bug" && el("expected").value.trim()){
-    lines.push("");
-    lines.push("Expected instead:");
-    lines.push(el("expected").value.trim());
-  }
-  lines.push("");
-  lines.push("Reply to: " + (el("contact").value.trim() || "(no reply needed)"));
-  el("pkg").value = lines.join("\n");
-  el("out").style.display = "block";
-  el("shareBtn").style.display = window.myllmShare ? "flex" : "none";
-  say("Ready — now choose how to send it.", "ok");
+  return Promise.resolve(oldCopy(text));
+}
+function oldCopy(text){
+  var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", "");
+  t.style.cssText = "position:fixed;left:-999px;top:0;opacity:0"; document.body.appendChild(t);
+  t.select(); t.setSelectionRange(0, text.length);
+  var ok = false; try{ ok = document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(t); return ok;
+}
+
+var ASK = {
+  mail:   "Mail should have opened with your note written and our address filled in. Press <b>Send</b> there.",
+  share:  "Choose Mail, or the app you email with, and send the note to the address below.",
+  copy:   "Your note is copied. Paste it into an email to the address below.",
+  github: "GitHub should have opened with your note filled in. Press <b>Submit new issue</b> there."
+};
+function asked(via){
+  lastVia = via;
+  saveDraft();
+  el("confText").innerHTML = ASK[via];
+  el("addrBtn").hidden = (via === "mail" || via === "github");
+  el("addrEm").textContent = "Copy address";
+  show("confirm");
+}
+function show(which){
+  ["choices", "confirm", "thanks"].forEach(function(id){ el(id).hidden = (id !== which); });
+  el("compose").style.opacity = (which === "choices") ? "" : ".55";
+  el("compose").style.pointerEvents = (which === "choices") ? "" : "none";
+  el("compose").hidden = (which === "thanks");   /* the thanks stand alone, at the top */
+  if (which === "confirm") el("send").scrollIntoView({ block:"nearest" });
+  if (which === "thanks") window.scrollTo(0, 0);
+}
+
+function sendMail(){
+  if (!ready()) return;
+  var f = fields();
+  haptic("light");
+  try{ window.open("mailto:" + TO + "?subject=" + encodeURIComponent(subject(f)) + "&body=" + encodeURIComponent(compose(f))); }catch(e){}
+  asked("mail");
+}
+function sendShare(){
+  if (!ready()) return;
+  haptic("light");
+  /* myllmShare takes the text itself, a string. Anything else arrives as "[object Object]". */
+  try{ var p = myllmShare("To: " + TO + "\n\n" + compose(fields())); if (p && p.catch) p.catch(function(){}); }catch(e){}
+  asked("share");
+}
+function sendCopy(){
+  if (!ready()) return;
+  copyText(compose(fields())).then(function(ok){
+    if (!ok){ say("Copying isn't available here. Open the note below, select it and copy it by hand.", "warn"); el("peek").open = true; return; }
+    haptic("success");
+    asked("copy");
+  });
+}
+function sendGitHub(ev){
+  if (!ready()){ ev.preventDefault(); return; }
+  el("ghLink").href = issueURL(fields());
+  haptic("light");
+  setTimeout(function(){ asked("github"); }, 0);
+}
+
+function itSent(){
+  var f = fields();
+  sentNotes.unshift({ at:Date.now(), kind:f.kind, first:clip(f.body, 90), text:compose(f), via:lastVia, draft:snapshot() });
+  if (sentNotes.length > MAX_SENT) sentNotes.length = MAX_SENT;
+  saveSent();
+  devTouched = false;
+  load({ kind:"idea" });
+  saveDraft();
+  openRow = -1; renderSent();
   haptic("success");
-  el("out").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  show("thanks");
+}
+function notYet(){
+  show("choices");
+  say("Your note is still here. Try another way: Copy puts it on the clipboard for any email app.", "ok");
 }
 
-function share(){
-  if (window.myllmShare){ try{ myllmShare({ text: el("pkg").value }); }catch(_){} }
+function clearDraft(){
+  undoDraft = snapshot();
+  devTouched = false;
+  load({ kind:kind });
+  saveDraft();
   haptic("light");
+  say("Cleared.", "ok", "Undo", function(){ if (undoDraft){ load(undoDraft); undoDraft = null; saveDraft(); say(""); } });
 }
 
-function openIssue(){
-  haptic("light");
-  var title = encodeURIComponent("[" + KINDS[kind].label + "] " + (el("area").value.trim() || "MyLLM"));
-  window.open("https://github.com/TeamDzX/myllm-assets/issues/new?title=" + title);
+/* ---- notes already sent ---- */
+function day(ms){
+  var d = new Date(ms), now = new Date();
+  var opts = { day:"numeric", month:"short" }; if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+  try{ return d.toLocaleDateString(undefined, opts); }catch(e){ return d.toDateString(); }
 }
-
-function reset(){
-  el("area").value = ""; el("body").value = ""; el("expected").value = ""; el("contact").value = "";
-  el("pkg").value = ""; el("out").style.display = "none";
-  setKind("idea");
-  persist(snapshot());
-  say("Cleared.", "ok");
-  haptic("light");
+function renderSent(){
+  el("sentCard").hidden = !sentNotes.length;
+  el("sentList").innerHTML = sentNotes.map(function(n, i){
+    var k = KINDS[n.kind] || KINDS.idea, open = (i === openRow);
+    return '<li><button type="button" class="row" data-i="' + i + '" aria-expanded="' + open + '">' +
+      '<span class="dot" style="--c:' + k.c + '"></span><span class="t">' + esc(n.first || k.label) + '</span>' +
+      '<span class="d">' + esc(day(n.at)) + '</span></button>' +
+      (open ? '<div class="more"><pre>' + esc(n.text || "") + '</pre><div class="pair">' +
+        '<button type="button" class="go plain" data-again="' + i + '">Write it again</button>' +
+        '<button type="button" class="go plain" data-del="' + i + '">Remove</button></div></div>' : '') + '</li>';
+  }).join("");
 }
+el("sentList").addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if (!b) return;
+  if (b.hasAttribute("data-i")){ var i = +b.getAttribute("data-i"); openRow = (openRow === i) ? -1 : i; renderSent(); return; }
+  if (b.hasAttribute("data-del")){ sentNotes.splice(+b.getAttribute("data-del"), 1); openRow = -1; saveSent(); renderSent(); haptic("light"); return; }
+  if (b.hasAttribute("data-again")){
+    var n = sentNotes[+b.getAttribute("data-again")]; if (!n) return;
+    show("choices");
+    if (el("body").value.trim()){ say("Finish or clear the note you're writing first.", "warn"); el("send").scrollIntoView({ block:"nearest" }); return; }
+    load(n.draft || { kind:n.kind, body:n.first });
+    saveDraft(); say("");
+    el("compose").scrollIntoView({ block:"start" });
+  }
+});
 
-restore();
+/* ---- wiring ---- */
+document.querySelector(".kinds").addEventListener("click", function(ev){
+  var b = ev.target.closest(".kind"); if (b) setKind(b.getAttribute("data-k"));
+});
+el("chips").addEventListener("click", function(ev){
+  var b = ev.target.closest(".chip"); if (!b) return;
+  el("area").value = (b.getAttribute("aria-pressed") === "true") ? "" : b.textContent;
+  haptic("selection"); changed();
+});
+["body", "expected"].forEach(function(id){ el(id).addEventListener("input", function(){ grow(this); changed(); }); });
+el("area").addEventListener("input", changed);
+el("dev").addEventListener("change", function(){ devTouched = true; changed(); });
+el("clearBtn").addEventListener("click", function(ev){ ev.preventDefault(); clearDraft(); });
+el("copyBtn").addEventListener("click", sendCopy);
+el("shareBtn").addEventListener("click", sendShare);
+el("ghLink").addEventListener("click", sendGitHub);
+el("yesBtn").addEventListener("click", itSent);
+el("noBtn").addEventListener("click", notYet);
+el("againBtn").addEventListener("click", function(){ show("choices"); say(""); el("body").focus(); });
+el("addrBtn").addEventListener("click", function(){
+  copyText(TO).then(function(ok){ el("addrEm").textContent = ok ? "Copied" : "Hold to copy"; if (ok) haptic("success"); });
+});
+
+/* How to send depends on what this device can do. Mail opens through a new-window request on
+   iPhone, iPad and Mac. Android's app view cannot open a mail link, so there the share sheet leads. */
+(function(){
+  var canShare = !!window.myllmShare, mailFirst = !onAndroid;
+  if (mailFirst){
+    el("mainBtn").addEventListener("click", sendMail);
+    el("mainHint").innerHTML = "Opens Mail with your note written and our address filled in. Nothing is sent until you press Send there.";
+    if (!canShare){ el("shareBtn").hidden = true; el("ways").className = "ways two"; }
+  } else if (canShare){
+    el("mainIcon").setAttribute("href", "#i-send"); el("mainText").textContent = "Send it";
+    el("mainBtn").addEventListener("click", sendShare);
+    el("mainHint").innerHTML = "Choose the app you email with and send it to <b>" + TO + "</b>. The address is at the top of the note.";
+    el("shareBtn").hidden = true; el("ways").className = "ways two";
+  } else {
+    el("mainIcon").setAttribute("href", "#i-copy"); el("mainText").textContent = "Copy my note";
+    el("mainBtn").addEventListener("click", sendCopy);
+    el("mainHint").innerHTML = "Then paste it into an email to <b>" + TO + "</b>.";
+    el("shareBtn").hidden = true; el("copyBtn").hidden = true; el("ways").className = "ways two";
+  }
+  if (DEVICE){ el("devText").textContent = DEVICE; el("devRow").hidden = false; }
+})();
+
+/* ---- start ---- */
+var started = (async function(){
+  setKind("idea", true); refresh();
+  sentNotes = parse(await get(SENT_KEY), []);
+  if (!Array.isArray(sentNotes)) sentNotes = [];
+  renderSent();
+  var d = parse(await get(KEY), null);
+  if (d && !el("body").value) load(d);
+})();
+document.addEventListener("visibilitychange", function(){ if (document.hidden) saveDraft(); });
+
+/* ---- the assistant can start a note; only the person can send it ---- */
+if (window.myllmIntent && myllmIntent.receive){
+  myllmIntent.receive(function(intent){
+    var a = intent && intent.action, d = (intent && intent.data) || {};
+    if (a !== "draft-feedback") return;
+    var text = String(d.text || d.note || "").trim().slice(0, 4000);
+    if (!text) return "No draft was made: the draft-feedback action needs the note's text.";
+    return started.then(function(){
+      if (el("body").value.trim() && el("body").value.trim() !== text){
+        return "No draft was made: Feedback & Ideas already holds an unfinished note. Ask the user to open the app and send or clear that one first.";
+      }
+      var k = String(d.kind || "idea").toLowerCase(); if (!KINDS[k]) k = "idea";
+      devTouched = false;
+      load({ kind:k, body:text, area:String(d.about || "").trim().slice(0, 80) });
+      show("choices"); say("");
+      return saveDraft().then(function(){
+        return "The note is now a draft in Feedback & Ideas (" + KINDS[k].label + "). It has NOT been sent. Tell the user to open Feedback & Ideas, read it over and tap " + (onAndroid ? "Send it" : "Email it") + ".";
+      });
+    });
+  });
+}
 
 /* myllm-fullscreen-v2 — full screen where MyLLM can also close the app for us
    (myllmClose, 5.6.2+): full screen hides MyLLM's Done, and a page with no way
