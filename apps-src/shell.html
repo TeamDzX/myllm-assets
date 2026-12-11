@@ -110,6 +110,32 @@
   .edfoot #edPos{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .edkeys{display:flex;gap:5px;flex:none}
   .edkeys button{padding:4px 9px;font-size:12px}
+  /* ---- v19 ---- */
+  /* something you can tap into the prompt: an example, a recipe, a help topic */
+  .try{color:var(--green);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-decoration-color:var(--focus);text-underline-offset:3px}
+  /* one command's output: it can fold when long, and be copied whole */
+  .blk{position:relative}
+  .blk.folded{max-height:calc(1.55em * 24);overflow:hidden}
+  .unfold{position:absolute;left:0;right:0;bottom:0;padding:30px 0 4px;border:0;background:linear-gradient(transparent,var(--bg) 62%);
+          color:var(--blue);font:inherit;text-align:left;cursor:pointer}
+  .unfold::after{content:attr(data-label)}
+  .bcopy{position:absolute;top:0;right:0;width:28px;height:26px;display:grid;place-items:center;border:1px solid var(--line);
+         border-radius:7px;background:var(--bg);color:var(--dim);padding:0;opacity:.85;cursor:pointer}
+  .bcopy svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .bcopy.done{color:var(--green);border-color:var(--focus)}
+  .tapcopy{font:inherit;border-radius:8px;border:1px solid var(--focus);background:var(--chip);color:var(--green);padding:6px 12px;margin:2px 0;cursor:pointer}
+  .tour{border-left:2px solid var(--amber);padding-left:9px;margin:8px 0;color:var(--hi)}
+  .tour b{color:var(--amber);font-weight:650}
+  .chip.tourc{color:var(--amber);border-color:var(--amber)}
+  form.searching{border-color:var(--amber)}
+  /* less: a long text, full screen, a page at a time */
+  #pg{position:fixed;left:0;right:0;top:0;height:100dvh;z-index:20;background:var(--bg);display:flex;flex-direction:column;
+      padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  #pg[hidden]{display:none}
+  #pgText{flex:1;min-height:0;overflow:auto;padding:12px 14px;white-space:pre-wrap;word-break:break-word;outline:0;-webkit-overflow-scrolling:touch}
+  #pgText .pghit{background:var(--youbg);box-shadow:-14px 0 0 var(--youbg),14px 0 0 var(--youbg)}
+  #pgFind{flex:none;width:9.5em;font:inherit;font-size:12.5px;border-radius:8px;border:1px solid var(--line2);background:var(--chip);color:var(--fg);padding:5px 9px;outline:0}
+  #pgFind:focus{border-color:var(--focus)}
   /* the files pane: only where there is room for it (a Mac, an iPad) */
   #pane{display:none}
   @media (min-width:900px){
@@ -129,6 +155,16 @@
 </style><style>:root{--build-id:"301f85fd18";--grain:0.993312008399;}</style>
 </head>
 <body>
+
+<!-- What the MyLLM assistant can ask Shell to do from chat. Reading runs at once; a change waits here for the person's y. -->
+<script type="application/myllm-actions">
+[{"name":"shell-run",
+  "description":"Run one command in the Shell app, in the user's shared workspace. A command that only reads (ls, tree, cat, head, tail, grep, find, du, stat, wc, diff) runs at once and its output is returned. A command that changes anything (mv, rm, mkdir, write, cp, a redirect with >) is NOT run: it is put in Shell, where the user approves it by typing y. Use when the user asks for something to be done in Shell or at the command line.",
+  "parameters":{"command":"the command line, e.g.  ls -t notes   or   mv notes/march.md archive/","folder":"optional: the folder to run it in, from the top of the workspace, e.g. notes"}},
+ {"name":"shell-script",
+  "description":"Offer one of the user's saved Shell scripts to run. Shell shows the script's commands and waits for the user to approve with y; nothing runs before that. Use when the user asks to run a Shell script by name.",
+  "parameters":{"name":"the script file, e.g. weekly.sh","arguments":"optional: words handed to the script as $1 $2, separated by spaces"}}]
+</script>
 
 <header>
   <b>Shell</b>
@@ -303,7 +339,7 @@ var batchId = null;      /* set while an approved batch runs, so undo reverses a
 var batchWhy = '';       /* v15: the reason given for that batch, kept in the log */
 var RC = '.shellrc';     /* optional startup script, in the workspace root */
 var ASK_MAX = 8000;      /* how much material one `ask` may carry; a small on-device model has a small window */
-var VERBS = ['ls','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','ask','dictate','open','share','echo','test','set','unset','zip','unzip','checksum','dupes','get','nano','scan','look','photo','each','continue','save','pin','unpin','tile','chat','remember','size','theme','pane','mkdir','mv','cp','write','replace','edit','rm','rmdir','undo','log','revert','trash','restore','alias','unalias','mark','sh','cd','pwd','clear','help'];
+var VERBS = ['ls','tree','cat','head','tail','sed','stat','find','grep','diff','jq','wc','sort','uniq','cut','tr','paste','comm','awk','xargs','man','changes','preview','date','info','scratch','versions','history','du','ask','dictate','open','share','echo','test','set','unset','zip','unzip','checksum','dupes','get','nano','scan','look','photo','each','continue','save','pin','unpin','tile','chat','remember','size','theme','pane','mkdir','mv','cp','write','replace','edit','rm','rmdir','undo','log','revert','trash','restore','alias','unalias','mark','sh','cd','pwd','clear','help','tour','recipes','copy','less','transcript'];
 var KNOWN = VERBS.concat(['dir', 'curl']);   /* everything the switch below answers to */
 function inTrash(path){ return path === TRASH || path.indexOf(TRASH + '/') === 0; }
 /* v12 (#9): the assistant's scratch space. Hidden like .trash, always at the
@@ -374,111 +410,133 @@ async function paintPrompt(){
    terminal ~78 characters wide; this one is ~44 on a phone, so every line wrapped
    and the list read as rubble. A command and its description, each on its own
    line, never wraps raggedly however long the description gets. */
-var HELP = [
-  ['ls [-R] [path]', 'list a folder (-R for the whole tree)'],
-  ['tree [path]', 'same as ls -R'],
-  ['cat <path>', 'print a file'],
-  ['head [-n N] <path>', 'the first N lines (default 20)'],
-  ['tail [-n N] <path>', 'the last N lines'],
-  ['stat <path>', 'size, modified, type'],
-  ['ls -t / ls -S', 'newest first / biggest first'],
-  ['sed -n 40,80p <path>', 'just lines 40 to 80'],
-  ['find <glob>', 'match filenames, e.g. find *.json'],
-  ['find -mtime -7', 'changed in the last 7 days'],
-  ['find -newer <path>', 'changed since that file'],
-  ['find -size +10k', 'bigger than 10 KB (-type d: folders)'],
-  ['grep <text> [path]', 'search inside files (-l for names)'],
-  ['grep -n -C 2 -v -c', 'numbers, context, non-matches, counts'],
-  ['grep -o -m 5 -w', 'match only, first 5, whole words'],
-  ['--include=*.md', 'grep only those (--exclude-dir=x)'],
-  ['grep /re?gex/', 'a pattern (or -E); -s matches case'],
-  ['diff <a> <b>', 'what changed between two files'],
-  ['diff <path>@2', 'version 2 against now'],
-  ['jq .a.b <path>', 'pull a value out of JSON'],
-  ['jq ".list[] | .name"', 'each name in a list (also keys)'],
-  ['wc [-l] <path>', 'count lines, words, characters'],
-  ['sort [-r -n -k N]', 'sort lines (reverse, numbers, field)'],
-  ['uniq [-c]', 'fold repeats, with counts'],
-  ['cut -d , -f 2', 'pick fields (or -c 1-20)'],
-  ['awk \'{print $2}\'', 'columns (-F , for commas)'],
-  ['tr a-z A-Z', 'change characters (-d deletes)'],
-  ['paste a b / comm a b', 'side by side / what they share'],
-  ['… | xargs head -n 3', 'run a command on piped paths'],
-  ['du', 'space used per folder'],
-  ['check apps/<app>.html', 'open a saved app unseen, report errors'],
-  ['checksum <path>   dupes', 'a file\'s SHA-256 / files held twice'],
-  '',  ['name=value   $name', 'a variable ($DATE, $PWD are built in)'],
-  ['$(command)', 'its output, dropped into the line'],
-  ['for f in *.md; do … $f; done', 'the same commands for each file'],
-  ['if test -e a.md; then …; fi', 'only when it holds (else … too)'],
-  ['sh <path> a b', 'a script with $1 $2 (loops, tests)'],
-  ['echo <text>   set', 'print text / list your variables'],
-  ['each *.md <command>', 'one command over many files'],
-  ['each *.md ask "sum up"', 'the model on each, paced; resumes'],
-  '',
-  ['nano <path>', 'edit a file in a full-screen editor'],
-  ['zip <folder>   unzip <a.zip>', 'pack / unpack (unzip -l lists)'],
-  ['get <url>', 'a web page as text (-o saves a file)'],
-  ['scan   photo   look "…"', 'scan text / save a picture / ask one'],
-  ['pin <command>', 'a one-tap button for it (unpin N)'],
-  ['… | tile "label"', "show a line on Shell's tile"],
-  ['… | chat   remember "…"', 'to the MyLLM chat / to its memory'],
-  '',
-
-  ['a ; b   a && b', 'one after another / only if a worked'],
-  ['sh <path>', 'run a file of commands (asks first)'],
-  '',
-  ['ask "<question>"', 'ask MyLLM; pipe a file in to work on it'],
-  ['dictate', 'speak instead of typing'],
-  ['open <path>', 'open the file in another app'],
-  ['share <path>', 'send the file out through iOS'],
-  '',
-  ['a | b', 'send a\'s output into b'],
-  ['', 'cat, head, tail, grep, ask all read one'],
-  ['> <path>', 'put the output in a file'],
-  ['>> <path>', 'add it to the end of one instead'],
-  '',
-  ['mkdir <path>', 'create a folder'],
-  ['mv <from> <to>', 'move or rename (-f replaces)'],
-  ['write <path> <text>', 'replace a file with that text'],
-  ['replace <p> "old" "new"', 'swap text in a file (-1: first only)'],
-  ['edit <p> 3-5 "text"', 'change lines 3 to 5 (5+ inserts)'],
-  ['cp <from> <to>', 'copy a file or folder (-f replaces)'],
-  ['rm <path>', 'move a file to .trash'],
-  ['rmdir <path>', 'move a folder to .trash'],
-  ['rm -p / rmdir -p', 'delete for good; asks first'],
-  ['undo', 'reverse your last change (or batch)'],
-  ['log', 'recent changes, kept between visits'],
-  ['trash', 'what is in .trash'],
-  ['restore <path>', 'put something back from .trash'],
-  ['trash empty', 'delete all of it for good; asks first'],
-  ['versions <path>', 'previous versions of a file'],
-  ['revert <path> [N]', 'put version N back (1 = newest)'],
-  '',
-  ['history', 'the commands you have typed'],
-  ['!!', 'run the last one again'],
-  ['!5   !gr', 'number 5, or the last one starting gr'],
-  ['alias ll "ls -R"', 'make a shortcut'],
-  ['alias / unalias ll', 'list them / remove one'],
-  ['.shellrc', 'its lines run when Shell opens'],
-  ['cd <path>', 'change directory (cd .. goes up)'],
-  ['cd -', 'back to the previous folder'],
-  ['mark work', 'save this folder as @work'],
-  ['cd @work   ls @work', 'use it anywhere in a path'],
-  ['mark / mark -d work', 'list them / forget one'],
-  ['ls -a', 'show .trash too'],
-  ['clear', 'clear the screen'],
-  ['help', 'this list'],
-  ['man <command>', 'its exact flags'],
-  ['changes', 'what is new in Shell'],
-  ['preview <change>', 'what a change would do, safely'],
-  ['date   info', 'the time / the workspace at a glance'],
-  ['scratch [clear]', "the assistant's notes (no approval)"],
-  ['continue', 'let MyLLM carry on where it paused'],
-  ['save <name>', 'keep the commands it ran as a script'],
-  ['size 16   theme light', 'text size / dark, light or auto'],
-  ['pane', 'the files list beside a wide window'],
-  '',
+/* v19: the same rows as before, sorted into topics.  help  lists the topics,
+   help <topic>  shows one,  help <word>  searches,  help all  is the old long list. */
+var HELP_TOPICS = [
+  { key: "look", title: "Look around", about: "list and read files", eg: ["ls -t", "tree -L 2"], rows: [
+    ['ls [-R] [path]', 'list a folder (-R for the whole tree)'],
+    ['tree [path]', 'same as ls -R'],
+    ['cat <path>', 'print a file'],
+    ['head [-n N] <path>', 'the first N lines (default 20)'],
+    ['tail [-n N] <path>', 'the last N lines'],
+    ['stat <path>', 'size, modified, type'],
+    ['ls -t / ls -S', 'newest first / biggest first'],
+    ['sed -n 40,80p <path>', 'just lines 40 to 80'],
+    ['du', 'space used per folder'],
+    ['cd <path>', 'change directory (cd .. goes up)'],
+    ['cd -', 'back to the previous folder'],
+    ['mark work', 'save this folder as @work'],
+    ['cd @work   ls @work', 'use it anywhere in a path'],
+    ['mark / mark -d work', 'list them / forget one'],
+    ['ls -a', 'show .trash too'],
+    ['date   info', 'the time / the workspace at a glance'],
+    ['less <path>', 'a long file, a screen at a time']
+  ] },
+  { key: "search", title: "Find things", about: "by name, or by what is inside", eg: ["find -mtime -7", "grep -n todo"], rows: [
+    ['find <glob>', 'match filenames, e.g. find *.json'],
+    ['find -mtime -7', 'changed in the last 7 days'],
+    ['find -newer <path>', 'changed since that file'],
+    ['find -size +10k', 'bigger than 10 KB (-type d: folders)'],
+    ['grep <text> [path]', 'search inside files (-l for names)'],
+    ['grep -n -C 2 -v -c', 'numbers, context, non-matches, counts'],
+    ['grep -o -m 5 -w', 'match only, first 5, whole words'],
+    ['--include=*.md', 'grep only those (--exclude-dir=x)'],
+    ['grep /re?gex/', 'a pattern (or -E); -s matches case'],
+    ['checksum <path>   dupes', 'a file\'s SHA-256 / files held twice']
+  ] },
+  { key: "text", title: "Work with text", about: "pipes, sort, count, copy", eg: ["ls -R | wc -l", "ls -t | head -n 5 | copy"], rows: [
+    ['diff <a> <b>', 'what changed between two files'],
+    ['diff <path>@2', 'version 2 against now'],
+    ['jq .a.b <path>', 'pull a value out of JSON'],
+    ['jq ".list[] | .name"', 'each name in a list (also keys)'],
+    ['wc [-l] <path>', 'count lines, words, characters'],
+    ['sort [-r -n -k N]', 'sort lines (reverse, numbers, field)'],
+    ['uniq [-c]', 'fold repeats, with counts'],
+    ['cut -d , -f 2', 'pick fields (or -c 1-20)'],
+    ['awk \'{print $2}\'', 'columns (-F , for commas)'],
+    ['tr a-z A-Z', 'change characters (-d deletes)'],
+    ['paste a b / comm a b', 'side by side / what they share'],
+    ['… | xargs head -n 3', 'run a command on piped paths'],
+    ['a | b', 'send a\'s output into b'],
+    ['', 'cat, head, tail, grep, ask all read one'],
+    ['> <path>', 'put the output in a file'],
+    ['>> <path>', 'add it to the end of one instead'],
+    ['… | copy   copy <path>', 'to the clipboard (copy: last output)'],
+    ['paste', 'what is on the clipboard'],
+    ['… | less', 'page through long output'],
+    ['transcript > file.md', 'keep what is on the screen']
+  ] },
+  { key: "change", title: "Change things", about: "write, move, delete, undo", eg: ["log", "trash"], rows: [
+    ['nano <path>', 'edit a file in a full-screen editor'],
+    ['zip <folder>   unzip <a.zip>', 'pack / unpack (unzip -l lists)'],
+    ['mkdir <path>', 'create a folder'],
+    ['mv <from> <to>', 'move or rename (-f replaces)'],
+    ['write <path> <text>', 'replace a file with that text'],
+    ['replace <p> "old" "new"', 'swap text in a file (-1: first only)'],
+    ['edit <p> 3-5 "text"', 'change lines 3 to 5 (5+ inserts)'],
+    ['cp <from> <to>', 'copy a file or folder (-f replaces)'],
+    ['rm <path>', 'move a file to .trash'],
+    ['rmdir <path>', 'move a folder to .trash'],
+    ['rm -p / rmdir -p', 'delete for good; asks first'],
+    ['undo', 'reverse your last change (or batch)'],
+    ['log', 'recent changes, kept between visits'],
+    ['trash', 'what is in .trash'],
+    ['restore <path>', 'put something back from .trash'],
+    ['trash empty', 'delete all of it for good; asks first'],
+    ['versions <path>', 'previous versions of a file'],
+    ['revert <path> [N]', 'put version N back (1 = newest)'],
+    ['preview <change>', 'what a change would do, safely']
+  ] },
+  { key: "ask", title: "Ask MyLLM", about: "questions, and ask as a command", eg: ["what is in this folder?"], rows: [
+    ['… | chat   remember "…"', 'to the MyLLM chat / to its memory'],
+    ['ask "<question>"', 'ask MyLLM; pipe a file in to work on it'],
+    ['dictate', 'speak instead of typing'],
+    ['scratch [clear]', "the assistant's notes (no approval)"],
+    ['continue', 'let MyLLM carry on where it paused'],
+    ['save <name>', 'keep the commands it ran as a script']
+  ] },
+  { key: "script", title: "Repeat yourself", about: "variables, loops, scripts, pins", eg: ["set", "pin ls -t"], rows: [
+    ['name=value   $name', 'a variable ($DATE, $PWD are built in)'],
+    ['$(command)', 'its output, dropped into the line'],
+    ['for f in *.md; do … $f; done', 'the same commands for each file'],
+    ['if test -e a.md; then …; fi', 'only when it holds (else … too)'],
+    ['sh <path> a b', 'a script with $1 $2 (loops, tests)'],
+    ['echo <text>   set', 'print text / list your variables'],
+    ['each *.md <command>', 'one command over many files'],
+    ['each *.md ask "sum up"', 'the model on each, paced; resumes'],
+    ['pin <command>', 'a one-tap button for it (unpin N)'],
+    ['a ; b   a && b', 'one after another / only if a worked'],
+    ['sh <path>', 'run a file of commands (asks first)'],
+    ['alias ll "ls -R"', 'make a shortcut'],
+    ['alias / unalias ll', 'list them / remove one'],
+    ['.shellrc', 'its lines run when Shell opens']
+  ] },
+  { key: "device", title: "Reach outside", about: "web, camera, share, other apps", eg: ["get example.com"], rows: [
+    ['check apps/<app>.html', 'open a saved app unseen, report errors'],
+    ['get <url>', 'a web page as text (-o saves a file)'],
+    ['scan   photo   look "…"', 'scan text / save a picture / ask one'],
+    ['… | tile "label"', "show a line on Shell's tile"],
+    ['open <path>', 'open the file in another app'],
+    ['share <path>', 'send the file out through iOS']
+  ] },
+  { key: "shell", title: "Shell itself", about: "history, looks, help", eg: ["history", "recipes"], rows: [
+    ['history', 'the commands you have typed'],
+    ['!!', 'run the last one again'],
+    ['!5   !gr', 'number 5, or the last one starting gr'],
+    ['clear', 'clear the screen'],
+    ['help', 'the topics (help all: every command)'],
+    ['man <command>', 'its exact flags'],
+    ['changes', 'what is new in Shell'],
+    ['size 16   theme light', 'text size / dark, light or auto'],
+    ['pane', 'the files list beside a wide window'],
+    ['tour', 'a one-minute walk round, with samples'],
+    ['recipes', 'useful things to do, ready to run'],
+    ['help <word>', 'search this help, e.g. help undo']
+  ] }
+];
+var HELP = [];
+HELP_TOPICS.forEach(function(t){ HELP.push(t.title.toUpperCase()); t.rows.forEach(function(r){ HELP.push(r); }); HELP.push(''); });
+HELP = HELP.concat([
   'Anything else is a question for MyLLM. It',
   'can run the read-only commands above to',
   'answer, and asks before changing anything,',
@@ -486,12 +544,35 @@ var HELP = [
   '',
   'Try:',
   'cat notes.md | ask "sum this up" > out.md'
-];
-function helpHTML(){
-  return HELP.map(function(row){
-    if (typeof row === 'string') return row ? '<span class="dim">' + esc(row) + '</span>' : '';
-    return '<span class="cmd">' + esc(row[0]) + '</span>\n<span class="dim">   ' + esc(row[1]) + '</span>';
-  }).join('\n');
+]);
+function escAttr(t){ return esc(t).replace(/"/g, '&quot;'); }
+/* Something to tap into the prompt. */
+function tryHTML(cmd, label){ return '<span class="try" data-cmd="' + escAttr(cmd) + '">' + esc(label == null ? cmd : label) + '</span>'; }
+function helpRow(row){
+  if (typeof row === 'string') return row ? '<span class="dim">' + esc(row) + '</span>' : '';
+  return '<span class="cmd">' + esc(row[0]) + '</span>\n<span class="dim">   ' + esc(row[1]) + '</span>';
+}
+function helpHTML(){ return HELP.map(helpRow).join('\n'); }
+/* Bare  help : eight topics instead of a hundred rows. Each one taps into the prompt. */
+function helpIndexHTML(){
+  return HELP_TOPICS.map(function(t){
+    return tryHTML('help ' + t.key) + '\n<span class="dim">   ' + esc(t.about) + '</span>';
+  }).concat([
+    tryHTML('help all') + '\n<span class="dim">   every command, in one list</span>',
+    '<span class="cmd">help &lt;word&gt;</span>\n<span class="dim">   search, e.g. help undo</span>',
+    '',
+    '<span class="dim">New here?  </span>' + tryHTML('tour') + '<span class="dim">  shows you round.</span>',
+    tryHTML('recipes') + '<span class="dim">  lists useful things to do.</span>'
+  ]).join('\n');
+}
+function helpTopicHTML(t){
+  return ['<span class="dim">' + esc(t.title.toUpperCase()) + '</span>'].concat(t.rows.map(helpRow))
+    .concat(['', '<span class="dim">Try:</span>']).concat(t.eg.map(function(e){ return tryHTML(e); })).join('\n');
+}
+function helpSearch(word){
+  var w = word.toLowerCase(), hits = [];
+  HELP_TOPICS.forEach(function(t){ t.rows.forEach(function(r){ if ((r[0] + ' ' + r[1]).toLowerCase().indexOf(w) >= 0) hits.push(r); }); });
+  return hits;
 }
 
 
@@ -506,6 +587,65 @@ var quiet = false;
 var captureHadError = false;   /* did this capture print anything in red? */
 var lastCaptureError = false;  /* ...read by the caller straight after captureOf */
 
+/* v19: what one command prints is kept together, so it can fold when it runs
+   long and be copied in one tap. Between commands there is no block and print
+   goes straight to the screen, as it always did. */
+var curBlock = null, lastBlockText = '', FOLD_AT = 60;
+function sinkEl(){
+  if (!curBlock) return out;
+  if (!curBlock.parentNode){ curBlock.innerHTML = ''; out.appendChild(curBlock); }   /* clear ran mid-command */
+  return curBlock;
+}
+function openBlock(){ curBlock = document.createElement('div'); curBlock.className = 'blk'; out.appendChild(curBlock); }
+function blockText(b){
+  var parts = [];
+  for (var i = 0; i < b.children.length; i++){ var c = b.children[i]; if (c.tagName !== 'BUTTON') parts.push(c.textContent); }
+  return parts.join('\n').replace(/\n+$/, '');
+}
+var COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+function closeBlock(foldable, keepLast){
+  var b = curBlock; curBlock = null;
+  if (!b || !b.parentNode) return;
+  if (!b.children.length){ out.removeChild(b); return; }
+  var text = blockText(b), nLines = text.split('\n').length;
+  if (!keepLast && text) lastBlockText = text;
+  if (foldable && nLines > FOLD_AT){
+    b.classList.add('folded');
+    var m = document.createElement('button'); m.type = 'button'; m.className = 'unfold';
+    m.setAttribute('data-label', 'show all ' + nLines + ' lines'); m.setAttribute('aria-label', 'Show all ' + nLines + ' lines');
+    b.appendChild(m);
+  }
+  if (nLines >= 3 && !b.querySelector('.tapcopy')){
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'bcopy'; c.setAttribute('aria-label', 'Copy this output');
+    c.innerHTML = COPY_ICON; b.appendChild(c);
+  }
+  /* More than a screenful: leave its first line in view, under the command, not its last. */
+  if (b.offsetHeight > out.clientHeight - 40) out.scrollTop = Math.max(0, b.offsetTop - out.offsetTop - 34);
+  else out.scrollTop = out.scrollHeight;
+}
+/* The clipboard. A phone only lets a page write to it straight after a tap or a
+   key press, and a pipeline may have been running for a while by then: when the
+   quiet way is refused, a button holding the text takes the tap instead. */
+function clipWriteOld(text){
+  var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', '');
+  t.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0'; document.body.appendChild(t);
+  var had = document.activeElement;
+  t.select(); try { t.setSelectionRange(0, text.length); } catch(e){}
+  var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+  document.body.removeChild(t);
+  try { if (had && had.focus) had.focus(); } catch(e){}
+  return ok;
+}
+function clipWrite(text){
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return clipWriteOld(text); });
+  } catch(e){}
+  return Promise.resolve(clipWriteOld(text));
+}
+var heldCopy = '';
+function sizeOfText(t){ var n = t.split('\n').length; return n > 1 ? n + ' lines' : t.length + ' characters'; }
+
 function print(text, cls){
   if (capture !== null){
     capture.push(String(text));
@@ -515,7 +655,7 @@ function print(text, cls){
   var d = document.createElement('div');
   if (cls) d.className = cls;
   d.innerHTML = esc(text);
-  out.appendChild(d);
+  sinkEl().appendChild(d);
   out.scrollTop = out.scrollHeight;
 }
 function printHTML(html){
@@ -526,7 +666,7 @@ function printHTML(html){
   if (quiet) return;
   var d = document.createElement('div');
   d.innerHTML = html;
-  out.appendChild(d);
+  sinkEl().appendChild(d);
   out.scrollTop = out.scrollHeight;
 }
 /* On screen only: never captured, never piped, removable. For "asking\u2026",
@@ -534,7 +674,7 @@ function printHTML(html){
 function status(text){
   var d = document.createElement('div');
   d.className = 'dim'; d.textContent = text;
-  out.appendChild(d); out.scrollTop = out.scrollHeight;
+  sinkEl().appendChild(d); out.scrollTop = out.scrollHeight;
   return d;
 }
 function unstatus(d){ if (d && d.parentNode) d.parentNode.removeChild(d); }
@@ -809,6 +949,8 @@ async function loadState(){
   try { var us = JSON.parse(await store.getItem(UNDO_KEY) || '[]'); if (Array.isArray(us)) undoStack = us.slice(-30); } catch(e){}
   try { var mk = JSON.parse(await store.getItem(MARK_KEY) || '{}'); if (mk && typeof mk === 'object') marks = mk; } catch(e){}
   try { var pn = JSON.parse(await store.getItem(PIN_KEY) || '[]'); if (Array.isArray(pn)) PINS = pn.filter(function(x){ return x && typeof x.cmd === 'string'; }).slice(0, 12); } catch(e){}
+  /* v19: a first visit is one with nothing of Shell's in storage at all. */
+  try { firstVisit = !(await store.getItem(SEEN_KEY)) && !cmdHistory.length && !undoStack.length && !changeLog.length; store.setItem(SEEN_KEY, '1'); } catch(e){}
   try { var lk = JSON.parse(await store.getItem(LOOK_KEY) || 'null'); if (lk && typeof lk === 'object'){ if (+lk.size) LOOKS.size = Math.max(11, Math.min(22, +lk.size)); if (['dark', 'light', 'auto'].indexOf(lk.theme) >= 0) LOOKS.theme = lk.theme; LOOKS.pane = lk.pane !== false; } } catch(e){}
   hIndex = cmdHistory.length;
 }
@@ -1012,6 +1154,11 @@ function pathHTML(p, label){ return '<span class="path" data-path="' + esc(p) + 
 /* ---------- man pages: the exact flags each command takes ----------
    Kept beside the code they describe, so a flag added there is a line added here. */
 var MAN = {
+  tour: ['tour  a one-minute walk round: it makes a small folder named tour with three sample files,', 'then shows one command at a time — tap it, press return, and the next one appears', 'tour end  stops and moves the sample folder to .trash'],
+  recipes: ['recipes  useful things to do, each with the command that does it — tap one to put it in the prompt', 'recipes 3  puts number 3 in the prompt'],
+  copy: ['… | copy  puts what was piped in on the clipboard', 'copy <file>  the file\'s text      copy  (alone) what the last command printed', 'when the device will not let a page copy unasked, a  Tap to copy  button appears instead'],
+  less: ['less <file>   … | less   full screen, a page at a time', 'space / b  page down / up    g / G  top / bottom    /  find    n  next match    q  close'],
+  transcript: ['transcript > session.md  keeps what is on the screen in a file', 'transcript | copy  to the clipboard      transcript share  out through the share sheet'],
   ls: ['ls [path]   ls -R / tree   ls -a (show .trash)', '-t newest first   -S biggest first', '-l long: type, readable size, modified, name (folders: total + file count)', 'tree -L N  only N levels deep'],
   tree: ['tree [path] [-L N]  — the whole tree, or N levels'],
   cat: ['cat <path…>  (several paths or a glob: a header per file)', 'reads stdin when given no path'],
@@ -1028,7 +1175,7 @@ var MAN = {
   uniq: ['uniq [-c] [-d]  folds repeated NEIGHBOURS (sort first)  -c counts  -d repeats only'],
   cut: ['cut -d X -f 1,3 | -f 2-4   cut -c 1-20   (tab-separated by default)'],
   tr: ['tr <from> <to>   tr -d <chars>   tr -s <chars>   ranges like a-z, and \\n \\t'],
-  paste: ['paste <a> <b>  side by side (tab; -d , for commas)   paste -s  one line per file'],
+  paste: ['paste <a> <b>  side by side (tab; -d , for commas)   paste -s  one line per file', 'paste  (nothing after it) prints the clipboard:  paste > note.md   paste | grep word'],
   comm: ['comm <a> <b>  only-in-a | only-in-b | both (sorted)  -12 common only  -23 only in a'],
   awk: ["awk [-F X] '[/regex/] {print $1, $3}'   $0 line  $NF last field  NF  NR  \"text\"", 'print is all this awk does'],
   xargs: ['… | xargs <command>  runs it on the paths that came down the pipe', 'e.g.  grep -l TODO notes | xargs head -n 5   find *.md | xargs wc -l'],
@@ -1059,7 +1206,7 @@ var MAN = {
   cd: ['cd <path>   cd ..   cd /   cd -  (previous folder)   cd @mark'],
   pwd: ['pwd  where you are'],
   clear: ['clear  the screen'],
-  help: ['help  every command   man <command>  its flags   changes  what is new'],
+  help: ['help  the topics   help <topic>  one of them   help <word>  search, e.g. help undo', 'help all  every command   man <command>  its flags   changes  what is new'],
   man: ['man <command>  the flags a command takes'],
   changes: ['changes  what is new in Shell, newest first'],
   preview: ['preview <write|replace|edit|mv|cp|rm|rmdir|mkdir …>  what it WOULD do — the diff, the moves, clashes, missing files', 'changes nothing; the assistant can run it before proposing'],
@@ -1093,6 +1240,14 @@ var MAN = {
   check: ['check apps/<app>.html  open a saved app out of sight and report errors (with line numbers) or a blank screen', 'apps/ holds your saved MyLLMos apps (MyLLM 5.9.7+): read, grep, edit, replace, undo, versions, revert — create, delete and rename stay in MyLLMos']
 };
 var CHANGES = [
+  'Shell v19 (11 Dec 2026)',
+  '  tour: a one-minute walk round with sample files · recipes: useful things to do, ready to run',
+  '  help lists topics; help <word> searches; a mistyped command asks "did you mean" instead of going to MyLLM',
+  '  with the AI off, a question gets the commands that would answer it',
+  '  copy and paste: … | copy, copy <file>, paste; a copy button on each output',
+  '  long output folds (show all N lines) · less: a pager with find · transcript > file keeps the screen',
+  '  keyboard: Tab completes, Ctrl-C stops, Ctrl-L clears, Ctrl-R searches history, Esc empties the line',
+  '  from chat, MyLLM can run a read-only command here, or leave a change waiting for your y',
   'Shell v18 (3 Dec 2026)',
   '  variables, $(command), for … do … done and if … then … fi — at the prompt and in scripts (sh x.sh a b)',
   '  each <files> <command>: one command over many files; with ask it paces itself and can resume',
@@ -1544,7 +1699,22 @@ async function run(line){
     return EXTRA[verb]({ line: line, sin: sin, argv: raw, ops: ops, flags: flags, longs: longs, snap: snap, all: lastSnap || snap, target: target });
 
   switch (verb){
-    case 'help': printHTML(helpHTML()); return;
+    case 'help': {
+      if (sin == null && !isCommandLine(line)) return agent(line);   /* "help me find my notes" is a question */
+      var hw = raw.join(' ').trim().toLowerCase();
+      if (!hw) return printHTML(helpIndexHTML());
+      if (hw === 'all') return printHTML(helpHTML());
+      var hTopic = HELP_TOPICS.filter(function(t){ return t.key === hw; })[0];
+      if (hTopic) return printHTML(helpTopicHTML(hTopic));
+      var hHits = helpSearch(hw);
+      if (hHits.length){
+        printHTML(hHits.slice(0, 30).map(helpRow).join('\n'));
+        if (MAN[hw]) printHTML('<span class="dim">exact flags:  </span>' + tryHTML('man ' + hw));
+        return;
+      }
+      if (MAN[hw]) return print(MAN[hw].join('\n'));
+      return printHTML('<span class="dim">nothing in help mentions "' + esc(hw) + '".  </span>' + tryHTML('help') + '<span class="dim">  lists the topics</span>');
+    }
     case 'clear': out.innerHTML = ''; return;
     case 'pwd': print('/' + cwd, 'dim'); return;
     case 'check': {
@@ -1920,6 +2090,14 @@ async function run(line){
     }
 
     case 'paste': {
+      /* v19: with nothing after it and nothing piped in, it is the clipboard. */
+      if (sin == null && !raw.length){
+        try {
+          var clipText = await navigator.clipboard.readText();
+          if (!clipText) return print('the clipboard is empty', 'dim');
+          return print(String(clipText).replace(/\r\n?/g, '\n').replace(/\n+$/, ''));
+        } catch(e){ return print('Shell cannot read the clipboard here. Paste into the prompt instead.', 'err'); }
+      }
       /* paste a b — side by side, tab between (-d X);  paste -s — one line per file */
       var po = parseOpts(raw, 'd');
       var pd = po.vals.d == null ? '\t' : po.vals.d === '\\t' ? '\t' : po.vals.d;
@@ -2312,7 +2490,14 @@ async function run(line){
       if (verb === 'cp') return copyOne(snap, ops, flags);
       if (ops.length < 2) return print('mv needs a source and a destination', 'err');
       var to = resolve(ops[1]);
+      /* v19: a destination that is a folder (or ends in /) means "into it", as
+         everywhere else. It used to answer "already exists", or make a file by
+         the folder's name. */
+      var toTop = to === '' && /^(\/|\.\.?\/?|(\.\.\/)+(\.\.)?)$/.test(ops[1]);
+      if ((toTop || (to && (/\/$/.test(ops[1]) || snap.folders.indexOf(to) >= 0))) && to !== target)
+        to = (to ? to + '/' : '') + target.split('/').pop();
       if (!to) return print('mv needs a destination name', 'err');
+      if (to === target) return print(target + ' is already there', 'dim');
       /* Checked here, not left to the store: a missing source used to "move"
          nothing and report success, which a batch would sail past. */
       if (!snap.files.some(function(x){ return x.path === target; }) && snap.folders.indexOf(target) < 0)
@@ -2872,6 +3057,10 @@ function memoryText(keep){
 async function agent(question, resume){
   if (!window.myllmAsk){
     print('AI is off for apps — turn on "Allow apps to use the AI" in MyLLMos settings.', 'err');
+    /* v19: a question cannot be answered, but the commands that would answer it still work. */
+    var offSug = suggestFor(question);
+    printHTML('<span class="dim">Commands still work without it. For this, try:</span>\n' + offSug.map(function(x){
+      return '  ' + tryHTML(x[0]) + '<span class="dim">   ' + esc(x[1]) + '</span>'; }).join('\n'));
     return;
   }
   /* The listing goes to the MODEL only. It used to be printed on screen with
@@ -3299,6 +3488,12 @@ function looksLikeCommand(first, line){
     case 'unpin': return /^\d+$/.test(rest);
     case 'pin': return true;
     case 'photo': return toks.length <= 1;
+    /* v19 */
+    case 'help': return !rest || (toks.length === 1 && ['me', 'please', 'us', 'needed', 'wanted', 'now'].indexOf(rest.toLowerCase()) < 0);
+    case 'tour': return !rest || /^(end|stop|off|again)$/i.test(rest);
+    case 'recipes': return !rest || /^\d+$/.test(rest);
+    case 'copy': case 'less': return toks.length <= 1;
+    case 'transcript': return !rest || /^share$/i.test(rest);
     case 'tile': return true;
   }
   return true;
@@ -3500,6 +3695,96 @@ function eachParts(line){
 }
 
 var EXTRA = {
+  /* ---- v19 ---- */
+  /* … | copy  ·  copy <file>  ·  copy alone = what the last command printed */
+  copy: async function(c){
+    var text;
+    if (c.sin != null) text = c.sin;
+    else if (c.ops.length){
+      var cp0 = resolve(c.ops[0]);
+      text = await files.read(cp0);
+      if (text == null) return print('No such file: ' + cp0, 'err');
+    }
+    else {
+      text = lastBlockText;
+      if (!text) return print('nothing to copy yet. Pipe something in:  ls | copy   or name a file:  copy notes.md', 'err');
+    }
+    text = String(text).replace(/\n+$/, '');
+    if (!text) return print('nothing to copy: that was empty', 'dim');
+    if (await clipWrite(text)){ haptic('success'); return print('copied ' + sizeOfText(text), 'ok'); }
+    heldCopy = text;
+    printHTML('<button type="button" class="tapcopy">Tap to copy ' + sizeOfText(text) + '</button>');
+  },
+
+  /* less <file>  ·  … | less : full screen, a page at a time, with find */
+  less: async function(c){
+    var text, name;
+    if (c.sin != null){ text = c.sin; name = 'piped text'; }
+    else if (c.ops.length){
+      var lp = resolve(c.ops[0]);
+      text = await files.read(lp);
+      if (text == null) return print('No such file: ' + lp, 'err');
+      name = lp;
+    }
+    else return print('less <file>  —  or pipe something in:  grep -n todo | less', 'err');
+    if (capture !== null) return print(text);   /* on its way to a pipe, a file or the assistant: pass it through */
+    await openPager(name, String(text));
+  },
+
+  /* transcript > file · transcript | copy · transcript share */
+  transcript: function(c){
+    var text = screenText();
+    if (!text) return print('the screen is empty', 'dim');
+    if ((c.argv[0] || '').toLowerCase() === 'share'){
+      if (!window.myllmShare) return print('Sharing needs a newer MyLLM build. Use  transcript > session.md  instead.', 'err');
+      try { var sp = myllmShare(text); if (sp && sp.catch) sp.catch(function(){}); } catch(e){}
+      return print('handed ' + sizeOfText(text) + ' to the share sheet', 'ok');
+    }
+    if (capture === null){
+      print('What is on the screen is ' + sizeOfText(text) + '. Keep it with one of:', 'dim');
+      return printHTML('  ' + tryHTML('transcript > session.md') + '\n  ' + tryHTML('transcript | copy') + '\n  ' + tryHTML('transcript share'));
+    }
+    return print(text);
+  },
+
+  recipes: function(c){
+    var list = recipeList(c.all), n = parseInt(c.argv[0], 10);
+    if (n){
+      var r = list[n - 1];
+      if (!r) return print('there are ' + list.length + ' recipes:  recipes  lists them', 'err');
+      if (capture === null){ setInput(r.c); return print('in the prompt: change the names to yours, then press return', 'dim'); }
+      return print(r.c);
+    }
+    var ai = !!window.myllmAsk;
+    printHTML('<span class="dim">Tap one to put it in the prompt, change the names, press return.</span>\n' + list.map(function(r, i){
+      return '<span class="dim">' + (i < 9 ? ' ' : '') + (i + 1) + '  </span>' + esc(r.t) + (r.ai && !ai ? '<span class="dim">  (needs the AI switched on)</span>' : '') + '\n    ' + tryHTML(r.c);
+    }).join('\n'));
+  },
+
+  tour: async function(c){
+    var word = (c.argv[0] || '').toLowerCase();
+    if (word === 'end' || word === 'stop' || word === 'off'){
+      TOUR = null;
+      if (c.all.folders.indexOf(TOUR_DIR) >= 0 && c.all.files.some(function(f){ return f.path === TOUR_DIR + '/notes.md'; })){
+        await run('rmdir /' + TOUR_DIR);
+        print('The sample folder is in .trash. Your own files were never touched.', 'dim');
+      } else print('the tour is over', 'dim');
+      return renderChips();
+    }
+    var mine = c.all.files.some(function(f){ return f.path === TOUR_DIR + '/notes.md'; });
+    if (!mine && (c.all.folders.indexOf(TOUR_DIR) >= 0 || c.all.files.some(function(f){ return f.path === TOUR_DIR; })))
+      return print('There is already something named tour here, so the samples were not made. Rename it, then try again.', 'err');
+    var made = [];
+    for (var tp in TOUR_FILES) if (!c.all.files.some(function(f){ return f.path === tp; })){ await files.write(tp, TOUR_FILES[tp]); made.push(tp); }
+    if (made.length) rememberMade(made, 'the tour made its sample folder');
+    if (cwd){ prevCwd = cwd; cwd = ''; }
+    await snapshot(false);
+    TOUR = { step: 0 };
+    printHTML('<div class="tour"><b>The tour</b>  A folder named tour now holds three small sample files.\nSix short steps. Stop whenever you like with  ' + tryHTML('tour end') + '</div>');
+    tourShow();
+    paintPrompt(); renderChips();
+  },
+
   echo: function(c){
     if (!c.argv.length && c.sin != null) return print(c.sin);
     return print(c.argv.join(' '));
@@ -3962,11 +4247,323 @@ async function showOpened(path){
   renderChips();
 }
 
+/* ================= v19: first run, typos, recipes, pager, keys, actions ================= */
+var SEEN_KEY = 'shell.seen';
+var firstVisit = false;        /* nothing of Shell's in storage yet: say hello properly */
+
+/* ---- the tour ---- */
+var TOUR = null;               /* { step } while it runs; this visit only */
+var TOUR_DIR = 'tour';
+var TOUR_FILES = {
+  'tour/notes.md': '# Notes\n\nDentist on Tuesday at 3.\nAsk Sam about the tide times.\nIdea: a herb box by the kitchen window.\n',
+  'tour/shopping.md': '# Shopping\n\n- milk\n- oat biscuits\n- compost\n- twine\n',
+  'tour/trip/plan.md': '# Weekend trip\n\nFriday: drive up, fish and chips.\nSaturday: the coast path, nine miles. Take milk for tea.\nSunday: home by four.\n'
+};
+function tourSteps(){
+  var first = function(l){ return (tokenize(l)[0] || '').toLowerCase(); };
+  var is = function(v){ return function(l){ return first(l) === v; }; };
+  return [
+    { say: 'Look inside a folder with ls.', cmd: 'ls tour', ok: function(l){ return first(l) === 'ls' || first(l) === 'tree'; } },
+    { say: 'Read a file with cat. Any name the shell prints can be tapped into the prompt.', cmd: 'cat tour/notes.md', ok: is('cat') },
+    { say: 'Search inside every file with grep.', cmd: 'grep milk tour', ok: is('grep') },
+    window.myllmAsk
+      ? { say: 'Anything that is not a command is a question. MyLLM looks through the files itself to answer it.', cmd: 'which file in tour mentions the dentist?', ok: function(l){ return !isCommandLine(l) || first(l) === 'ask'; } }
+      : { say: 'find matches file names. (With the AI switched on, you could simply ask a question here.)', cmd: 'find tour *.md', ok: is('find') },
+    { say: 'rm moves a file to .trash. Nothing is lost.', cmd: 'rm tour/shopping.md', ok: is('rm') },
+    { say: 'And undo reverses your last change.', cmd: 'undo', ok: is('undo') }
+  ];
+}
+function tourShow(){
+  var steps = tourSteps(), st = steps[TOUR.step];
+  printHTML('<div class="tour"><b>' + (TOUR.step + 1) + ' of ' + steps.length + '</b>  ' + esc(st.say) + '\n' + tryHTML(st.cmd) + '<span class="dim">   tap it, then press return</span></div>');
+}
+function tourAdvance(line){
+  if (!TOUR || (tokenize(line)[0] || '').toLowerCase() === 'tour') return;
+  var steps = tourSteps();
+  if (!steps[TOUR.step].ok(line)) return;
+  TOUR.step++;
+  if (TOUR.step < steps.length) return tourShow();
+  TOUR = null;
+  printHTML('<div class="tour"><b>That is the tour.</b>  The same commands work on your own files.\n' + tryHTML('recipes') + '<span class="dim">   useful things to do next</span>\n' + tryHTML('help') + '<span class="dim">   every command, by topic</span>\n' + tryHTML('tour end') + '<span class="dim">   remove the sample folder</span></div>');
+}
+
+/* ---- a mistyped command is not a question ---- */
+function editDistance(a, b){
+  var prev2 = null, prev = [], cur, i, j;
+  for (j = 0; j <= b.length; j++) prev[j] = j;
+  for (i = 1; i <= a.length; i++){
+    cur = [i];
+    for (j = 1; j <= b.length; j++){
+      var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+    }
+    prev2 = prev; prev = cur;
+  }
+  return prev[b.length];
+}
+/* Words people bring from other command lines. */
+var OTHER_NAMES = { list: 'ls', ll: 'ls -l', la: 'ls -a', del: 'rm', 'delete': 'rm', remove: 'rm', erase: 'rm', move: 'mv', rename: 'mv', ren: 'mv',
+  type: 'cat', show: 'cat', print: 'cat', view: 'less', more: 'less', cls: 'clear', md: 'mkdir', rd: 'rmdir', touch: 'write',
+  vi: 'nano', vim: 'nano', emacs: 'nano', pico: 'nano', notepad: 'nano', wget: 'get', search: 'grep', where: 'find', locate: 'find', duplicate: 'cp' };
+var PLAIN_WORDS = ['yes', 'no', 'ok', 'okay', 'hi', 'hey', 'hello', 'why', 'how', 'who', 'the', 'can', 'what', 'when', 'thanks', 'thank', 'please', 'and', 'is', 'it', 'do', 'does', 'are', 'was', 'me', 'my', 'so', 'to', 'in', 'on', 'of', 'or', 'if', 'fine', 'good', 'great', 'nice', 'cool', 'sure', 'well', 'sorry', 'done', 'data'];
+function typoFix(line){
+  var text = String(line).trim();
+  if (/[?]\s*$/.test(text)) return null;                      /* a question mark settles it */
+  var toks = tokenize(text), first = toks[0] || '', low = first.toLowerCase();
+  if (!/^[A-Za-z]{2,10}$/.test(first) || PLAIN_WORDS.indexOf(low) >= 0) return null;
+  if (KNOWN.indexOf(low) >= 0 || Object.prototype.hasOwnProperty.call(aliases, low)) return null;
+  var rest = toks.slice(1);
+  if (rest.length > 4) return null;
+  /* It has to be SHAPED like a command: alone, or followed only by flags, paths
+     and patterns. grep and find take one free word first (what to look for). */
+  var snap = lastSnap;
+  var shapedTok = function(t){
+    if (t.charAt(0) === '-' || /[.\/*@]/.test(t)) return true;
+    if (!snap) return false;
+    var p = resolve(t);
+    return snap.folders.indexOf(p) >= 0 || snap.files.some(function(f){ return f.path === p; });
+  };
+  var shapedFor = function(v){
+    if (rest.every(shapedTok)) return true;
+    return (v === 'grep' || v === 'find') && rest.length <= 3 && rest.slice(1).every(shapedTok);
+  };
+  var tail = text.slice(first.length);
+  if (low === 'exit' || low === 'quit' || low === 'logout') return rest.length ? null : { say: 'To leave Shell, close it with the ✕ at the top (or Done).' };
+  if (Object.prototype.hasOwnProperty.call(OTHER_NAMES, low)){
+    if (!rest.length && ['rm', 'mv', 'cat', 'less', 'cp', 'mkdir', 'rmdir', 'write', 'nano', 'get', 'grep', 'find'].indexOf(OTHER_NAMES[low]) >= 0) return { say: first + ' is not a command here. The one you want is  ' + OTHER_NAMES[low] + '  (man ' + OTHER_NAMES[low].split(' ')[0] + '  shows how).' };
+    if (!shapedFor(OTHER_NAMES[low].split(' ')[0])) return null;
+    return { line: OTHER_NAMES[low] + tail, was: first, now: OTHER_NAMES[low] };
+  }
+  if (!rest.every(shapedTok) && !(rest.length <= 3 && rest.slice(1).every(shapedTok))) return null;
+  var best = null, bd = 9;
+  VERBS.concat(Object.keys(aliases)).forEach(function(v){
+    if (Math.abs(v.length - low.length) > 2) return;
+    var d = editDistance(low, v);
+    if (d < bd || (d === bd && best && Math.abs(v.length - low.length) < Math.abs(best.length - low.length))){ bd = d; best = v; }
+  });
+  if (!best || bd > (low.length <= 4 ? 1 : 2) || !shapedFor(best)) return null;
+  return { line: best + tail, was: first, now: best };
+}
+
+/* ---- with the AI off: the commands that would answer the question ---- */
+var ASK_STOP = /^(the|and|for|are|was|what|which|where|who|how|why|when|does|did|can|could|you|this|that|these|those|file|files|folder|folders|note|notes|all|any|have|has|with|about|there|show|find|list|tell|give|please|mention|mentions|mentioned|contain|contains|say|says|here|from|into|them|they|some|many|much|most|new|newest|big|biggest|large|largest|recent|latest|changed|week|today|yesterday|last|space|size|same|twice|copies|duplicate|duplicates|delete|deleted|remove|removed|trash|been|were|will|would|should|there|their|your|mine|inside|every|each|one|ones|more|than|then|just|only|also|not|but|its|his|her|our)$/;
+function suggestFor(question){
+  var q = String(question).toLowerCase(), list = [];
+  var words = (q.match(/[a-z0-9][a-z0-9_-]{2,}/g) || []).filter(function(w){ return !ASK_STOP.test(w); });
+  var kw = words.sort(function(a, b){ return b.length - a.length; })[0];
+  if (/\b(big|large|heav|space|size)/.test(q)) list.push(['ls -S', 'the biggest files first'], ['du', 'space used by each folder']);
+  if (/\b(new|recent|latest|changed|today|yesterday|week|last)/.test(q)) list.push(['ls -t', 'the newest files first'], ['find -mtime -7', 'changed in the last 7 days']);
+  if (/\b(same|duplicate|twice|copies)/.test(q)) list.push(['dupes', 'files held twice']);
+  if (/\b(delet|remov|trash)/.test(q)) list.push(['trash', 'what is in .trash']);
+  if (kw){ list.push(['grep ' + kw, 'files that mention ' + kw]); list.push(['find *' + kw + '*', 'file names that match']); }
+  list = list.slice(0, 3);
+  if (!list.length) list.push(['ls -R', 'everything in this folder']);
+  list.push(['help', 'what the commands do']);
+  return list;
+}
+
+/* ---- recipes: the things people come here to do, already written ---- */
+function recipeList(snap){
+  var here = cwd ? cwd + '/' : '', depth = here ? here.split('/').length : 1;
+  var md = null, folder = null;
+  if (snap){
+    snap.files.forEach(function(f){ if (!md && f.path.indexOf(here) === 0 && f.path.split('/').length === depth && /\.(md|txt)$/i.test(f.path) && !isHidden(f.path)) md = f.path.slice(here.length); });
+    snap.folders.forEach(function(d){ if (!folder && d.indexOf(here) === 0 && d !== cwd && d.split('/').length === depth && !isHidden(d) && d !== APPS) folder = d.slice(here.length); });
+  }
+  var q = function(n){ return /[\s"']/.test(n) ? '"' + n + '"' : n; };
+  var note = q(md || 'notes.md'), dir = q(folder || 'notes');
+  return [
+    { t: 'What changed this week', c: 'find -mtime -7' },
+    { t: 'The biggest files', c: 'ls -R -S | head -n 10' },
+    { t: 'Search every note for a word', c: 'grep -n "word" --include=*.md' },
+    { t: 'Files that are held twice', c: 'dupes' },
+    { t: 'Read a long file a screen at a time', c: 'less ' + note },
+    { t: 'Sum up one note', c: 'cat ' + note + ' | ask "sum this up in three lines"', ai: true },
+    { t: 'One line on every note, in one file', c: 'each *.md ask "one-line summary" > index.md', ai: true },
+    { t: 'Turn a note into a checklist', c: 'cat ' + note + ' | ask "list the actions as a checklist" > todo.md', ai: true },
+    { t: 'Ask for a tidier layout', c: 'suggest a tidier folder layout for these files', ai: true },
+    { t: 'Speak a note instead of typing it', c: 'dictate > spoken.md' },
+    { t: 'Scan a page of text into a file', c: 'scan > scanned.md' },
+    { t: 'Keep a web page as a note', c: 'get example.com > page.md' },
+    { t: 'Pack a folder into one file to send', c: 'zip ' + dir },
+    { t: 'A one-tap button for a command', c: 'pin ls -t' },
+    { t: 'Keep what is on the screen', c: 'transcript > session.md' }
+  ];
+}
+
+/* ---- what is on the screen, as text (not the command that is asking) ---- */
+function screenText(){
+  var parts = [];
+  for (var i = 0; i < out.children.length; i++){
+    var c = out.children[i];
+    if (c === curBlock) continue;
+    parts.push(c.classList.contains('blk') ? blockText(c) : c.textContent);
+  }
+  /* the line that asked for the transcript is the last thing before its block */
+  if (curBlock && parts.length && /\btranscript\b/.test(parts[parts.length - 1])) parts.pop();
+  return parts.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
+}
+
+/* ---- less ---- */
+var PAGER_MAX = 5000;
+function openPager(name, text){
+  return new Promise(function(done){
+    var pg = document.getElementById('pg');
+    if (!pg){
+      pg = document.createElement('div'); pg.id = 'pg';
+      pg.innerHTML = '<div class="edbar"><button type="button" id="pgClose">Close</button><span id="pgName"></span><button type="button" id="pgEnd">End</button></div>'
+        + '<div id="pgText" tabindex="0" aria-label="Text"></div>'
+        + '<div class="edfoot"><span id="pgPos"></span><input id="pgFind" placeholder="find" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Find in this text"><span class="edkeys"><button type="button" id="pgNext">next</button></span></div>';
+      document.body.appendChild(pg);
+    }
+    var box = document.getElementById('pgText'), pos = document.getElementById('pgPos'), find = document.getElementById('pgFind');
+    var lines = text.replace(/\n$/, '').split('\n'), shown = Math.min(lines.length, PAGER_MAX);
+    document.getElementById('pgName').textContent = name;
+    box.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < shown; i++){ var d = document.createElement('div'); d.textContent = lines[i] || '​'; frag.appendChild(d); }
+    if (shown < lines.length){ var more = document.createElement('div'); more.className = 'dim'; more.textContent = '(' + (lines.length - shown) + ' more lines are not shown here. Use  sed -n ' + (shown + 1) + ',' + lines.length + 'p  to read on.)'; frag.appendChild(more); }
+    box.appendChild(frag);
+    pg.hidden = false; find.value = ''; box.scrollTop = 0;
+    var at = -1;
+    var where = function(){
+      var h = box.scrollHeight || 1, a = Math.floor(box.scrollTop / h * shown) + 1, b = Math.min(shown, Math.ceil((box.scrollTop + box.clientHeight) / h * shown));
+      pos.textContent = 'lines ' + a + '–' + b + ' of ' + lines.length;
+    };
+    var page = function(dir){ box.scrollTop += dir * Math.max(40, box.clientHeight - 36); };
+    var next = function(){
+      var term = find.value.toLowerCase();
+      if (!term) return find.focus();
+      var old = box.querySelector('.pghit'); if (old) old.classList.remove('pghit');
+      for (var k = 1; k <= shown; k++){
+        var idx = (at + k) % shown;
+        if ((lines[idx] || '').toLowerCase().indexOf(term) >= 0){
+          at = idx; var el = box.children[idx]; el.classList.add('pghit');
+          box.scrollTop = Math.max(0, el.offsetTop - box.offsetTop - box.clientHeight / 3);
+          return where();
+        }
+      }
+      pos.textContent = 'no line has "' + find.value + '"';
+    };
+    var close = function(){
+      pg.hidden = true;
+      box.removeEventListener('scroll', where); document.removeEventListener('keydown', keys, true);
+      document.getElementById('pgClose').onclick = document.getElementById('pgEnd').onclick = document.getElementById('pgNext').onclick = null;
+      find.onkeydown = null;
+      try { input.focus(); } catch(e){}
+      done();
+    };
+    var keys = function(e){
+      if (pg.hidden) return;
+      if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); if (document.activeElement === find && find.value){ find.value = ''; box.focus(); } else close(); return; }
+      if (document.activeElement === find) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var k = e.key;
+      if (k === 'q'){ e.preventDefault(); close(); }
+      else if (k === ' ' || k === 'f'){ e.preventDefault(); page(1); }
+      else if (k === 'b'){ e.preventDefault(); page(-1); }
+      else if (k === 'g'){ e.preventDefault(); box.scrollTop = 0; }
+      else if (k === 'G'){ e.preventDefault(); box.scrollTop = box.scrollHeight; }
+      else if (k === '/'){ e.preventDefault(); find.focus(); }
+      else if (k === 'n'){ e.preventDefault(); next(); }
+    };
+    document.getElementById('pgClose').onclick = close;
+    document.getElementById('pgEnd').onclick = function(){ box.scrollTop = box.scrollHeight; };
+    document.getElementById('pgNext').onclick = next;
+    find.onkeydown = function(e){ if (e.key === 'Enter'){ e.preventDefault(); at = at < 0 ? -1 : at; next(); } };
+    box.addEventListener('scroll', where);
+    document.addEventListener('keydown', keys, true);
+    try { input.blur(); box.focus(); } catch(e){}
+    where();
+  });
+}
+
+/* ---- keys for a real keyboard ---- */
+var searching = false, tabVals = [];
+function histMatches(q){
+  var seen = {}, found = [], w = String(q || '').toLowerCase();
+  for (var i = cmdHistory.length - 1; i >= 0 && found.length < 8; i--){
+    var c = cmdHistory[i];
+    if (seen[c] || c.toLowerCase().indexOf(w) < 0) continue;
+    seen[c] = 1; found.push(c);
+  }
+  return found;
+}
+function setSearching(on){
+  searching = on;
+  document.getElementById('form').classList.toggle('searching', on);
+  if (on){ input.setAttribute('data-ph2', input.placeholder || ''); input.placeholder = 'search history: type, return takes the first'; }
+  else if (input.hasAttribute('data-ph2')){ input.placeholder = input.getAttribute('data-ph2'); input.removeAttribute('data-ph2'); }
+  renderChips();
+}
+function tabComplete(){
+  if (!input.value || !tabVals.length) return;
+  if (tabVals.length === 1) return setInput(tabVals[0]);
+  var p = tabVals[0];
+  tabVals.forEach(function(v){ while (p && v.toLowerCase().indexOf(p.toLowerCase()) !== 0) p = p.slice(0, -1); });
+  if (p.length > input.value.length) setInput(p); else haptic('selection');
+}
+function interrupt(){
+  if (busy){ document.getElementById('workStop').click(); return; }
+  if (searching){ input.value = ''; return setSearching(false); }
+  if (pending){ input.value = 'n'; return submitLine(); }
+  if (input.value){ print(prompt$() + ' ❯ ' + input.value + '^C', 'dim'); input.value = ''; }
+  renderChips();
+}
+
+/* ---- from chat: read at once, change only on the person's y ---- */
+var bootResolve = null, bootDone = new Promise(function(r){ bootResolve = r; });
+async function assistantAct(it){
+  var d = it.data || {};
+  if (!files) return 'Shell cannot reach the shared files: "Shared files" is off in MyLLMos settings.';
+  if (busy || pending) return 'Shell is in the middle of something (' + (pending ? 'a change is waiting for the user\'s y' : 'MyLLM is working there') + '). Ask the user to finish that in Shell first.';
+  if (it.action === 'shell-script'){
+    var name = String(d.name || d.script || '').replace(/["']/g, '').trim();
+    if (!name) return 'Nothing was offered: shell-script needs the script\'s file name.';
+    var args = String(d.arguments || d.args || '').replace(/[;|&><$`]/g, ' ').trim();
+    print('MyLLM, from chat, offers a script:', 'dim');
+    var sOut = await captureOf(function(){ return run('sh "' + name + '"' + (args ? ' ' + args : '')); }, false);
+    renderChips();
+    if (lastCaptureError || !pending) return 'Not offered: ' + (sOut || 'that script could not be read').slice(0, 300);
+    return 'NOT run yet. Shell is showing ' + name + ' and waiting: tell the user to open Shell and type y to run it.';
+  }
+  var line = String(d.command || d.line || '').trim();
+  if (!line) return 'Nothing was run: shell-run needs a command.';
+  if (!isCommandLine(line)) return 'Nothing was run: "' + line.slice(0, 60) + '" is not a Shell command. Commands start with a word such as ls, cat, grep, find, mv, mkdir or write.';
+  var folder = d.folder == null || d.folder === '' ? null : normalise(String(d.folder));
+  var snapA = await snapshot(false);
+  if (folder != null && folder !== '' && snapA.folders.indexOf(folder) < 0) return 'Nothing was run: there is no folder named ' + folder + '.';
+  var held = cwd;
+  if (folder != null) cwd = folder;
+  try {
+    var why = unsafeReason(line, READ_ONLY);
+    if (!why){
+      print('MyLLM, from chat, ran:', 'dim'); print('$ ' + line, 'cmd');
+      var text = await captureOf(function(){ return runLine(line); }, false);
+      return maskSecrets(text || '(no output)').slice(0, 4000);
+    }
+    pending = { verb: 'raw', line: line, from: cwd };
+    print('MyLLM, from chat, would like to run' + (cwd ? ' in /' + cwd : '') + ':', 'propose');
+    print('  ' + line, 'propose');
+    print('run it? type  y  to confirm, anything else cancels', 'propose');
+    haptic('selection');
+    return 'NOT run yet: that command changes files, so it is waiting in Shell. Tell the user to open Shell and type y to approve it.';
+  } finally { cwd = held; paintPrompt(); renderChips(); }
+}
+
 /* ---------- prompt ---------- */
 
 document.getElementById('form').addEventListener('submit', async function(ev){
   ev.preventDefault();
   var line = input.value.trim();
+  /* v19: Ctrl-R. Return takes the newest match into the prompt; it does not run it. */
+  if (searching){
+    var found = histMatches(line)[0];
+    setSearching(false);
+    setInput(found || '');
+    return;
+  }
   if (!line) return;
   /* Still working: don't send it again. Keep what was typed. */
   if (busy){
@@ -3980,6 +4577,7 @@ document.getElementById('form').addEventListener('submit', async function(ev){
   if (pending){
     var p = pending; pending = null;
     var memoP = pendingMemo; pendingMemo = null;
+    openBlock();
     if (line.toLowerCase() === 'y' || line.toLowerCase() === 'yes'){
       var heldCwd = cwd;
       if (p.from != null) cwd = p.from;   /* run where the assistant wrote it */
@@ -4018,6 +4616,8 @@ document.getElementById('form').addEventListener('submit', async function(ev){
       }catch(e){ print(e.message, 'err'); if (memoP) memoP.outcome = 'approved, but it failed: ' + e.message; }
       finally { if (p.from != null) cwd = heldCwd; }
     } else { print('cancelled', 'dim'); if (memoP) memoP.outcome = 'the user DECLINED it (typed "' + line.slice(0, 40) + '")'; }
+    closeBlock(false);
+    if (p.verb === 'raw' && p.from == null && (line.toLowerCase() === 'y' || line.toLowerCase() === 'yes')) tourAdvance(p.line);
     paintPrompt(); renderChips();
     return;
   }
@@ -4030,14 +4630,36 @@ document.getElementById('form').addEventListener('submit', async function(ev){
     line = recalled;
   }
 
+  /* v19: a mistyped command used to be sent to MyLLM as a question. Now it is
+     caught first, and  y  runs what was meant. */
+  var isCmd = isCommandLine(line);
+  var fix = isCmd ? null : typoFix(line);
+  if (fix){
+    print(prompt$() + ' ❯ ' + line, 'cmd');
+    if (fix.say){ print(fix.say, 'dim'); renderChips(); return; }
+    cmdHistory.push(fix.line); hIndex = cmdHistory.length;
+    if (cmdHistory.length > 200) cmdHistory.shift();
+    saveHistory();
+    pending = { verb: 'raw', line: fix.line };
+    printHTML('<span class="dim">' + esc(fix.was) + ' is not a command. Did you mean  </span><span class="cmd">' + esc(fix.line) + '</span><span class="dim">  ?   y  runs it. To ask it as a question, end it with a ?</span>');
+    haptic('selection');
+    renderChips();
+    return;
+  }
+
   cmdHistory.push(line); hIndex = cmdHistory.length;
   if (cmdHistory.length > 200) cmdHistory.shift();
   saveHistory();
-  if (isCommandLine(line)) print(prompt$() + ' \u276f ' + line, 'cmd');
+  if (isCmd) print(prompt$() + ' ❯ ' + line, 'cmd');
   else printHTML('<div class="you"><span class="who">you</span>' + esc(line) + '</div>');
+  var verb0 = isCmd ? (tokenize(line)[0] || '').toLowerCase() : '';
+  openBlock();
   try { await runSeq(line); }
   catch(e){ print(String(e && e.message || e), 'err'); }
+  /* Long output from a command folds; an answer, and the lists you asked to read, do not. */
+  closeBlock(isCmd && ['help', 'man', 'changes', 'recipes', 'tour', 'history', 'log'].indexOf(verb0) < 0, verb0 === 'copy' || verb0 === 'transcript');
   stdin = null;
+  tourAdvance(line);
   paintPrompt();
   renderChips();
 });
@@ -4071,6 +4693,19 @@ input.addEventListener('paste', function(e){
 
 /* Up/down through history, as a shell does. */
 input.addEventListener('keydown', function(e){
+  /* v19: a real keyboard (a Mac, an iPad with one, Android with one). */
+  if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey){ e.preventDefault(); return tabComplete(); }
+  if (e.key === 'Escape'){ e.preventDefault(); if (searching) setSearching(false); input.value = ''; return renderChips(); }
+  if (e.ctrlKey && !e.metaKey && !e.altKey){
+    var ck = String(e.key).toLowerCase();
+    /* Ctrl-C copies on Windows and Android: only take it when nothing is selected. */
+    if (ck === 'c' && input.selectionStart === input.selectionEnd){ e.preventDefault(); return interrupt(); }
+    if (ck === 'l'){ e.preventDefault(); out.innerHTML = ''; return; }
+    if (ck === 'r'){ e.preventDefault(); return setSearching(true); }
+    if (ck === 'u'){ e.preventDefault(); input.value = ''; return renderChips(); }
+  }
+  if (e.metaKey && !e.ctrlKey && String(e.key).toLowerCase() === 'k'){ e.preventDefault(); out.innerHTML = ''; return; }
+  if (searching && (e.key === 'ArrowUp' || e.key === 'ArrowDown')){ e.preventDefault(); return; }
   if (e.key === 'ArrowUp'){ if (hIndex > 0){ hIndex--; input.value = cmdHistory[hIndex]; } e.preventDefault(); }
   if (e.key === 'ArrowDown'){ if (hIndex < cmdHistory.length-1){ hIndex++; input.value = cmdHistory[hIndex]; } else { hIndex = cmdHistory.length; input.value = ''; } e.preventDefault(); }
 });
@@ -4081,7 +4716,7 @@ input.addEventListener('keydown', function(e){
    trailing slash and keeps going. Empty input shows the usual shortcuts. */
 var chipsEl = document.getElementById('chips');
 var DEFAULT_CHIPS = ['ls','ls -R','ask ','grep ','open ','help'];
-var SINKS = ['grep','sort','uniq','wc','cut','jq','head','ask'];   /* the commands that read a pipe */
+var SINKS = ['grep','sort','uniq','wc','cut','jq','head','ask','less','copy'];   /* the commands that read a pipe */
 /* The last | that is not inside quotes. */
 function lastPipe(v){
   var q = null, at = -1;
@@ -4107,8 +4742,18 @@ function setInput(v){ input.value = v; input.focus(); renderChips(); }
 function renderChips(){
   chipsEl.innerHTML = '';
   var v = input.value, atStart = v.length === 0;
+  tabVals = [];
+  if (searching){
+    var hm = histMatches(v);
+    hm.forEach(function(c){ chipsEl.appendChild(chip(c.length > 34 ? c.slice(0, 33) + '…' : c, 'comp', function(){ setSearching(false); setInput(c); })); });
+    if (!hm.length) chipsEl.appendChild(chip(cmdHistory.length ? 'no command in history has that' : 'no history yet', 'dim', function(){}));
+    return;
+  }
   if (pending){ [['y','ok'],['n','dim']].forEach(function(x){ chipsEl.appendChild(chip(x[0], '', function(){ setInput(x[0]); })); }); return; }
   if (atStart){
+    /* v19: the tour's next step leads; on a first visit, so does the tour itself. */
+    if (TOUR){ var tStep = tourSteps()[TOUR.step]; chipsEl.appendChild(chip(tStep.cmd, 'tourc', function(){ setInput(tStep.cmd); })); }
+    else if (firstVisit) chipsEl.appendChild(chip('tour', 'tourc', function(){ if (busy) return; input.value = 'tour'; haptic('selection'); submitLine(); }));
     PINS.forEach(function(pn){
       chipsEl.appendChild(chip('\u2605 ' + (pn.cmd.length > 22 ? pn.cmd.slice(0, 21) + '\u2026' : pn.cmd), 'pin', function(){ if (busy) return; input.value = pn.cmd; haptic('selection'); submitLine(); }));
     });
@@ -4168,11 +4813,14 @@ function renderChips(){
     items.unshift({ label: '|', value: null, cls: 'undo', raw: base + ' | ' });
   }
 
+  /* v19: only a NAME with a space in it is quoted. A command completes with a
+     space after it, and that space used to get the whole word wrapped in quotes. */
+  var compVal = function(it){ var core = it.value.replace(/\s+$/, ''); return /[\s"']/.test(core) ? '"' + core + '"' : it.value; };
+  items.forEach(function(it){ if (it.raw == null) tabVals.push(head + compVal(it)); });
   items.slice(0, 12).forEach(function(it){
     chipsEl.appendChild(chip(it.label, it.cls, function(){
       if (it.raw != null) return setInput(it.raw);
-      var val = /[\s"']/.test(it.value) ? '"' + it.value + '"' : it.value;
-      setInput(head + val);
+      setInput(head + compVal(it));
     }));
   });
   if (!items.length && !firstWord) DEFAULT_CHIPS.slice(0, 3).forEach(function(c){ chipsEl.appendChild(chip(c, 'dim', function(){ setInput(c); })); });
@@ -4183,6 +4831,19 @@ input.addEventListener('focus', renderChips);
 /* Tap a path the shell printed and it lands in the prompt — appended after a
    space if you were mid-command, or on its own if the prompt was empty. */
 out.addEventListener('click', function(e){
+  /* v19: examples, the fold, and the two copy buttons. */
+  var t = e.target.closest('.try, .unfold, .bcopy, .tapcopy');
+  if (t){
+    if (t.classList.contains('try')){ haptic('selection'); return setInput(t.getAttribute('data-cmd')); }
+    if (t.classList.contains('unfold')){ var fb = t.parentNode; fb.classList.remove('folded'); fb.removeChild(t); return; }
+    var what = t.classList.contains('tapcopy') ? heldCopy : blockText(t.parentNode);
+    clipWrite(what).then(function(ok){
+      if (ok) haptic('success');
+      if (t.classList.contains('tapcopy')) t.textContent = ok ? 'Copied ' + sizeOfText(what) : 'Copying is not allowed here';
+      else { t.classList.toggle('done', ok); t.setAttribute('aria-label', ok ? 'Copied' : 'Copying is not allowed here'); setTimeout(function(){ t.classList.remove('done'); }, 1400); }
+    });
+    return;
+  }
   var el = e.target.closest('.path');
   if (!el) return;
   var p = el.getAttribute('data-path');
@@ -4210,23 +4871,26 @@ syncFullScreen();
 
 paintPrompt();
 print('MyLLMos workspace shell. Type  help  for commands.', 'dim');
-print('Anything that is not a command is a question — MyLLM answers it from here,', 'dim');
-print('running the read-only commands itself and asking before it changes anything.', 'dim');
-print('Pipe things about:  cat notes.md | ask "summarise this" > summary.md', 'dim');
-print('rm moves things to .trash and  undo  reverses your last change. Tap any path to use it.', 'dim');
-print('New: loops, each, nano, zip, get and more —  changes  lists them.', 'dim');
 
 /* History and aliases come back from storage before anything runs, so .shellrc
    can use an alias it defined last time and !! works on the first line typed. */
 (async function boot(){
   await loadState();
   applyLooks();
+  /* v19: say less, and say it to the person in front of it. */
+  if (firstVisit){
+    print('Your MyLLM files, by command or by plain question.', 'dim');
+    printHTML('<span class="dim">New here?  </span>' + tryHTML('tour') + '<span class="dim">  shows you round in a minute.</span>');
+  } else {
+    print('Anything that is not a command is a question for MyLLM.', 'dim');
+    printHTML('<span class="dim">New in v19:  </span>' + tryHTML('tour') + '<span class="dim">,  </span>' + tryHTML('recipes') + '<span class="dim">,  help &lt;word&gt;, copy, less.  </span>' + tryHTML('changes') + '<span class="dim">  lists them.</span>');
+  }
   /* Scratch starts empty every time: working paper, not storage. */
   try {
     if (window.myllmFiles) await clearScratch();
   } catch(e){}
   renderChips();
-  if (!window.myllmFiles){ print('\nShared files are off — turn them on in MyLLMos settings.', 'err'); return; }
+  if (!window.myllmFiles){ print('\nShared files are off — turn them on in MyLLMos settings.', 'err'); bootResolve(); return; }
   try { await runRC(); } catch(e){ print('.shellrc: ' + (e && e.message || e), 'err'); }
   /* MyLLMos "Edit in Chat" on the phone's model hands an app here (5.9.7):
      start in apps/, name the file, and begin the question for the user. */
@@ -4235,6 +4899,8 @@ print('New: loops, each, nano, zip, get and more —  changes  lists them.', 'di
     try {
       var listed = window.myllmApps ? await appsList() : [];
       myllmIntent.receive(function(it){
+        /* v19: from chat. Answered once Shell has finished opening. */
+        if (it && (it.action === 'shell-run' || it.action === 'shell-script')) return bootDone.then(function(){ return assistantAct(it); });
         if (!it || !it.data) return;
         /* v18: "Open with Shell" from Files (or another app): start in the
            file's folder with the file in view. */
@@ -4263,6 +4929,7 @@ print('New: loops, each, nano, zip, get and more —  changes  lists them.', 'di
   }
   paintPrompt();
   renderChips();
+  bootResolve();
 })();
 </script>
 </body></html>
