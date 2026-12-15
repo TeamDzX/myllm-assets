@@ -154,7 +154,8 @@ function sget(k){ try{ return window.myllmStorage ? myllmStorage.getItem(k).then
 function sset(k, v){ try{ if(window.myllmStorage) myllmStorage.setItem(k, JSON.stringify(v)).catch(function(){}); }catch(e){} }
 function net(url){
   if(!window.myllmFetch) return Promise.reject(new Error("no network bridge"));
-  return myllmFetch(url).then(function(r){ if(!r || !r.ok) throw new Error("HTTP " + (r ? r.status : 0)); return r.body; });
+  /* MyLLM on Android before 2.20.4 hands back the page text itself, not {ok, status, body} */
+  return myllmFetch(url).then(function(r){ if(typeof r === "string") return r; if(!r || !r.ok) throw new Error("HTTP " + (r ? r.status : 0)); return r.body; });
 }
 /* A feed kept for `maxAge` ms, so reopening the app does not hammer a free service. */
 function cached(key, maxAge, url){
