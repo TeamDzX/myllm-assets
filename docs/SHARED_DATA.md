@@ -56,6 +56,7 @@ Apps keep their own state in `myllmStorage`, which only that app can read. When 
 ```
 - `wearing` holds Mochi wardrobe ids (beanie, bucket_hat, crown, flower, bow, sunglasses, heart_glasses, round_glasses, bowtie, chain) or `null` per slot.
 - Readers ignore the file until `hatched` is true.
+- Optional since Mochi v20: `sleeping` (true or false) and `energy` (0 to 100, in steps of 10). Energy falls by about 4 an hour awake and rises by about 18 an hour asleep, so a reader can work out today's value from `updated`.
 
 ## data/mochi-adventure.json (source: mochi-adventure)
 ```json
@@ -66,6 +67,14 @@ Apps keep their own state in `myllmStorage`, which only that app can read. When 
 - `last` is the most recent finished level; `at` is how a reader tells a new run from one it has already seen.
 - `finished` is true only for the final level.
 
+## data/mochi-3d.json (source: mochi-3d-adventure)
+```json
+{ "schema": "myllm.mochi-3d", "version": 1, "source": "mochi-3d-adventure", "updated": "…",
+  "missions": 6, "gems": 48, "slept": { "at": "…", "kind": "night" },
+  "last": { "mission": "Home Sweet Home", "at": "…" } }
+```
+- `slept` is Mochi's latest sleep in the cottage (`kind` is `night` or `nap`), `last` the latest finished mission; either can be `null`. `at` is how a reader tells a new event from one it has already used.
+
 ## Who reads what
 | File | Written by | Read by |
 |---|---|---|
@@ -73,5 +82,6 @@ Apps keep their own state in `myllmStorage`, which only that app can read. When 
 | data/todos.json | Quick Todo | Calendar Planner |
 | data/habits.json | Habit Streaks | Habit Streaks heatmap; any app |
 | data/activity.json | Box Breathing, Stretch | Habit Streaks heatmap |
-| data/pet.json | Mochi | Mochi's Adventure (hero name and outfit) |
+| data/pet.json | Mochi | Mochi's Adventure (hero name and outfit), Mochi 3D Adventure (name, outfit, sleepiness) |
 | data/mochi-adventure.json | Mochi's Adventure | Mochi (comes home happy, adventure chatter) |
+| data/mochi-3d.json | Mochi 3D Adventure | Mochi (a sleep in the cottage restores energy, missions become stories) |

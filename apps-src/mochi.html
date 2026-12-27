@@ -469,7 +469,8 @@ function save(){ store.setItem("mochi_state", JSON.stringify(S)); publishPet(); 
 var lastPetPub = "";
 function publishPet(){
   var F = window.myllmFiles; if (!F || !F.write || !S) return;
-  var body = { name: S.name || "Mochi", hatched: !!S.hatched, wearing: { head: W.head || null, eyes: W.eyes || null, neck: W.neck || null } };
+  /* energy goes out in steps of 10: the 3D game only needs to know "sleepy" or "rested" */
+  var body = { name: S.name || "Mochi", hatched: !!S.hatched, sleeping: !!S.sleeping, energy: Math.round(S.energy / 10) * 10, wearing: { head: W.head || null, eyes: W.eyes || null, neck: W.neck || null } };
   var key = JSON.stringify(body); if (key === lastPetPub) return; lastPetPub = key;
   body.schema = "myllm.pet"; body.version = 1; body.source = "mochi"; body.updated = new Date().toISOString();
   try { Promise.resolve(F.write("data/pet.json", JSON.stringify(body))).catch(function(){}); } catch(_){}
@@ -490,6 +491,46 @@ function readAdventure(){
     }
   }).catch(function(){});
 }
+
+/* ---------- link with Mochi 3D Adventure ----------
+   Mochi has a cottage there, with a bed. A sleep in it counts here too, and
+   finished missions come home as stories. Each event is used once: its time is
+   kept in S.d3Slept / S.d3At. */
+var MISSIONS3 = {
+  "The Star Lantern":"i lit the BIG lantern!! 🌟", "The Drowned Shrine":"i swam to a secret island! 🌊", "Temple of the Stone Heart":"i made friends with a giant! 🗿",
+  "The Way of the Leaf":"i'm a tiny ninja now 🥷", "The Singing Flowers":"the flowers sang with me 🌸", "A Postcard from Nice City":"i went to the city!! 🌴",
+  "Dough Nice":"i delivered donuts!! 🍩", "The Great Un-Robbery":"i put money BACK in a bank 🐷", "Gary’s Flamingos":"i found all ten flamingos! 🦩", "Home Sweet Home":"i have my own house!! 🏡"
+};
+var ADVENTURE3 = ["*thinks about the big blue lake*","my house has a round window 🏡","the grass there tickles my feet 🌿","*hums the Sun Song* ☀️"];
+var linking3 = false;
+function readAdventure3(){
+  var F = window.myllmFiles; if (linking3 || !F || !F.read || !S || !S.hatched) return;
+  linking3 = true;
+  Promise.resolve().then(function(){ return F.read("data/mochi-3d.json"); }).then(function(t){
+    linking3 = false;
+    var j = null; try { j = t ? JSON.parse(t) : null; } catch(_){}
+    if (!j || j.schema !== "myllm.mochi-3d" || j.version !== 1) return;
+    var line = "", sl = j.slept, m = j.last;
+    S.d3 = 1;
+    if (sl && typeof sl.at === "string" && sl.at > (S.d3Slept || "")){
+      S.d3Slept = sl.at;
+      var ago = (Date.now() - Date.parse(sl.at)) / HOUR;
+      if (ago >= 0 && ago < 24){          /* rested then, and a little less so for every hour since */
+        S.energy = Math.max(S.energy, Math.round((sl.kind === "nap" ? 85 : 100) - ago * 4));
+        if (S.sleeping) S.sleeping = false;
+        line = sl.kind === "nap" ? "I had a nap in my cottage! 🏡" : "I slept in my very own bed! 🛏️";
+      }
+    }
+    if (m && typeof m.at === "string" && m.at > (S.d3At || "")){
+      S.d3At = m.at; S.happy = Math.min(100, S.happy + 10);
+      line = MISSIONS3[m.mission] || "I had a BIG adventure today! 🗺️";
+    }
+    if (!line) return;
+    render(); save();
+    setTimeout(function(){ if (!S.sleeping) bubble(line, 5600); }, 2600);
+  }).catch(function(){ linking3 = false; });
+}
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) readAdventure3(); });
 
 /* ---------- rendering ---------- */
 function render(){
@@ -1137,6 +1178,7 @@ function ambientTick(now, rng){
   }
   var pool = CHATTER[chatterMood()];
   if (S.adv && S.adv.cleared && chatterMood() === "happy") pool = pool.concat(ADVENTURE);
+  if (S.d3 && chatterMood() === "happy") pool = pool.concat(ADVENTURE3);
   if (ASK && rng() < 0.3){
     var vibe = chatterMood();
     ASK("You are " + S.name + ", a tiny pet blob creature feeling " + vibe + ". " +
@@ -1310,6 +1352,7 @@ function closeWardrobe(){ el("wardrobe").classList.remove("show"); }
     checkUnlocks(true);   /* retroactively grant anything already earned, quietly */
     render(); save();
     readAdventure();
+    readAdventure3();
     roomVidsBoot();
     setInterval(function(){ applyDecay(); checkUnlocks(false); render(); save(); }, 30000);
     /* one-time nudge so people discover the snack picker */
