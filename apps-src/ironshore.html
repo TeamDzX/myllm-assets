@@ -52,7 +52,8 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,system-ui,"Segoe
 #acts{pointer-events:auto;display:flex;flex-direction:column;gap:6px}
 .ab{width:56px;height:36px;border-radius:12px;border:1.5px solid rgba(255,255,255,.25);background:rgba(20,16,30,.62);color:#fff;font:inherit;font-size:11px;font-weight:800;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .ab.on{background:rgba(255,150,70,.8);color:#201}
-#sel{position:fixed;z-index:5;left:calc(8px + env(safe-area-inset-left));bottom:calc(98px + env(safe-area-inset-bottom));font-size:12px;font-weight:800;padding:5px 10px;pointer-events:none}
+#aSell{line-height:1.15;border-color:rgba(255,215,122,.6)}#aSell small{display:block;font-size:10px;color:#ffd77a}#aSell.sure{background:rgba(190,40,30,.92);border-color:#ffb3a0}
+#sel{position:fixed;z-index:5;left:calc(80px + env(safe-area-inset-left));bottom:calc(98px + env(safe-area-inset-bottom));font-size:12px;font-weight:800;padding:5px 10px;pointer-events:none}
 #place{position:fixed;z-index:6;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;pointer-events:none}
 #place button{pointer-events:auto;padding:13px 20px;border-radius:16px;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
 #placeOk{background:linear-gradient(180deg,#9df7c4,#4fd48c);color:#08311f}
@@ -104,6 +105,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,system-ui,"Segoe
     <button class="ab" id="aArmy">Army</button>
     <button class="ab" id="aBox">Box</button>
     <button class="ab" id="aStop">Stop</button>
+    <button class="ab hidden" id="aSell"></button>
   </div>
 </div>
 <div id="tgtBar" class="hidden"><button id="tgtNo">Cancel strike</button></div>
@@ -127,6 +129,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,system-ui,"Segoe
       <b>Islands:</b> pick <b>New island</b> for a fresh one every time. Vehicles are quicker on roads and slower in the shallows, and only ramps lead up to high ground.<br>
       <b>Economy:</b> build a <b>Smelter</b>. It comes with a <b>Salvager</b> that gathers scrap from wreck piles and turns it into credits. More salvagers, more income.<br>
       <b>Build:</b> tap a building in the bar. When it says <b>PLACE</b>, tap it, pan to a spot near your base, then tap <b>Place here</b>. Units come out of the <b>Factory</b>.<br>
+      <b>Sell:</b> tap one of your buildings, then tap <b>Sell</b> twice. You get half its price back, less if it is damaged. A Smelter pays back only a little, because it came with a Salvager. The HQ can’t be sold.<br>
       <b>Command:</b> tap a unit to select it, then tap the ground to move or an enemy to attack. Double-tap a unit to grab every unit of that type on screen. <b>Army</b> selects all your fighting units. Turn on <b>Box</b> and drag to select a group.<br>
       <b>Camera:</b> drag to pan, pinch to zoom, tap the minimap to jump.<br>
       <b>Units:</b> Buggies are fast and shred light units. Tanks are tough all-rounders. Rocket trucks out-range everything and wreck buildings, but need protecting. Repair trucks mend nearby units and buildings. Turrets guard your base.<br>
@@ -134,7 +137,7 @@ html,body{height:100%;overflow:hidden;font-family:-apple-system,system-ui,"Segoe
       <b>Support:</b> a <b>Recycler</b> adds 25% to every salvage delivery, a <b>Repair Bay</b> fixes nearby units and buildings, and the <b>Armory</b> researches Armour+, Weapons+ and Engines+ (Upgrade tab).<br>
       <b>Missile Silo:</b> after the Tech Lab. It charges in 90 seconds (tap the silo to check). When it’s ready, tap <b>Strike</b>, then tap anywhere on the map or minimap. Watch for red rings: the Syndicate has silos too.<br>
       <b>Tech Lab:</b> unlocks the Heavy Tank (twin cannons, huge armour), the Rail Tank (instant long-range railgun that cracks armour) and the Missile Tower (homing missile salvos, longest range).<br>
-      <span style="opacity:.75">Mouse: drag (or push to a screen edge) to pan, scroll to zoom, click to select, Shift-drag for a box, right-click to move or attack. Keys: WASD or arrows pan, Space selects army, X stops, N shows the navigation mesh, Esc pauses.</span>
+      <span style="opacity:.75">Mouse: drag (or push to a screen edge) to pan, scroll to zoom, click to select, Shift-drag for a box, right-click to move or attack. Keys: WASD or arrows pan, Space selects army, X stops, Delete sells the selected building, N shows the navigation mesh, Esc pauses.</span>
     </div>
   </div>
 </div>
@@ -1073,7 +1076,38 @@ function kill(e, src){
   } else { wrecks.push({ x: e.x, z: e.z, y: heightAt(e.x, e.z), w: 0, d: 0, t: 0, h: e.h }); }
   var si = sel.indexOf(e); if (si >= 0) sel.splice(si, 1);
 }
-var wrecks = [], lastDead = null;
+var wrecks = [], lastDead = null, SOLD = [];
+
+// ---------- selling ----------
+// half the price back, less if it is damaged. A Smelter brings a Salvager with it, so only the rest of its price counts.
+function sellValue(b){ var c = BT[b.type].cost; return b.type === 'smelter' ? Math.floor((c - UT.salvager.cost) * b.hp / b.max / 10) * 10 : Math.floor(c * .5 * b.hp / b.max / 10) * 10; }
+function sellBlock(b){ return !b || b.dead || b.team !== 0 || state !== 'play' ? 'none' : b.type === 'hq' ? 'hq' : teamBlds(0).length < 2 ? 'last' : ''; }
+function sellBuilding(b){
+  if (sellBlock(b)) return 0;
+  var tm = teams[0], v = sellValue(b), back = 0; b.dead = true;
+  for (var dz = 0; dz < b.d; dz++) for (var dx = 0; dx < b.w; dx++) OCC[cidx(b.cx + dx, b.cz + dz)] = 0;
+  NAV.mark(b.cx, b.cz, b.w, b.d); if (selB === b) selB = null;
+  // work that can no longer finish is paid back in full
+  if (b.type === 'factory' && !teamBlds(0, 'factory').length){ tm.uq.forEach(function(q){ back += UT[q.type].cost; }); tm.uq = []; }
+  if (b.type === 'armory' && tm.rq && !teamBlds(0, 'armory').length){ back += UPG[tm.rq.k].cost; tm.rq = null; }
+  if (b.type === 'silo' && !teamBlds(0, 'silo').length) tm.siloC = 0;
+  tm.credits += v + back; floatText(b.x, b.z, '+' + (v + back)); SOLD.push({ b: b, k: b.rise }); Tw.to(SOLD[SOLD.length - 1], 'k', 0, .8);
+  for (var i = 0; i < 5; i++) puff(b.x + (rnd() - .5) * b.w * CELL, b.y + .6, b.z + (rnd() - .5) * b.d * CELL, [.78, .7, .58, .5], 1.8, 2);
+  toast(BT[b.type].name + ' sold for ' + v + (back ? ', plus ' + back + ' for unfinished work' : '')); sfx('place'); haptic('success'); return v + back;
+}
+var sellArm = null, sellT = 0;
+function sellTap(){
+  var b = selB, no = sellBlock(b); if (no === 'none') return;
+  if (no){ toast(no === 'hq' ? 'The HQ can’t be sold' : 'You can’t sell your last building', true); sfx('err'); return; }
+  if (sellArm === b && performance.now() < sellT){ sellArm = null; sellBuilding(b); refreshBar(true); }
+  else { sellArm = b; sellT = performance.now() + 3000; toast('Sell the ' + BT[b.type].name + ' for ' + sellValue(b) + '? Tap Sell again'); sfx('click'); haptic('selection'); }
+  updateSelUI();
+}
+function updateSellUI(){ // takes the place of Stop while one of your buildings is selected
+  var on = !!selB && !selB.dead && selB.team === 0 && selB.type !== 'hq', a = el('aSell'); if (sellArm && (sellArm !== selB || performance.now() >= sellT)) sellArm = null;
+  a.classList.toggle('hidden', !on); el('aStop').classList.toggle('hidden', on); if (!on) return;
+  var h = (sellArm ? 'Sure?' : 'Sell') + '<small>+' + sellValue(selB) + '</small>'; if (a._h !== h){ a._h = h; a.innerHTML = h; } a.classList.toggle('sure', !!sellArm);
+}
 
 // ---------- production ----------
 function startBuild(t, type){
@@ -2168,6 +2202,7 @@ function drawObjs(m){
       draw(R.mesh.crane, mModel(b.x, b.y, b.z + Math.sin(gameT * .22 + b.id) * 4.2 - .4, 0));
     }
   });
+  SOLD.forEach(function(s){ var b = s.b; if (s.k > .02) draw(R.mesh[b.type + b.team], mModel(b.x, b.y, b.z, 0, .7 + .3 * s.k, s.k, .7 + .3 * s.k)); }); while (SOLD.length && SOLD[0].k <= .02) SOLD.shift();
   STRIKES.forEach(function(s){ draw(R.mesh.bigMissile, mOrientY(s.pos[0], s.pos[1], s.pos[2], s.dir)); });
   units.forEach(function(u){
     if (u.dead || (u.team === 1 && !visAt(u.x, u.z))) return;
@@ -2197,7 +2232,7 @@ function render(dt){
   gl.uniform1f(m.u.uAlpha, .32); gl.uniform3f(m.u.uTint, 1, 1, 1);
   gl.uniform1f(m.u.uAlpha, .85);
   sel.forEach(function(u){ if (u.dead) return; gl.uniform3f(m.u.uTint, .5, 2.2, .9); var r = UT[u.type].r * 1.3 * u.rs; draw(R.mesh.ring, mModel(u.x, heightAt(u.x, u.z), u.z, 0, r, 1, r)); });
-  if (selB && !selB.dead){ gl.uniform3f(m.u.uTint, .5, 2.2, .9); var rb = Math.max(selB.w, selB.d) * CELL * .75; draw(R.mesh.ring, mModel(selB.x, selB.y, selB.z, 0, rb, 1, rb)); }
+  if (selB && !selB.dead){ gl.uniform3f(m.u.uTint, .35, 1.25, .6); var rb = Math.max(selB.w, selB.d) * CELL * .75; draw(R.mesh.ring, mModel(selB.x, selB.y, selB.z, 0, rb, 1, rb)); }
   if (placing && placing.cell){
     var Bp = BT[placing.type], gx = (placing.cell[0] + Bp.w / 2) * CELL, gz = (placing.cell[1] + Bp.d / 2) * CELL;
     gl.uniform1f(m.u.uAlpha, .55); gl.uniform3f(m.u.uTint, placing.ok ? .6 : 2.2, placing.ok ? 2.0 : .5, placing.ok ? .8 : .4);
@@ -2369,6 +2404,7 @@ window.addEventListener('keydown', function(e){
   if (state === 'play'){
     if (e.code === 'Escape'){ if (placing) cancelPlace(); else pause(); }
     if (e.code === 'Space' && !e.repeat){ e.preventDefault(); selectArmy(); }
+    if ((e.code === 'Delete' || e.code === 'Backspace') && !e.repeat && selB && !placing){ e.preventDefault(); sellTap(); }
     if (e.code === 'KeyX' && !e.repeat) stopSel();
     if (e.code === 'KeyN' && !e.repeat){ showNav = !showNav; toast(showNav ? 'Navigation mesh on' : 'Navigation mesh off'); }
     if (e.code === 'Escape' && targeting){ cancelTarget(); }
@@ -2460,7 +2496,7 @@ function refreshBar(force){
   });
 }
 function updateSelUI(){
-  var s = el('sel');
+  updateSellUI(); var s = el('sel');
   var live = sel.filter(function(u){ return !u.dead; });
   units.forEach(function(u){ if (u.sl && sel.indexOf(u) < 0) u.sl = 0; }); live.forEach(function(u){ if (!u.sl){ u.sl = 1; u.rs = 1.9; Tw.to(u, 'rs', 1, .32, EASE.back); } });
   if (live.length){ var c = {}; live.forEach(function(u){ c[UT[u.type].name] = (c[UT[u.type].name] || 0) + 1; }); s.textContent = Object.keys(c).map(function(k){ return c[k] + ' ' + k + (c[k] > 1 ? 's' : ''); }).join(' · '); show('sel'); }
@@ -2473,6 +2509,7 @@ el('aStrike').addEventListener('click', function(){ audioInit(); strikeButton();
 el('tgtNo').addEventListener('click', cancelTarget);
 document.querySelectorAll('#tabs .tab').forEach(function(t){ t.addEventListener('click', function(){ TAB = t.getAttribute('data-t'); buildBar(); refreshBar(true); haptic('selection'); }); });
 el('aSat').addEventListener('click', function(){ audioInit(); launchSat(); updateSatUI(); });
+el('aSell').addEventListener('click', function(){ audioInit(); sellTap(); });
 el('aStop').addEventListener('click', function(){ stopSel(); sfx('click'); });
 el('aBox').addEventListener('click', function(){ boxMode = !boxMode; el('aBox').classList.toggle('on', boxMode); haptic('selection'); if (boxMode) toast('Drag to box-select. Tap Box again to pan'); });
 
@@ -2549,7 +2586,7 @@ function startGame(){
   isleCv = SET.map ? el('loadCv') : null; el('loadCv').classList.toggle('hidden', !SET.map); isleReplay();
   var first = !SET.map ? Promise.resolve(null) : ISLE ? Promise.resolve(ISLE) : (isleJob && isleTok && !isleTok.off ? isleJob : newIsle());
   first.then(function(I){ if (tok.off) return; el('loadN').textContent = I ? I.name : 'Breakwater';
-    EID = 0; units = []; blds = []; shots = []; parts = []; wrecks = []; floats = []; sel = []; selB = null; placing = null; gameT = 0; PQ.length = 0; lastDead = null;
+    EID = 0; units = []; blds = []; shots = []; parts = []; wrecks = []; SOLD = []; sellArm = null; floats = []; sel = []; selB = null; placing = null; gameT = 0; PQ.length = 0; lastDead = null;
     return Jobs.run(makeMap(I), tok); }).then(function(ok){ if (ok && !tok.off) begin(); }).catch(function(e){ if (window.console) console.error(e); if (!tok.off){ if (SET.map){ ISLE = null; isleJob = null; } toMenu(); toast('That map would not build. Try again', true); } });
 }
 function* makeMap(I){
@@ -2699,7 +2736,7 @@ function boot(){
 }
 window.__isProjXZ = function(x, z){ return toScreen(x, heightAt(x, z), z); };
 window.__isProj = function(id){ var u = units.find(function(x){ return x.id === id; }); return toScreen(u.x, heightAt(u.x, u.z) + 1, u.z); };
-window.__is = { bench: function(n){ var px = new Uint8Array(4), t; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t = performance.now(); for (var i = 0; i < n; i++) render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +((performance.now() - t) / n).toFixed(2); }, LIGHT: LIGHT, dump: function(k, W, H){ var r = R.fx[k], c = document.createElement('canvas'), x = c.getContext('2d'), F = k !== 'cau', d = F ? new Float32Array(r.w * r.h * 4) : new Uint8Array(r.w * r.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.readPixels(0, 0, r.w, r.h, gl.RGBA, F ? gl.FLOAT : gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); c.width = r.w; c.height = r.h; var im = x.createImageData(r.w, r.h), s = [0, 0, 0, 0]; for (var i = 0; i < d.length; i++){ im.data[i] = i % 4 === 3 ? 255 : F ? Math.pow(Math.min(1, d[i]), .45) * 255 : d[i]; s[i % 4] += d[i]; } x.putImageData(im, 0, 0); return { u: c.toDataURL('image/png'), s: s.map(function(v){ return v / (d.length / 4); }) }; }, tris: function(){ return R.world.n / 3 | 0; }, GFX: GFX, NAV: NAV, Tw: Tw, Jobs: Jobs, get isle(){ return ISLE; }, setMap: function(m, seed){ SET.map = m; if (m){ return newIsle(seed).then(function(I){ return I && I.name; }); } }, land: function(){ return { HT: HT, PASS: PASS, AREA: AREA, OCC: OCC, BASES: BASES, props: props.length }; }, heightAt: heightAt, ripple: ripple, move: function(l, x, z){ orderMove(l, x, z); }, set nav(v){ showNav = v; }, get state(){ return state; }, get teams(){ return teams; }, get units(){ return units; }, get blds(){ return blds; }, get heaps(){ return heaps; }, get t(){ return gameT; },
+window.__is = { get selB(){ return selB; }, set selB(b){ sel = []; selB = b; updateSelUI(); }, sellValue: sellValue, addB: function(t, k, x, z){ return addBuilding(t, k, x, z, true); }, bench: function(n){ var px = new Uint8Array(4), t; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t = performance.now(); for (var i = 0; i < n; i++) render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return +((performance.now() - t) / n).toFixed(2); }, LIGHT: LIGHT, dump: function(k, W, H){ var r = R.fx[k], c = document.createElement('canvas'), x = c.getContext('2d'), F = k !== 'cau', d = F ? new Float32Array(r.w * r.h * 4) : new Uint8Array(r.w * r.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.readPixels(0, 0, r.w, r.h, gl.RGBA, F ? gl.FLOAT : gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); c.width = r.w; c.height = r.h; var im = x.createImageData(r.w, r.h), s = [0, 0, 0, 0]; for (var i = 0; i < d.length; i++){ im.data[i] = i % 4 === 3 ? 255 : F ? Math.pow(Math.min(1, d[i]), .45) * 255 : d[i]; s[i % 4] += d[i]; } x.putImageData(im, 0, 0); return { u: c.toDataURL('image/png'), s: s.map(function(v){ return v / (d.length / 4); }) }; }, tris: function(){ return R.world.n / 3 | 0; }, GFX: GFX, NAV: NAV, Tw: Tw, Jobs: Jobs, get isle(){ return ISLE; }, setMap: function(m, seed){ SET.map = m; if (m){ return newIsle(seed).then(function(I){ return I && I.name; }); } }, land: function(){ return { HT: HT, PASS: PASS, AREA: AREA, OCC: OCC, BASES: BASES, props: props.length }; }, heightAt: heightAt, ripple: ripple, move: function(l, x, z){ orderMove(l, x, z); }, set nav(v){ showNav = v; }, get state(){ return state; }, get teams(){ return teams; }, get units(){ return units; }, get blds(){ return blds; }, get heaps(){ return heaps; }, get t(){ return gameT; },
   set both(v){ AIBOTH = !!v; FOW = !AIBOTH; teams.forEach(function(t, i){ t.ai = AIBOTH || i === 1; }); }, get vis(){ return VIS; }, sat: SAT, get strikes(){ return STRIKES; }, strike: function(x, z){ return launchStrike(0, x, z); }, launch: function(){ launchSat(); }, give: function(c){ teams[0].credits += c; }, place: function(ty){ var hq = teamBlds(0, 'hq')[0]; var s = (function(){ for (var r = 0; r < 14; r++) for (var k = 0; k < 24; k++){ var a = k / 24 * TAU + r, cx = Math.round(hq.cx + 1 + Math.cos(a) * r), cz = Math.round(hq.cz + 1 + Math.sin(a) * r); if (canPlace(0, ty, cx, cz, true)) return [cx, cz]; } })(); return addBuilding(0, ty, s[0], s[1], false); }, start: function(){ startGame(); }, sim: function(sec){ for (var i = 0; i < sec / TICK && state !== 'over'; i++) simTick(TICK); },
   cam: cam, set diff(v){ SET.diff = v; }, spawn: function(t, ty, x, z){ var u = spawnUnit(t, ty, null, x, z); u.h = u.th = PI / 2 + .5; return u; } };
 boot();
