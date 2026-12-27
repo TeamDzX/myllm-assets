@@ -1,0 +1,281 @@
+<!doctype html>
+<!--
+  Opticell Radio — MyLLMos™ App Gallery · © 2026 Opticell Ltd
+  Source-available: read it, remix it, run your version inside MyLLM™.
+  Not for redistribution or republication. Terms: https://github.com/TeamDzX/myllm-assets/blob/main/LICENSE
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opticell Radio</title>
+<meta name="myllm:immersive" content="on">
+<style>
+  :root{--build-id:"9703935d21"; color-scheme:dark; --ink:#120e14; --ink2:#1d1720; --line:#3a2f3b; --text:#f6ece2; --soft:#bba9ab; --lamp:#ffb066; --rose:#e8788a; }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ background:var(--ink); }
+  body{ font-family:var(--myllm-font,-apple-system,system-ui,sans-serif); color:var(--text); min-height:100dvh;
+    background:radial-gradient(90% 60vh at 50% 22vh, #3a2220 0%, #1f151d 48%, var(--ink) 100%) no-repeat var(--ink);
+    padding:0 18px calc(34px + env(safe-area-inset-bottom)); }
+  body.lock{ overflow:hidden; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  button:focus-visible{ outline:2px solid var(--lamp); outline-offset:3px; }
+  svg{ display:block; }
+  .wrap{ max-width:940px; margin:0 auto; }
+  .imm-safe{ height:0; }
+  .head{ display:flex; align-items:center; gap:12px; padding:14px 0 6px; }
+  .head h1{ font-size:19px; font-weight:750; letter-spacing:-.01em; flex:1; }
+  .x{ display:none; width:44px; height:44px; border-radius:50%; background:var(--ink2); align-items:center; justify-content:center; }
+  body.imm .x{ display:flex; }
+  .x svg{ width:18px; height:18px; stroke:var(--text); stroke-width:2.2; stroke-linecap:round; fill:none; }
+  .main{ display:grid; gap:26px; }
+  .dial{ position:relative; width:min(84vw,360px); aspect-ratio:1; margin:10px auto 0; }
+  .dial > svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+  .seg{ fill:none; stroke:var(--line); stroke-width:5; }
+  .seg.past{ stroke:#8d6250; }
+  .seg.now{ stroke:var(--lamp); stroke-width:8; }
+  #dot{ fill:#fff; }
+  .mid{ position:absolute; inset:13%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:7px; }
+  .glow{ position:absolute; inset:16%; border-radius:50%; background:radial-gradient(circle, rgba(255,176,102,.26), rgba(232,120,138,.07) 58%, transparent 72%); opacity:.45; transition:opacity 1.2s; }
+  .on .glow{ opacity:1; animation:breathe 7s ease-in-out infinite; }
+  @keyframes breathe{ 50%{ transform:scale(1.09); } }
+  .state{ font-size:13px; font-weight:650; color:var(--lamp); min-height:18px; }
+  .title{ font-size:clamp(21px,6vw,27px); font-weight:780; letter-spacing:-.02em; line-height:1.12; text-wrap:balance; }
+  .note{ font-size:14px; color:var(--soft); }
+  .play{ width:76px; height:76px; border-radius:50%; background:var(--lamp); color:#24140a; display:flex; align-items:center; justify-content:center; margin-top:6px; transition:transform .15s; }
+  .play:active{ transform:scale(.95); }
+  .play svg{ width:30px; height:30px; fill:currentColor; }
+  .next{ text-align:center; font-size:14px; color:var(--soft); margin-top:14px; min-height:20px; }
+  .next b{ color:var(--text); font-weight:650; }
+  .acts{ display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin-top:16px; }
+  .acts button{ min-height:44px; padding:0 17px; border-radius:99px; background:var(--ink2); border:1px solid var(--line); font-size:14.5px; font-weight:620; }
+  .acts button.hot{ background:#3b2619; border-color:var(--lamp); color:#ffd3a6; }
+  h2{ font-size:18px; font-weight:750; letter-spacing:-.01em; margin-bottom:4px; }
+  .lead{ font-size:14.5px; line-height:1.5; color:var(--soft); margin-bottom:10px; max-width:52ch; }
+  .list{ list-style:none; }
+  .list button{ width:100%; display:grid; grid-template-columns:52px 1fr; align-items:baseline; text-align:left; padding:11px 6px; min-height:48px; border-bottom:1px solid #2a212b; }
+  .list li:last-child button{ border-bottom:0; }
+  .list .tm{ font-size:13.5px; font-variant-numeric:tabular-nums; color:var(--soft); }
+  .list .nm{ font-size:16px; font-weight:620; }
+  .list .nt{ display:block; font-size:13.5px; font-weight:400; color:var(--soft); margin-top:1px; }
+  .list .cur .nm,.list .cur .tm{ color:var(--lamp); }
+  .foot{ font-size:13.5px; line-height:1.55; color:var(--soft); margin-top:18px; max-width:60ch; }
+  .dock{ position:fixed; inset:0; z-index:50; background:#000; display:none; align-items:center; justify-content:center; text-align:center; }
+  .dock.show{ display:flex; }
+  .drift{ transition:transform 3s ease; color:#c08a5c; padding:24px; }
+  .clock{ font-size:clamp(76px,23vw,210px); font-weight:250; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+  .dt{ font-size:19px; margin-top:16px; color:#a47a58; }
+  .dhint{ position:absolute; left:0; right:0; bottom:calc(30px + env(safe-area-inset-bottom)); font-size:14px; color:#9a7d68; transition:opacity .8s; }
+  @media (min-width:820px){ .main{ grid-template-columns:400px 1fr; gap:52px; align-items:start; } .left{ position:sticky; top:20px; } .dial{ width:380px; } }
+  @media (prefers-reduced-motion:reduce){ .on .glow{ animation:none; } .drift{ transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="imm-safe"></div>
+  <header class="head"><h1>Opticell Radio</h1><button type="button" class="x" aria-label="Close Opticell Radio" onclick="myllmFSClose()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <main class="main">
+    <section class="left" id="player">
+      <div class="dial">
+        <div class="glow"></div>
+        <svg viewBox="0 0 400 400" aria-hidden="true"><g id="segs"></g><circle id="dot" r="8"/></svg>
+        <div class="mid">
+          <div class="state" id="state" role="status"></div>
+          <div class="title" id="title"></div>
+          <div class="note" id="note"></div>
+          <button type="button" class="play" id="play" aria-label="Play"></button>
+        </div>
+      </div>
+      <p class="next" id="next"></p>
+      <div class="acts">
+        <button type="button" id="bLive">Join live</button>
+        <button type="button" id="bStart">From the beginning</button>
+        <button type="button" id="bSleep">Sleep timer</button>
+        <button type="button" id="bDock">Bedside clock</button>
+      </div>
+    </section>
+    <section>
+      <h2>Tonight's journey</h2>
+      <p class="lead" id="lead"></p>
+      <ol class="list" id="list"></ol>
+      <p class="foot">The music and the presenter's voice are made with AI by Opticell. Everyone who joins live hears the same moment. The show streams over the internet and uses about 70 MB an hour. If it stops when your phone locks, use the bedside clock: it keeps the screen awake.</p>
+    </section>
+  </main>
+</div>
+<div class="dock" id="dock" role="button" tabindex="0" aria-label="Bedside clock. Tap to close."><div class="drift" id="drift"><div class="clock" id="clock"></div><div class="dt" id="dt"></div></div><div class="dhint" id="dhint">Tap anywhere to go back</div></div>
+<script>
+var SHOW = {"name":"The night show","url":"https://pub-c425dcc7c6ab42e4875823e3fb7c1a1f.r2.dev/shows/night-show-1.mp3","duration":3069.02,"tracks":[{"t":0,"title":"Night Opening","note":"deep, psychedelic"},{"t":144,"title":"Last Train Out","note":"deep, hypnotic"},{"t":310,"title":"Harbour Lights","note":"dub techno"},{"t":430,"title":"Glass Lift","note":"melodic, deep"},{"t":587,"title":"Undertow","note":"deep, psychedelic"},{"t":727,"title":"Silver Thread","note":"acid"},{"t":879,"title":"Only Music","note":"acid"},{"t":1009,"title":"Night Swim","note":"psychedelic"},{"t":1175,"title":"Coast Road","note":"driving, melodic"},{"t":1342.5,"title":"Serpentine","note":"from the game soundtrack"},{"t":1495.5,"title":"Contrail Strike","note":"from the game soundtrack"},{"t":1603,"title":"Afterburner","note":"peak time"},{"t":1728,"title":"Eleven Worlds","note":"cinematic, space"},{"t":1896,"title":"Space Range","note":"from the game soundtrack, with a visitor"},{"t":2101,"title":"Down to the Machines","note":"industrial"},{"t":2267,"title":"Machine Room","note":"industrial"},{"t":2424,"title":"Choir of Wires","note":"hypnotic"},{"t":2586,"title":"Going Home","note":"deep, psychedelic"},{"t":2726,"title":"Low Tide","note":"slow, warm"},{"t":2893,"title":"First Light","note":"ambient, sunrise"}]};
+/* The station clock: the show repeats end to end from this moment, so the
+   position is worked out from the time of day and no streaming server is needed. */
+var EPOCH = Date.UTC(2026, 11, 27) / 1000;
+var ICON = { play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>', pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z"/></svg>' };
+function el(id){ return document.getElementById(id); }
+function haptic(k){ if (window.myllmHaptic){ try{ myllmHaptic(k || "light"); }catch(_){} } }
+function mmss(s){ s = Math.floor(s); var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+var audio = new Audio(); audio.preload = "none";
+var live = true, wanted = false, busy = false, failed = false, pending = null, retries = 0, retryTimer = null, sleepMin = 0, sleepAt = 0, shown = -1;
+
+function livePos(){ var p = (Date.now() / 1000 - EPOCH) % SHOW.duration; return p < 0 ? p + SHOW.duration : p; }
+function pos(){ if (pending !== null) return pending; if (audio.src && audio.readyState > 0 && (wanted || !live)) return audio.currentTime; return live ? livePos() : 0; }
+function indexAt(p){ var i = 0; for (var k = 0; k < SHOW.tracks.length; k++) if (SHOW.tracks[k].t <= p) i = k; return i; }
+
+function seekPending(){
+  if (pending === null || audio.readyState < 1) return;
+  var p = live ? livePos() : pending;
+  pending = null;
+  if (Math.abs(audio.currentTime - p) > 1) { try { audio.currentTime = p; } catch(_){} }
+  audio.muted = false;
+}
+function startAt(p, asLive){
+  clearTimeout(retryTimer);
+  live = asLive; wanted = true; failed = false; busy = true;
+  if (audio.src && !audio.error && audio.readyState > 0){ pending = null; audio.muted = false; audio.currentTime = p; }
+  else { pending = p; audio.muted = true; audio.src = SHOW.url; audio.load(); }
+  var pr = audio.play(); if (pr) pr.catch(function(e){ if (e && e.name === "NotAllowedError"){ wanted = false; busy = false; paint(); } });
+  paint();
+}
+function pause(){ clearTimeout(retryTimer); wanted = false; busy = false; audio.pause(); paint(); }
+function toggle(){
+  haptic("medium");
+  if (wanted) return pause();
+  if (live) startAt(livePos(), true); else startAt(pos(), false);
+}
+audio.addEventListener("loadedmetadata", seekPending);
+audio.addEventListener("playing", function(){ busy = false; failed = false; retries = 0; paint(); });
+audio.addEventListener("waiting", function(){ if (wanted){ busy = true; paint(); } });
+audio.addEventListener("seeked", function(){ if (!audio.paused){ busy = false; paint(); } });
+audio.addEventListener("pause", function(){ if (wanted && !audio.ended && !audio.error && pending === null){ wanted = false; busy = false; paint(); } });
+audio.addEventListener("ended", function(){ startAt(live ? livePos() : 0, live); });
+audio.addEventListener("error", function(){
+  if (!wanted) return;
+  var p = pos();
+  if (retries < 4){ retries++; busy = true; paint(); retryTimer = setTimeout(function(){ if (wanted) startAt(live ? livePos() : p, live); }, 1500 * retries); }
+  else { retries = 0; pending = null; wanted = false; busy = false; failed = true; paint(); }
+});
+
+/* ---------- drawing ---------- */
+var R = 184;
+function xy(p){ var a = p / SHOW.duration * Math.PI * 2; return [200 + R * Math.cos(a), 200 + R * Math.sin(a)]; }
+function build(){
+  var h = "", l = "", n = SHOW.tracks.length, gap = SHOW.duration * 0.0035;
+  SHOW.tracks.forEach(function(t, i){
+    var a = xy(t.t + gap), e = (i + 1 < n ? SHOW.tracks[i + 1].t : SHOW.duration), b = xy(e - gap);
+    h += '<path class="seg" d="M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + 'A' + R + ' ' + R + ' 0 0 1 ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2) + '"/>';
+    l += '<li><button type="button" data-i="' + i + '"><span class="tm">' + mmss(t.t) + '</span><span class="nm"></span></button></li>';
+  });
+  el("segs").innerHTML = h; el("list").innerHTML = l;
+  Array.prototype.forEach.call(el("list").querySelectorAll("button"), function(b){
+    var t = SHOW.tracks[+b.dataset.i], nm = b.querySelector(".nm"), nt = document.createElement("span");
+    nm.textContent = t.title; nt.className = "nt"; nt.textContent = t.note; nm.appendChild(nt);
+    b.onclick = function(){ haptic(); startAt(t.t, false); };
+  });
+  el("lead").textContent = Math.round(SHOW.duration / 60) + " minutes of techno, from the last train to first light, with a voice for company. Tap a tune to start there.";
+  shown = -1;
+}
+function paint(){
+  var p = pos(), i = indexAt(p), t = SHOW.tracks[i], nx = SHOW.tracks[(i + 1) % SHOW.tracks.length], d = xy(p);
+  el("dot").setAttribute("cx", d[0]); el("dot").setAttribute("cy", d[1]);
+  el("player").classList.toggle("on", wanted && !busy);
+  el("state").textContent = failed ? "Can't reach the station" : busy ? "Tuning in…" : wanted ? (live ? "Live" : mmss(p)) : (live ? "On air now" : "Paused");
+  el("bLive").textContent = live && wanted ? "Listening live" : "Join live";
+  el("bLive").classList.toggle("hot", live && wanted);
+  if (el("play").dataset.s !== String(wanted)){ el("play").dataset.s = String(wanted); el("play").innerHTML = wanted ? ICON.pause : ICON.play; el("play").setAttribute("aria-label", wanted ? "Pause" : "Play"); }
+  el("bSleep").textContent = sleepAt ? "Sleep in " + Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + " min" : "Sleep timer";
+  el("bSleep").classList.toggle("hot", !!sleepAt);
+  if (failed) el("next").textContent = "Check your connection, then press play.";
+  else { el("next").textContent = "Next: "; var b = document.createElement("b"); b.textContent = nx.title; el("next").appendChild(b); }
+  if (i !== shown){
+    shown = i;
+    el("title").textContent = t.title; el("note").textContent = t.note;
+    Array.prototype.forEach.call(el("segs").children, function(s, k){ s.setAttribute("class", "seg" + (k < i ? " past" : k === i ? " now" : "")); });
+    Array.prototype.forEach.call(el("list").children, function(s, k){ s.className = k === i ? "cur" : ""; });
+    el("dt").textContent = t.title;
+    if ("mediaSession" in navigator && window.MediaMetadata){ try { navigator.mediaSession.metadata = new MediaMetadata({ title:t.title, artist:"Opticell Radio", album:SHOW.name || "The night show" }); } catch(_){} }
+  }
+}
+function tick(){ if (sleepAt && Date.now() >= sleepAt){ sleepAt = 0; sleepMin = 0; pause(); } paint(); }
+
+if ("mediaSession" in navigator){ try {
+  navigator.mediaSession.setActionHandler("play", function(){ if (!wanted) toggle(); });
+  navigator.mediaSession.setActionHandler("pause", function(){ if (wanted) pause(); });
+} catch(_){} }
+
+/* ---------- bedside clock ---------- */
+var dockOn = false, driftTimer = null, wake = null;
+function clock(){ var d = new Date(), m = d.getMinutes(); el("clock").textContent = d.getHours() + ":" + (m < 10 ? "0" : "") + m; }
+function drift(){ el("drift").style.transform = "translate(" + Math.round((Math.random() - .5) * 44) + "px," + Math.round((Math.random() - .5) * 60) + "px)"; }
+function chrome(){ if (window.myllmImmersive){ try { myllmImmersive(!!window.myllmClose || dockOn, { keepAwake:dockOn }).catch(function(){}); } catch(_){} } }
+function keepWake(on){
+  if (!on){ if (wake){ try { wake.release(); } catch(_){} wake = null; } return; }
+  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then(function(w){ if (dockOn) wake = w; else w.release(); }).catch(function(){});
+}
+function openDock(){ haptic("medium"); dockOn = true; clock(); drift(); el("dock").classList.add("show"); document.body.classList.add("lock"); el("dhint").style.opacity = 1; setTimeout(function(){ el("dhint").style.opacity = 0; }, 4000); driftTimer = setInterval(drift, 60000); keepWake(true); chrome(); el("dock").focus(); }
+function closeDock(){ dockOn = false; el("dock").classList.remove("show"); document.body.classList.remove("lock"); clearInterval(driftTimer); keepWake(false); chrome(); }
+
+el("play").onclick = toggle;
+el("bLive").onclick = function(){ haptic(); if (!(live && wanted)) startAt(livePos(), true); };
+el("bStart").onclick = function(){ haptic(); startAt(0, false); };
+el("bSleep").onclick = function(){ haptic(); sleepMin = { 0:15, 15:30, 30:60, 60:0 }[sleepMin]; sleepAt = sleepMin ? Date.now() + sleepMin * 60000 : 0; paint(); };
+el("bDock").onclick = openDock;
+el("dock").onclick = closeDock;
+el("dock").onkeydown = function(e){ if (e.key === "Escape" || e.key === "Enter" || e.key === " "){ e.preventDefault(); closeDock(); } };
+document.addEventListener("visibilitychange", function(){ if (!document.hidden){ tick(); if (dockOn){ clock(); keepWake(true); chrome(); } } });
+
+build(); paint();
+setInterval(function(){ tick(); if (dockOn) clock(); }, 1000);
+
+/* myllm-fullscreen-v2 — full screen where MyLLM can also close the app for us
+   (myllmClose, 5.6.2+): full screen hides MyLLM's Done, and a page with no way
+   out is worse than a repeated title, so elsewhere nothing changes.
+   The spacer keeps the header clear of the status bar / Dynamic Island. It is
+   live CSS — env(safe-area-inset-top) — not a measured number: the inset is
+   still 0 when the page loads and only grows once MyLLM's bar has gone (v1
+   measured once, so the title sat under the island). If the page's own styles
+   already pad the header down by the inset, the spacer stays at 0. */
+(function(){
+  function full(){ return !!(window.myllmClose && window.myllmImmersive); }
+  /* Does any rule that applies to the header or an ancestor already use the top inset? */
+  function pageHandlesInset(head){
+    var chain = [], n, found = false;
+    for (n = head; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
+    function walk(rules){
+      for (var i = 0; i < rules.length && !found; i++){
+        var r = rules[i];
+        if (r.cssRules && !r.selectorText) { walk(r.cssRules); continue; }
+        if (!r.selectorText || !/safe-area-inset-top/.test(r.cssText) || !/(padding|margin|top)\s*:/.test(r.cssText)) continue;
+        if (/\.imm-safe/.test(r.selectorText)) continue;
+        for (var k = 0; k < chain.length; k++){
+          try { if (chain[k].matches(r.selectorText)) { found = true; break; } } catch(e){}
+        }
+      }
+    }
+    for (var s = 0; s < document.styleSheets.length && !found; s++){
+      try { walk(document.styleSheets[s].cssRules); } catch(e){}
+    }
+    for (n = head; n && n.nodeType === 1 && !found; n = n.parentElement){
+      if (/safe-area-inset-top/.test(n.getAttribute("style") || "")) found = true;
+    }
+    return found;
+  }
+  function fit(){
+    var sp = document.querySelector(".imm-safe"), head = document.querySelector(".head");
+    if (!sp || !head) return;
+    sp.style.height = (document.body.classList.contains("imm") && !pageHandlesInset(head)) ? "env(safe-area-inset-top)" : "0px";
+  }
+  function sync(){
+    var f = full();
+    document.body.classList.toggle("imm", f);
+    fit();
+    if (!f) return;
+    try { window.myllmImmersive(true, { keepAwake:dockOn }).catch(function(){}); } catch(e){}
+  }
+  window.myllmFSClose = function(){
+    try { if (window.myllmHaptic) window.myllmHaptic("light"); } catch(e){}
+    try { window.myllmClose().catch(function(){}); } catch(e){}
+  };
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) sync(); });
+  sync();
+})();
+</script>
+</body>
+</html>
