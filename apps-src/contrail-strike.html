@@ -129,6 +129,7 @@ button:focus-visible,.card:focus-visible{outline:3px solid #ffd66a;outline-offse
     <div class="row"><span class="note" style="width:90px">Pitch</span><button class="btn sm" id="sPi0">Up = climb</button><button class="btn sm" id="sPi1">Flight stick</button></div>
     <div class="row"><span class="note" style="width:90px">Difficulty</span><button class="btn sm" id="sD0">Easy</button><button class="btn sm" id="sD1">Normal</button><button class="btn sm" id="sD2">Hard</button></div>
     <div class="row"><span class="note" style="width:90px">Graphics</span><button class="btn sm" id="sQ0">Smooth</button><button class="btn sm" id="sQ1">Sharp</button></div>
+    <div class="row"><span class="note" style="width:90px">Camera</span><button class="btn sm" id="sCa0">Calm</button><button class="btn sm" id="sCa1">Cinematic</button><span class="note" style="margin-left:10px" id="caNote"></span></div>
     <div class="row"><span class="note" style="width:90px">Sound</span><button class="btn sm" id="sSnd">On</button><span class="note" style="margin-left:10px">Techno music</span><button class="btn sm" id="sMus">On</button></div>
     <div class="note">Keyboard: arrows or WASD fly · Space guns · F or Return missile · X flares · T next target · Shift boost · Z brake · Q/E rudder · G landing gear · C camera · M music · I flips up and down · H shows the keys · P or Esc pause. Mouse: left button guns, right button missile.</div>
   </div>
@@ -301,8 +302,8 @@ var MFS = COMMON + `
 // how much of the surroundings a rough surface sends back (split-sum fit)
 vec3 envB(vec3 f0,float r,float nv){vec4 k=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(k.x*k.x,exp2(-9.28*nv))*k.x+k.y;vec2 ab=vec2(-1.04,1.04)*a+k.zw;return f0*ab.x+ab.y;}
 in vec3 vW,vN,vC,vO,vL;uniform vec3 uTint,uSkM,uMat;uniform float uPanel,uFlash,uSkK;uniform sampler2D uSkin;uniform vec4 uHit[6];out vec4 o;
-vec3 bump(vec3 N,float h,float k){vec3 X=dFdx(vW),Y=dFdy(vW);float dx=dFdx(h),dy=dFdy(h);vec3 r1=cross(Y,N),r2=cross(N,X);float det=dot(X,r1);vec3 g=sign(det)*(dx*r1+dy*r2);return normalize(abs(det)*N-k*g);}
-void main(){if(uClip>.5&&vW.y<0.)discard;vec3 V=uCam-vW;float dd=length(V);V/=dd;vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 G=N;
+vec3 bump(vec3 N,float h,float k){vec3 X=dFdx(vW),Y=dFdy(vW);float dx=dFdx(h),dy=dFdy(h);vec3 r1=cross(Y,N),r2=cross(N,X);float det=dot(X,r1);vec3 g=sign(det)*(dx*r1+dy*r2);vec3 m=abs(det)*N-k*g;float l=dot(m,m);return l>1e-20&&l<1e12?m*inversesqrt(l):N;} // a panel seen exactly edge-on has no slope to measure
+void main(){if(uClip>.5&&vW.y<0.)discard;vec3 V=uCam-vW;float dd=length(V);V/=dd;vec3 N=dot(vN,vN)>1e-8?normalize(vN):V;if(dot(N,V)<0.)N=-N;vec3 G=N;
  float tx=step(vC.b,-.5);vec3 b=vC*uTint;if(tx>.5)b=texture(uSkin,vC.rg).rgb*uTint;float em=step(1.01,max(vC.r,max(vC.g,vC.b)));
  float gold=(1.-tx)*step(vC.b*2.5,vC.r)*(1.-em)*step(vC.r,.45)*step(.001,uMat.y);
  float sk=uSkK*(1.-em)*(1.-gold);if(sk>0.){vec3 an=abs(normalize(vL));an=an*an;an/=an.x+an.y+an.z;vec3 q=vec3(abs(vO.x),vO.y,vO.z)*.105;vec3 t=texture(uSkin,q.xz).rgb*an.y+texture(uSkin,q.zy).rgb*an.x+texture(uSkin,q.xy).rgb*an.z;b*=mix(vec3(1.),t/uSkM,sk);}
@@ -318,13 +319,13 @@ void main(){if(uClip>.5&&vW.y<0.)discard;vec3 V=uCam-vW;float dd=length(V);V/=dd
  b=mix(b,b*vec3(.10,.09,.08),sc);coat*=1.-sc;rough=mix(rough,.75,sc);
  // metal flakes under the lacquer
  float fk=coat*(1.-smoothstep(12.,48.,dd))*(1.-gold);vec3 Nf=N;if(fk>0.&&uLow<.5){vec3 c=floor(vO*95.);vec3 r=fract(sin(vec3(dot(c,vec3(12.9,78.2,37.7)),dot(c,vec3(39.3,11.1,83.2)),dot(c,vec3(73.1,52.2,9.7))))*43758.5)-.5;Nf=normalize(N+r*.22*fk);}
- float sh=uLow>1.5?1.:shadow(vW,G),nl=max(dot(N,uSun),0.),nv=max(dot(N,V),.001);
+ float sh=uLow>1.5?1.:shadow(vW,G),nl=max(dot(N,uSun),0.),nv=clamp(dot(N,V),.001,1.);
  vec3 irr=uLow>.5?uAmb*(.8+.35*N.y):mix(textureLod(uEnv,N,5.).rgb,vec3(dot(textureLod(uEnv,N,5.).rgb,vec3(.33))),.6)*1.05+uAmb*.3,F0=mix(vec3(.04),b,metal);
  vec3 c=b*(1.-metal*.7)*(irr+uSunCol*nl*sh);
  vec3 R=reflect(-V,Nf),F=envB(F0,rough,nv);vec3 e1=uLow>.5?skyL(R,4.):textureLod(uEnv,R,1.+rough*4.5).rgb;float occ=smoothstep(-.9,.1,R.y)*.6+.4;
  c+=e1*F*occ+uSunCol*sh*F0*ggx(Nf,V,uSun,rough);
  float Fc=coat*(.04+.96*pow(1.-nv,5.));vec3 Rc=reflect(-V,normalize(mix(N,G,.6)));vec3 e2=uLow>.5?skyL(Rc,1.):textureLod(uEnv,Rc,.4).rgb;c=c*(1.-Fc)+e2*Fc*occ+uSunCol*sh*coat*.05*ggx(G,V,uSun,.12);
- c=mix(c,vec3(5.,3.6,2.),uFlash*.5);o=vec4(fogit(c,vW),1.);}`;
+ if(any(equal(floatBitsToUint(c)&0x7f800000u,uvec3(0x7f800000u))))c=clamp(b,vec3(.02),vec3(1.))*uAmb;c=clamp(c,vec3(0.),vec3(60.));c=mix(c,vec3(5.,3.6,2.),uFlash*.5);o=vec4(fogit(c,vW),1.);}`;
 // ---- terrain: rock, jungle floor, sand and snow. Near ground is ray-marched into the height of the texture (parallax occlusion) and shades itself
 var TVS = HEAD + `layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;uniform mat4 uVP;out vec3 vW,vN,vC;void main(){vW=aP;vN=aN;vC=aC;gl_Position=uVP*vec4(aP,1.);}`;
 var TFS = COMMON + `in vec3 vW,vN,vC;uniform sampler2D uG,uR;uniform float uPom;uniform vec4 uCt;uniform vec3 uCs;out vec4 o;
@@ -471,8 +472,8 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 void main(){vec2 u=vP+texture(uZ,vP).rg*.022;vec4 e=texture(uE,u);vec2 v;
  if(e.b>.5)v=e.rg;else{vec2 px=2.5/uRes;for(int i=0;i<4;i++){vec4 q=texture(uE,u+px*vec2((i&1)==1?1.:-1.,i>1?1.:-1.));if(q.b>.5&&length(q.rg)>length(e.rg))e=q;}
   float z=texture(uD,u).r;vec4 w=uIV*vec4(vec3(u,z)*2.-1.,1.);vec4 p=uPVP*vec4(w.xyz/w.w,1.);v=u-(p.xy/p.w*.5+.5);if(e.b>.5)v=e.rg;}
- v*=uK;float l=length(v*vec2(uRes.x/uRes.y,1.));float mx=e.b>.5?.04:.02;if(l>mx){v*=mx/l;l=mx;}float me=texture(uE,u).b;vec4 c=texture(uA,u);if(uTaps>0.&&l*uRes.y>.8){float j=h21(gl_FragCoord.xy)-.5,wt=1.;for(int i=0;i<14;i++){if(float(i)>=uTaps)break;float t=(float(i)+.5+j)/uTaps-.5;vec2 q=u+v*t;float ob=texture(uE,q).b;float k=me>.5?1.:(ob>.5?.0:1.);vec4 s=texture(uA,q);s.rgb=min(s.rgb,vec3(30.));c+=s*k;wt+=k;}c/=wt;}o=c;}`;
-var BDF = HEAD + `in vec2 vP;uniform sampler2D uA;uniform float uFirst;out vec4 o;void main(){vec2 e=.5/vec2(textureSize(uA,0));vec3 c=texture(uA,vP).rgb*4.;c+=texture(uA,vP+e*2.).rgb+texture(uA,vP-e*2.).rgb+texture(uA,vP+vec2(e.x,-e.y)*2.).rgb+texture(uA,vP+vec2(-e.x,e.y)*2.).rgb;c/=8.;if(uFirst>.5){c=min(c,vec3(24.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(1.1,3.2,l);}o=vec4(c,1.);}`;
+ v*=uK;float l=length(v*vec2(uRes.x/uRes.y,1.));float mx=e.b>.5?.04:.02;if(l>mx){v*=mx/l;l=mx;}float me=texture(uE,u).b;vec4 c=texture(uA,u);if(uTaps>0.&&l*uRes.y>.8){float j=h21(gl_FragCoord.xy)-.5,wt=1.;for(int i=0;i<14;i++){if(float(i)>=uTaps)break;float t=(float(i)+.5+j)/uTaps-.5;vec2 q=u+v*t;float ob=texture(uE,q).b;float k=me>.5?1.:(ob>.5?.0:1.);vec4 s=texture(uA,q);s.rgb=min(max(s.rgb,vec3(0.)),vec3(30.));c+=s*k;wt+=k;}c/=wt;}o=c;}`;
+var BDF = HEAD + `in vec2 vP;uniform sampler2D uA;uniform float uFirst;out vec4 o;void main(){vec2 e=.5/vec2(textureSize(uA,0));vec3 c=texture(uA,vP).rgb*4.;c+=texture(uA,vP+e*2.).rgb+texture(uA,vP-e*2.).rgb+texture(uA,vP+vec2(e.x,-e.y)*2.).rgb+texture(uA,vP+vec2(-e.x,e.y)*2.).rgb;c/=8.;if(uFirst>.5){c=min(max(c,vec3(0.)),vec3(24.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(1.1,3.2,l);}o=vec4(c,1.);}`;
 var BUF = HEAD + `in vec2 vP;uniform sampler2D uA;out vec4 o;void main(){vec2 e=1./vec2(textureSize(uA,0));vec3 c=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture(uA,vP+e*vec2(x,y)).rgb*float((2-abs(x))*(2-abs(y)));o=vec4(c/16.,1.);}`;
 // sun shafts: what the sun can reach on screen, smeared away from it
 var GMF = HEAD + `in vec2 vP;uniform sampler2D uD,uV,uCl;uniform vec2 uSP;uniform float uAsp;out vec4 o;void main(){vec2 d=(vP-uSP)*vec2(uAsp,1.);float g=exp(-dot(d,d)*7.)*.8+exp(-dot(d,d)*90.)*1.6;o=vec4(vec3(step(.99999,texture(uD,vP).r)*(1.-texture(uV,vP).a)*(1.-texture(uCl,vP).a)*g),1.);}`;
@@ -905,7 +906,7 @@ var GUNITS = {
   ship: { label: 'WARSHIP', hp: 130, rad: 30, score: 700 }, fuel: { label: 'FUEL', hp: 10, rad: 10, score: 100 }, bunker: { label: 'BUNKER', hp: 40, rad: 12, score: 220 }
 };
 var DIFFS = [{ taken: .6, mcd: 13, mturn: 1.8, spread: .05, samCd: 13, maxInc: 1 }, { taken: 1, mcd: 9.5, mturn: 2.1, spread: .035, samCd: 9.5, maxInc: 2 }, { taken: 1.35, mcd: 6.5, mturn: 2.4, spread: .024, samCd: 7, maxInc: 3 }];
-var SET = { sound: true, pitch: 0, assist: 0, diff: 1, quality: 1, jet: 0 }, SAVE = { unl: 1, best: {}, surv: 0 }, DIFF = DIFFS[1];
+var SET = { sound: true, pitch: 0, assist: 0, diff: 1, quality: 1, jet: 0, cam: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1 }, SAVE = { unl: 1, best: {}, surv: 0 }, DIFF = DIFFS[1];
 var phase = 'menu', AIR = [], GND = [], MSL = [], BUL = [], FLR = [], PARTS = [], DECO = [], DEB = [], P = null, M = null, simT = 0, AI0 = false, QUIET = false;
 var score = 0, kills = 0, shots = 0, hitsN = 0, taken = 0, lockT = 0, locked = false, SHAKE = 0, hurtA = 0, endT = 0;
 var MSGS = [], KMSG = [], INP = { x: 0, y: 0, yaw: 0, gun: 0, boost: 0, brake: 0 }, CAMMODE = 0;
@@ -921,6 +922,18 @@ function makeGnd(type, p, yaw, extra){ var s = GUNITS[type];
   var sc = type === 'ship' ? 1.5 : 2.2; var e = { kind: 'gnd', type: type, spec: s, team: 1, p: p.slice(), yaw: yaw || 0, v: [0, 0, 0], hp: s.hp, maxhp: s.hp, rad: s.rad * (type === 'ship' ? 1.4 : 1.6), scale: sc, alive: true, mesh: MESH[type], flash: 0, cd: 2 + rnd() * 4, burst: 0, ang: rnd() * 6, score: s.score, smokeT: 0 };
   if (extra) for (var k in extra) e[k] = extra[k]; GND.push(e); return e; }
 
+// ---------- speed ramps: slow, then snap ----------
+// Time: a good kill close by drops to slow motion for a moment, then snaps back. Runs on real seconds.
+var TS = 1, RMP = null, RCD = 0;
+function ramp(s, hold, cd){ if (SET.cam === 0 || (RCD > 0 && !cd)) return; RMP = { t: 0, s: s, h: hold }; RCD = 9; }
+function rampTick(dt){ RCD = Math.max(0, RCD - dt); if (!RMP) return TS = 1; var r = RMP, a = .06, z = a + r.h, b = z + .15, k; r.t += dt; if (r.t >= b){ RMP = null; return TS = 1; }
+  if (r.t < a) k = 1 - r.t / a; else if (r.t < z) k = 0; else { k = (r.t - z) / .15; k *= k; if (!r.k){ r.k = 1; camKick(1.5); if (!QUIET) nz(.4, 260, 1500, .16, 'bandpass', .8); } } return TS = lerp(r.s, 1, k); }
+function inShot(e, far){ var d = sub(e.p, CP), D = len(d); return D < far && dot(d, CF) > D * .84; }
+// Thrust: the burner holds its breath for a moment, then bites. bT is time on the burner, bK how hard it bites (less if it is only tapped again).
+var BWIND = .17;
+function burnRamp(e, thr, dt){ if (thr <= .5){ e.bT = 0; e.bR = Math.min(1, (e.bR == null ? 1 : e.bR) + dt / .9); return 1; } if (!e.bT) e.bK = e.bR == null ? 1 : e.bR; var w = (e.bT || 0) < BWIND; e.bT = (e.bT || 0) + dt; e.bR = 0; if (e.bT < BWIND) return .35; if (w) burnSnap(e); return 1 + 1.3 * e.bK * Math.exp(-(e.bT - BWIND) * 3); }
+function burnSnap(e){ var k = e.bK; if (k < .35 || AI0) return; camKick(1.9 * k); haptic('medium'); if (!QUIET) nz(.55, 900, 90, .3 * k); for (var i = 0; i < 16; i++){ var a = i / 16 * TAU, d = add(scl(e.r, Math.cos(a)), scl(e.u, Math.sin(a))); part(add(madd(e.p, e.f, -9), scl(d, 1.6)), add(scl(e.v, .72), scl(d, 26)), .3, .7, 2.6, [1, 1, 1], .3 * k, 1, 1); } }
+
 // ---------- flight ----------
 function flyStep(e, pIn, rIn, yIn, thr, dt){ var s = e.spec, sf = clamp((e.spd - s.vmin * .6) / (s.cruise - s.vmin * .6), .4, 1.1), a;
   if (rIn){ a = rIn * s.rr * dt; e.r = rot(e.r, e.f, a); e.u = rot(e.u, e.f, a); }
@@ -929,7 +942,7 @@ function flyStep(e, pIn, rIn, yIn, thr, dt){ var s = e.spec, sf = clamp((e.spd -
   if (e.f[0] * e.f[0] + e.f[2] * e.f[2] > .05){ var bank = Math.atan2(-e.r[1], e.u[1]), w = -Math.sin(bank) * .34 * dt * sf * (e.u[1] > 0 ? 1 : .3), Y = [0, 1, 0]; e.f = rot(e.f, Y, w); e.r = rot(e.r, Y, w); e.u = rot(e.u, Y, w); }
   var gd = (e.gear || 0) > .5, vm = gd ? s.vmin * .74 : s.vmin, tg = thr >= 0 ? s.cruise + thr * (s.vmax - s.cruise) : s.cruise + thr * (s.cruise - s.vmin);
   if (gd && thr < .5) tg = thr < 0 ? vm * 1.12 : s.cruise * .68;
-  e.spd += (tg - e.spd) * (thr > 0 ? .9 : (gd ? .95 : .7)) * dt - e.f[1] * 36 * dt; if (e === P){ var D = e.dm; e.spd -= pIn * pIn * sf * 25 * dt * e.spd / s.cruise; if (thr > 0) e.spd -= (1 - (D.eng[0] + D.eng[1]) / 2) * thr * 62 * dt; e.gl = lerp(e.gl || 1, 1 + pIn * s.pr * sf * e.spd / 9.81 * .3, 1 - Math.exp(-dt * 6));
+  e.spd += (tg - e.spd) * (thr > 0 ? .9 : (gd ? .95 : .7)) * (e === P ? burnRamp(e, thr, dt) : 1) * dt - e.f[1] * 36 * dt; if (e === P){ var D = e.dm; e.spd -= pIn * pIn * sf * 25 * dt * e.spd / s.cruise; if (thr > 0) e.spd -= (1 - (D.eng[0] + D.eng[1]) / 2) * thr * 62 * dt; e.gl = lerp(e.gl || 1, 1 + pIn * s.pr * sf * e.spd / 9.81 * .3, 1 - Math.exp(-dt * 6));
     var pull = (D.wl - D.wr) * .55 * dt; if (pull){ e.r = rot(e.r, e.f, -pull); e.u = rot(e.u, e.f, -pull); } e.gGrey = clamp((e.gGrey || 0) + (e.gl > 7.4 ? .22 : -.6) * dt, 0, .55); if (e.gl > 7) SHAKE = Math.max(SHAKE, .1); }
   e.spd = clamp(e.spd, vm * .75, s.vmax * 1.18);
   if (e.spd < vm * 1.08){ var st = clamp((vm * 1.08 - e.spd) / (vm * .3), 0, 1) * 1.3 * dt; e.f = norm([e.f[0], e.f[1] - st, e.f[2]]); e.stall = true; if (e === P) SHAKE = Math.max(SHAKE, .22); } else e.stall = false;
@@ -1012,7 +1025,7 @@ function damage(e, dmg, src, at){ if (!e.alive) return; if (at) wound(e, at, dmg
 function kill(e, src){ e.alive = false; e.hp = 0;
   if (e.kind === 'air'){ e.dead = true; e.spin = (rnd() < .5 ? -1 : 1) * (1.5 + rnd() * 2.5); boom(e.p, e.rad > 15 ? 2.4 : 1.2); shards(e.p, e.v, e.rad > 15 ? 26 : 13, e.rad > 15 ? 1.8 : 1, [.42, .4, .38], true); }
   else { boom(madd(e.p, [0, 4, 0], 1), e.type === 'ship' ? 3.2 : (e.type === 'fuel' ? 2.6 : 1.5)); e.smokeT = 30; shards(madd(e.p, [0, 5, 0], 1), [0, 30, 0], 9, 1.2, [.3, .3, .26], true); }
-  if (e.team === 1){ if (src && src.team === 0){ score += e.score; kills++; } if (e.kind === 'air') kmsg(e.type === 'bomber' ? 'BOMBER DOWN' : (e.type === 'ace' ? 'ACE DOWN' : 'SPLASH!'), '#ffe08a'); else kmsg(e.spec.label + ' DESTROYED'); if (!QUIET) sfx('kill'); haptic('success'); }
+  if (e.team === 1){ if (src && src.team === 0){ score += e.score; kills++; } if (e.kind === 'air') kmsg(e.type === 'bomber' ? 'BOMBER DOWN' : (e.type === 'ace' ? 'ACE DOWN' : 'SPLASH!'), '#ffe08a'); else kmsg(e.spec.label + ' DESTROYED'); if (!QUIET) sfx('kill'); haptic('success'); if (src === P && P.alive && phase === 'play'){ M.lk = e; M.lkT = simT; if (e.kind === 'air' && inShot(e, 1300)) ramp(.28, .34); } }
   if (e === P){ kmsg('AIRCRAFT LOST', '#ff6a5a'); haptic('error'); } }
 function hitSeg(p0, p1, c, r){ var d = sub(p1, p0), m = sub(c, p0), dd = dot(d, d) || 1, t = clamp(dot(m, d) / dd, 0, 1), q = madd(p0, d, t); return dist(q, c) < r ? q : null; }
 // ===================================================================
@@ -1207,9 +1220,9 @@ var SURV = { id: 'sv', name: 'Survival', surv: true, par: 0, text: 'No objective
 function left(){ var n = 0; AIR.forEach(function(e){ if (e.primary && e.alive) n++; }); GND.forEach(function(e){ if (e.primary && e.alive) n++; }); return n; }
 function total(){ var n = 0; AIR.forEach(function(e){ if (e.primary) n++; }); GND.forEach(function(e){ if (e.primary) n++; }); return n + (M.downed || 0); }
 function fail(why){ if (phase !== 'play') return; phase = 'end'; endT = 2.2; M.result = 'lost'; M.why = why; kmsg('MISSION FAILED', '#ff6a5a'); }
-function win(){ if (phase !== 'play') return; phase = 'end'; endT = 3; M.result = 'won'; kmsg('MISSION COMPLETE', '#9fffe0'); radio('CONTROL', 'Outstanding work. Come on home.'); }
+function win(){ if (phase !== 'play') return; phase = 'end'; endT = 3; M.result = 'won'; if (M.lk && simT - M.lkT < .1 && inShot(M.lk, 2600)) ramp(.2, .7, 1); kmsg('MISSION COMPLETE', '#9fffe0'); radio('CONTROL', 'Outstanding work. Come on home.'); }
 function missionTick(dt){ M.def.tick(dt); if (phase !== 'play') return; if (!M.hold && left() === 0) win(); }
-function startMission(def){ AIR = []; GND = []; MSL = []; BUL = []; FLR = []; PARTS = []; DEB = []; MSGS = []; KMSG = []; USED = []; score = kills = shots = hitsN = taken = 0; lockT = 0; locked = false; SHAKE = hurtA = 0; DIFF = DIFFS[SET.diff];
+function startMission(def){ AIR = []; GND = []; MSL = []; BUL = []; FLR = []; PARTS = []; DEB = []; MSGS = []; KMSG = []; USED = []; score = kills = shots = hitsN = taken = 0; lockT = 0; locked = false; SHAKE = hurtA = 0; RMP = null; RCD = 0; TS = 1; DIFF = DIFFS[SET.diff];
   M = { def: def, t: 0, hold: !!def.hold, result: null }; var pl = PLANES[SET.jet];
   P = makeAir(pl, 0, def.id === 'm4' ? [-500, 660, -3250] : [0, 680, -3300], 0); INP.x = INP.y = INP.yaw = INP.gun = INP.boost = INP.brake = 0;
   def.setup(); nextTarget(false); phase = 'play'; camSnap(); }
@@ -1262,22 +1275,49 @@ function rip(x, z, r, a){ if (RIP.src.length < 48 && Math.abs(x - RIP.c[0]) < 26
 // ---------- drawing between physics steps: 60 steps a second, shown smoothly at any refresh rate ----------
 function snapState(){ var i, e; for (i = 0; i < AIR.length; i++){ e = AIR[i]; e._p = e.p; e._r = e.r; e._u = e.u; e._f = e.f; } for (i = 0; i < MSL.length; i++) MSL[i]._p = MSL[i].p; for (i = 0; i < BUL.length; i++) BUL[i]._p = BUL[i].p; for (i = 0; i < DEB.length; i++) DEB[i]._p = DEB[i].p; for (i = 0; i < GND.length; i++) if (GND[i].road) GND[i]._p = GND[i].p; if (M && M.carrier) M.carrier._p = M.carrier.p; }
 function mix3(a, b, t){ return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+var SVP = new Float64Array(4000);
 function lerpState(t){ var U = []; function go1(e, o){ if (!e._p || e._p === e.p || Math.abs(e._p[0] - e.p[0]) + Math.abs(e._p[2] - e.p[2]) > 60) return; U.push([e, e.p, e.r, e.u, e.f]); e.p = mix3(e._p, e.p, t); if (o && e._f){ e.f = norm(mix3(e._f, e.f, t)); e.r = norm(cross(e.f, mix3(e._u, e.u, t))); e.u = cross(e.r, e.f); } }
   AIR.forEach(function(e){ go1(e, 1); }); MSL.forEach(function(e){ go1(e); }); BUL.forEach(function(e){ go1(e); }); DEB.forEach(function(e){ go1(e); }); GND.forEach(function(e){ if (e.road) go1(e); }); if (M && M.carrier) go1(M.carrier);
-  return function(){ for (var i = 0; i < U.length; i++){ var q = U[i], e = q[0]; e.p = q[1]; if (q[4] && e._f){ e.r = q[2]; e.u = q[3]; e.f = q[4]; } } }; }
+  // smoke, sparks and flares have a speed, so step them back along it: slowed time then stays smooth
+  var b = (1 - t) / 60, j, q, np = PARTS.length, N = np + FLR.length; if (SVP.length < N * 4) SVP = new Float64Array(N * 5); for (j = 0; j < N; j++){ q = j < np ? PARTS[j] : FLR[j - np]; SVP[j * 4] = q.p[0]; SVP[j * 4 + 1] = q.p[1]; SVP[j * 4 + 2] = q.p[2]; SVP[j * 4 + 3] = q.t; q.p[0] -= q.v[0] * b; q.p[1] -= q.v[1] * b; q.p[2] -= q.v[2] * b; if (j < np) q.t = Math.max(0, q.t - b); }
+  return function(){ for (var j = 0; j < N; j++){ var w = j < np ? PARTS[j] : FLR[j - np]; w.p[0] = SVP[j * 4]; w.p[1] = SVP[j * 4 + 1]; w.p[2] = SVP[j * 4 + 2]; if (j < np) w.t = SVP[j * 4 + 3]; } for (var i = 0; i < U.length; i++){ var q = U[i], e = q[0]; e.p = q[1]; if (q[4] && e._f){ e.r = q[2]; e.u = q[3]; e.f = q[4]; } } }; }
 // ---------- camera ----------
-function camSnap(){ if (!P) return; camP = madd(madd(P.p, P.f, -30), P.u, 8); camU = P.u.slice(); PVP[15] = 0; }
-function setCam(dt){ var f, u; PVP.set(VP);
+// The chase camera hangs off springs, never off raw values, so nothing the jet does reaches the lens unfiltered:
+//   lag    the camera flies behind where the jet WAS pointing, and falls back when it surges
+//   bank   the horizon rolls part of the way with the wings, a beat late
+//   kick   the lens widens with speed and punches when the burner bites
+var CAM = { cut: 1, mode: 0, f: [0, 0, 1], fv: [0, 0, 0], l: [0, 0, 1], lv: [0, 0, 0], rv: 0, ss: 0, ex: 0, exv: 0, fo: 1, fv1: 0, lift: 0, pull: 0, sh: 0 }, RDT = 0;
+function camSnap(){ CAM.cut = 1; }
+function camKick(v){ if (SET.cam !== 0) CAM.fv1 += v; }
+function spr3(s, v, t, w, h){ for (var i = 0; i < 3; i++) v[i] += ((t[i] - s[i]) * w - 2 * v[i]) * w * h; return norm(madd(s, v, h)); }
+function camCut(){ CAM.f = P.f.slice(); CAM.l = P.f.slice(); CAM.fv = [0, 0, 0]; CAM.lv = [0, 0, 0]; CAM.rv = CAM.ex = CAM.exv = CAM.fv1 = CAM.lift = CAM.pull = 0; CAM.ss = P.spd; CAM.fo = 1; camU = P.u.slice(); camP = madd(madd(P.p, P.f, -26), P.u, 6.2); }
+function setCam(dt){ var f, u, i, h, cine = SET.cam !== 0; PVP.set(VP);
+  if (CAM.mode !== CAMMODE){ CAM.mode = CAMMODE; CAM.cut = 1; } var cut = CAM.cut; if (cut){ camCut(); CAM.cut = 0; }
+  // the lens runs on real time, so it still moves while the action is slowed
+  var bst = P.alive && P.thr > .5, wind = bst && P.bT < BWIND ? 1 : 0, sf = clamp((CAM.ss - P.spec.cruise) / 300, -.1, .24), ft = 1 + (cine ? sf + (bst && !wind ? .05 : 0) - wind * .07 - (1 - TS) * .11 : sf * .5), nf = Math.max(1, Math.ceil(RDT * 120)); h = RDT / nf;
+  for (i = 0; i < nf; i++){ CAM.fv1 += ((ft - CAM.fo) * 100 - 11 * CAM.fv1) * h; CAM.fo = clamp(CAM.fo + CAM.fv1 * h, .8, 1.42); }
   if (DBG){ camP = DBG.p.slice(); f = norm(sub(DBG.t, camP)); u = [0, 1, 0]; FOV = DBG.fov || 1.0; }
-  else if (CAMMODE === 1 && P.alive){ camP = madd(madd(P.p, P.f, 5.2), P.u, 1.35); f = P.f; u = P.u; FOV = 1.2; }
-  else { var k = 1 - Math.exp(-dt * 7), want = madd(madd(P.p, P.f, -25.5 - (P.thr > .5 ? 4 : 0) - (P.gl || 1) * .35), P.u, 6.2); if (!P.alive) want = camP;
-    // follow relative to the jet, so speed does not pull the camera away
-    if (P.alive && camP._o){ camP = add(camP, sub(P.p, camP._o)); } camP = [lerp(camP[0], want[0], k), lerp(camP[1], want[1], k), lerp(camP[2], want[2], k)]; var d = sub(camP, P.p), L = len(d); if (L > 60 && P.alive) camP = madd(P.p, d, 60 / L);
-    camU = norm([lerp(camU[0], P.u[0], k * .7), lerp(camU[1], P.u[1] * .9 + .1, k * .7), lerp(camU[2], P.u[2], k * .7)]);
-    f = norm(sub(madd(P.p, P.f, 90), camP)); u = camU; FOV = lerp(FOV, 1.0 + clamp((P.spd - P.spec.cruise) / 300, -.1, .3), k * .5); }
-  var g = Math.max(Hq(camP[0], camP[2]), 0) + 3; if (camP[1] < g) camP[1] = g; if (!DBG && P.alive) for (var cq = 0; cq < 6 && camP[1] < Hb(camP[0], camP[2]) + 1; cq++) camP = mix3(camP, P.p, .3); camP._o = P.p; CP = camP;
-  if (SHAKE > 0){ var t = simT * 31, s = SHAKE * .55; CP = add(camP, [Math.sin(t * 1.7) * s, Math.sin(t * 2.3 + 1) * s, Math.sin(t * 1.9 + 2) * s]); f = norm(add(f, scl(rot(u, f, Math.sin(t * 1.3)), SHAKE * .006 * Math.sin(t * 2.9)))); }
-  CF = f; CR = norm(cross(f, u)); CU = cross(CR, CF); persp(PR, FOV, W / H, NEAR, FARZ); viewM(VM, CP, CR, CU, CF); mul4(VP, PR, VM); if (!PVP[15]) PVP.set(VP); inv4(IVP, VP); }
+  else if (CAMMODE === 1 && P.alive){ camP = madd(madd(P.p, P.f, 5.2), P.u, 1.35); f = P.f; u = P.u; FOV = 1.2 + (CAM.fo - 1) * .5; CAM.ss += (P.spd - CAM.ss) * (1 - Math.exp(-dt * 2.4)); }
+  else { var n = Math.max(1, Math.ceil(dt * 120)), al = P.alive, tl = al ? P.f : norm(sub(P.p, camP)), far = al || dist(P.p, camP) > 8, yw, ut, ur, er; h = dt / n; if (!al && CAM.w){ CAM.l = CAM.w; CAM.lv = [0, 0, 0]; CAM.w = null; } // shot down: carry on from what was in view
+    yw = al ? (cine ? .3 : .85) * (1 - P.f[1] * P.f[1]) * smooth(-.2, .5, P.u[1]) : 1; ut = al ? norm(add(scl(P.u, 1 - yw * .5), [0, yw * .5 + (cine ? .06 : .2) * yw, 0])) : [0, 1, 0];
+    for (i = 0; i < n; i++){ if (al) CAM.f = spr3(CAM.f, CAM.fv, P.f, cine ? 5.2 : 10, h); if (far) CAM.l = spr3(CAM.l, CAM.lv, tl, al ? 15 : 5, h);
+      CAM.ss += (P.spd - CAM.ss) * (1 - Math.exp(-h * 2.4)); CAM.exv += ((clamp((P.spd - CAM.ss) * (cine ? .3 : .1), -3, 13) - wind * (cine ? 3.5 : 0) - CAM.ex) * 64 - 15 * CAM.exv) * h; CAM.ex += CAM.exv * h;
+      // roll: a slightly loose spring about the view axis, so the horizon leans in late and settles
+      ur = norm(cross(CAM.l, camU)); camU = cross(ur, CAM.l); er = Math.atan2(dot(ut, ur), dot(ut, camU)); CAM.rv += (er * 52 - 11.8 * CAM.rv) * h; camU = norm(add(scl(camU, Math.cos(CAM.rv * h)), scl(ur, Math.sin(CAM.rv * h)))); }
+    if (al){ // keep the gunsight on screen, on a narrow phone too
+      var cap = Math.min(.34, Math.atan(Math.tan(CAM.fo / 2) * Math.min(1, W / H)) * .62) * (cine ? 1 : .5), ca = Math.acos(clamp(dot(CAM.f, P.f), -1, 1)), bk = CAM.f; if (ca > 1e-4) bk = norm(mix3(P.f, CAM.f, cap * Math.tanh(ca / cap) / ca));
+      var dl = sub(bk, P.f), dv = dot(dl, P.u); if (dv < 0) bk = norm(add(P.f, madd(dl, P.u, -dv * .55))); // pulling up: keep the jet clear of the dials
+      if (ca > 1.2) CAM.f = norm(mix3(P.f, CAM.f, 1.2 / ca)); var hu = norm(add(scl(P.u, .55), scl(camU, .45)));
+      camP = madd(madd(P.p, bk, -25.5 - CAM.ex - (P.gl || 1) * .35), hu, 6.2 + clamp(CAM.ex, 0, 13) * .1);
+      // hills lift it gently, buildings pull it in at once and let it out slowly
+      var need = Math.max(Hq(camP[0], camP[2]), 0) + 4.5 - camP[1]; CAM.lift = need > CAM.lift ? lerp(CAM.lift, need, 1 - Math.exp(-dt * 16)) : lerp(CAM.lift, Math.max(need, 0), 1 - Math.exp(-dt * 3)); camP = [camP[0], camP[1] + Math.max(0, CAM.lift), camP[2]];
+      var pl = 0, c0 = camP; for (var cq = 0; cq < 6 && camP[1] < Hb(camP[0], camP[2]) + 1; cq++){ pl += (1 - pl) * .3; camP = mix3(c0, P.p, pl); } CAM.pull = pl >= CAM.pull ? pl : lerp(CAM.pull, pl, 1 - Math.exp(-dt * 3)); camP = mix3(c0, P.p, CAM.pull);
+      f = norm(sub(madd(P.p, CAM.l, 90), camP)); } else f = CAM.l; if (al) CAM.w = f;
+    u = camU; FOV = CAM.fo; }
+  var g = Math.max(Hq(camP[0], camP[2]), 0) + 3; if (camP[1] < g) camP = [camP[0], g, camP[2]]; CP = camP;
+  CAM.sh = SHAKE > CAM.sh ? lerp(CAM.sh, SHAKE, 1 - Math.exp(-RDT * 40)) : SHAKE; var sk = CAM.sh + (cine && bst && !wind && !DBG ? .035 : 0);
+  if (sk > 0){ var t = simT * 31, s = sk * .55; CP = add(camP, [Math.sin(t * 1.7) * s, Math.sin(t * 2.3 + 1) * s, Math.sin(t * 1.9 + 2) * s]); f = norm(add(f, scl(rot(u, f, Math.sin(t * 1.3)), sk * .006 * Math.sin(t * 2.9)))); }
+  CF = f; CR = norm(cross(f, u)); CU = cross(CR, CF); persp(PR, FOV, W / H, NEAR, FARZ); viewM(VM, CP, CR, CU, CF); mul4(VP, PR, VM); if (cut || !PVP[15]){ PVP.set(VP); CHK = 0; } inv4(IVP, VP); }
 function inv4(o, m){ var a = m, b00 = a[0] * a[5] - a[1] * a[4], b01 = a[0] * a[6] - a[2] * a[4], b02 = a[0] * a[7] - a[3] * a[4], b03 = a[1] * a[6] - a[2] * a[5], b04 = a[1] * a[7] - a[3] * a[5], b05 = a[2] * a[7] - a[3] * a[6], b06 = a[8] * a[13] - a[9] * a[12], b07 = a[8] * a[14] - a[10] * a[12], b08 = a[8] * a[15] - a[11] * a[12], b09 = a[9] * a[14] - a[10] * a[13], b10 = a[9] * a[15] - a[11] * a[13], b11 = a[10] * a[15] - a[11] * a[14], d = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
   o[0] = (a[5] * b11 - a[6] * b10 + a[7] * b09) * d; o[1] = (a[2] * b10 - a[1] * b11 - a[3] * b09) * d; o[2] = (a[13] * b05 - a[14] * b04 + a[15] * b03) * d; o[3] = (a[10] * b04 - a[9] * b05 - a[11] * b03) * d; o[4] = (a[6] * b08 - a[4] * b11 - a[7] * b07) * d; o[5] = (a[0] * b11 - a[2] * b08 + a[3] * b07) * d; o[6] = (a[14] * b02 - a[12] * b05 - a[15] * b01) * d; o[7] = (a[8] * b05 - a[10] * b02 + a[11] * b01) * d;
   o[8] = (a[4] * b10 - a[5] * b08 + a[7] * b06) * d; o[9] = (a[1] * b08 - a[0] * b10 - a[3] * b06) * d; o[10] = (a[12] * b04 - a[13] * b02 + a[15] * b00) * d; o[11] = (a[9] * b02 - a[8] * b04 - a[11] * b00) * d; o[12] = (a[5] * b07 - a[4] * b09 - a[6] * b06) * d; o[13] = (a[0] * b09 - a[1] * b07 + a[2] * b06) * d; o[14] = (a[13] * b01 - a[12] * b03 - a[14] * b00) * d; o[15] = (a[8] * b03 - a[9] * b01 + a[10] * b00) * d; }
@@ -1337,7 +1377,7 @@ function finish3(dt, hang){ // everything after the solid scene
   onRT(RT.vel); gl.clear(gl.COLOR_BUFFER_BIT); if (!hang){ gl.useProgram(PE.p); DEPU.call(RT.vel, PE); gl.uniformMatrix4fv(PE.u('uVP'), false, VP); gl.uniformMatrix4fv(PE.u('uPVP'), false, PVP); for (i = 0; i < DN; i++){ var d = DL[i]; if (!d.dyn || !seen(d, CP, CF, 2500)) continue; gl.uniformMatrix4fv(PE.u('uM'), false, d.M); gl.uniformMatrix4fv(PE.u('uPM'), false, d.P); gl.bindVertexArray(meshVao(d.mesh)); gl.drawArrays(gl.TRIANGLES, 0, d.mesh.n); } }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); onRT(RT.hz); gl.clear(gl.COLOR_BUFFER_BIT); if (HAZE.n && !hang){ setCommon(PH, CP); DEPU.call(RT.hz, PH); gl.uniformMatrix4fv(PH.u('uVP'), false, VP); HAZE.draw(); } gl.disable(gl.BLEND);
   post(PC1, RT.b, function(p){ bindT(3, CLT); bindT(1, a.t); bindT(2, RT.vol.t); DEPU.call(RT.b, p); });
-  post(PC2, RT.c, function(p){ bindT(1, RT.b.t); bindT(3, RT.vel.t); bindT(4, RT.hz.t); DEPU.call(RT.c, p); gl.uniformMatrix4fv(p.u('uIV'), false, IVP); gl.uniformMatrix4fv(p.u('uPVP'), false, PVP); gl.uniform1f(p.u('uK'), clamp(.0105 / Math.max(dt, .004), 0, 1.6)); gl.uniform1f(p.u('uTaps'), hang || dt <= 0 ? 0 : Q.tap); });
+  post(PC2, RT.c, function(p){ bindT(1, RT.b.t); bindT(3, RT.vel.t); bindT(4, RT.hz.t); DEPU.call(RT.c, p); gl.uniformMatrix4fv(p.u('uIV'), false, IVP); gl.uniformMatrix4fv(p.u('uPVP'), false, PVP); gl.uniform1f(p.u('uK'), clamp(.0105 / Math.max(RDT, .004), 0, 1.6)); gl.uniform1f(p.u('uTaps'), hang || dt <= 0 ? 0 : Q.tap); });
   if (GLOW.n && !hang){ onRT(RT.c); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); setCommon(PP, CP); DEPU.call(RT.c, PP); gl.uniformMatrix4fv(PP.u('uVP'), false, VP); GLOW.draw(); gl.disable(gl.BLEND); }
   var s = RT.c, B = RT.bl; for (i = 0; i < 5; i++){ (function(src, f){ post(PBD, B[i], function(p){ bindT(1, src.t); gl.uniform1f(p.u('uFirst'), f); }); })(i ? B[i - 1] : s, i ? 0 : 1); } post(PSK, RT.s1, function(p){ bindT(1, B[0].t); gl.uniform1f(p.u('uStage'), 0); }); post(PSK, RT.s2, function(p){ bindT(1, RT.s1.t); gl.uniform1f(p.u('uStage'), 1); });
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (i = 4; i > 0; i--){ (function(q){ post(PBU, B[i - 1], function(){ bindT(1, q.t); }); })(B[i]); } gl.disable(gl.BLEND);
@@ -1376,7 +1416,7 @@ function queue(dt){ var i, e; if (M && M.road){ own(M.road, 1e5, 0, false); OWN.
   for (i = 0; i < FLR.length; i++){ q = FLR[i]; var fk = .8 + rnd() * .4; sprite(q.p, 6 * fk, [9, 6.5, 4], 1); sprite(q.p, 24, [3, 1.5, .5], .3); haze(q.p, 9, .7); }
   for (i = 0; i < MSL.length; i++){ q = MSL[i]; ribbon(GLOW, madd(q.p, q.d, -2.1), madd(q.p, q.d, -13), 1.5, 2, [2, 2, 2], 3); sprite(madd(q.p, q.d, -3), 4, [6, 3.4, 1.4], .5); ribbon(HAZE, madd(q.p, q.d, -3), madd(q.p, q.d, -26), 3, 2, CR, .8); }
   for (i = 0; i < AIR.length; i++){ e = AIR[i]; if (!e.alive || (e === P && CAMMODE === 1 && !DBG)) continue; var bn = e.spec.burn; if (bn && dist(e.p, CP) < 6000) burner(e, bn.x, bn.y, bn.z, bn.r); if (e === P && e.muzzle > 0) sprite(madd(e.p, e.f, 9.5), 2.6, [9, 6, 2.5], .8); } }
-function burner(e, nx, ny, nz, nr){ var k = e.bk = lerp(e.bk == null ? .4 : e.bk, e.thr > .5 ? 1 : (e.thr < 0 ? .12 : .38), .12), s = e.scale; for (var n = 0; n < nx.length; n++){ if (e.eng && e.eng[n % 2] < .3) continue; var b = madd(madd(madd(e.p, e.r, nx[n] * s), e.u, ny * s), e.f, nz * s), L = (2.2 + 11 * k) * s;
+function burner(e, nx, ny, nz, nr){ var k = e.bk = lerp(e.bk == null ? .4 : e.bk, e.thr > .5 ? (e === P ? (e.bT < BWIND ? .22 : 1 + .3 * e.bK * Math.exp(-(e.bT - BWIND) * 3)) : 1) : (e.thr < 0 ? .12 : .38), .12), s = e.scale; for (var n = 0; n < nx.length; n++){ if (e.eng && e.eng[n % 2] < .3) continue; var b = madd(madd(madd(e.p, e.r, nx[n] * s), e.u, ny * s), e.f, nz * s), L = (2.2 + 11 * k) * s;
     ribbon(GLOW, madd(b, e.f, .35), madd(b, e.f, -L), nr * 2.1 * s * (.75 + k * .35), 2, [1, 1, 1], .35 + 2.1 * k * k); sprite(b, nr * 1.5 * s, [4, 1.9, .7], .25 + k * .35); if (dist(e.p, CP) < 900) ribbon(HAZE, madd(b, e.f, -.5), madd(b, e.f, -(12 + 22 * k) * s), nr * 4.2 * s, 2, CR, .35 + k * .75); } }
 var hangT = .42, hangIdle = 9, HANG = { cs: { p: 0, r: 0, y: 0, b: 0 }, dead: true, scale: 1 };
 function renderHangar(dt){ hangIdle += dt; if (hangIdle > 2.5) hangA += dt * .45; var fd = LIGHT.fogD;
@@ -1537,8 +1577,8 @@ function sfx(n, v, p){ v = v == null ? 1 : v; if (v < .03) return;
   else if (n === 'hit'){ if (!shot('hit', .7 * v)) nz(.1, 3500, 900, .3 * v, 'bandpass'); } else if (n === 'flare') nz(.3, 5000, 2000, .14 * v, 'highpass'); else if (n === 'ui') tn(880, .06, .08, 'triangle'); else if (n === 'warn') tn(1250, .09, .1, 'square'); else if (n === 'kill'){ tn(660, .08, .1); tn(990, .14, .08); } }
 function musicKey(){ SET.mus = SET.mus === 0 ? 1 : 0; saveAll(); kmsg(SET.mus ? 'MUSIC ON' : 'MUSIC OFF', '#9fffe0'); }
 function musicTick(t){ var on = SET.mus !== 0 && P && (phase === 'play' || phase === 'dead' || phase === 'end' || phase === 'pause' || phase === 'debrief'); if (on && !MUS){ var k = TRK[TRI % TRK.length], b = SB[k]; if (!b) decode(k); else if (b !== 1){ var d = SNDDATA[k]; MUS = loopSrc(b, d, SN.mg, 1); MUS.t = t; MUS.k = k; } }
-  if (MUS && t - MUS.t > 120){ var m = MUS; m.g.gain.setTargetAtTime(0, t, .8); m.s.stop(t + 4); MUS = null; TRI++; } SN.mg.gain.setTargetAtTime(on ? (phase === 'play' || phase === 'end' ? .5 : .3) : 0, t, on ? .3 : .5); SN.mlp.frequency.setTargetAtTime(phase === 'pause' || phase === 'dead' ? 500 : 17000, t, .2); }
-function audioTick(dt){ if (!AC || !ENG) return; var t = AC.currentTime, on = (phase === 'play' || phase === 'end') && P && P.alive && SET.sound, L = SN.l, rec = L.cruise && L.burner; function set(k, v, r){ if (!L[k]) return; L[k].g.gain.setTargetAtTime(v, t, .09); if (r) L[k].s.playbackRate.setTargetAtTime(r, t, .14); }
+  if (MUS && t - MUS.t > 120){ var m = MUS; m.g.gain.setTargetAtTime(0, t, .8); m.s.stop(t + 4); MUS = null; TRI++; } SN.mg.gain.setTargetAtTime(on ? (phase === 'play' || phase === 'end' ? .5 : .3) : 0, t, on ? .3 : .5); SN.mlp.frequency.setTargetAtTime(phase === 'pause' || phase === 'dead' ? 500 : TS < .9 ? 700 : 17000, t, TS < .9 ? .05 : .2); }
+function audioTick(dt){ if (!AC || !ENG) return; var t = AC.currentTime, on = (phase === 'play' || phase === 'end') && P && P.alive && SET.sound, L = SN.l, rec = L.cruise && L.burner; function set(k, v, r){ if (!L[k]) return; L[k].g.gain.setTargetAtTime(v, t, .09); if (r) L[k].s.playbackRate.setTargetAtTime(r * (.5 + .5 * TS), t, TS < 1 ? .04 : .14); }
   ENG.g.gain.setTargetAtTime(on && !rec ? .1 + (P.thr > .5 ? .16 : P.thr < 0 ? -.03 : .04) : 0, t, .12); if (on){ ENG.lp.frequency.setTargetAtTime(260 + P.spd * 2 + (P.thr > .5 ? 700 : 0), t, .15); ENG.o.frequency.setTargetAtTime(48 + P.spd * .14, t, .15); }
   var k = on ? P.bk == null || CAMMODE === 1 ? (P.thr > .5 ? 1 : P.thr < 0 ? .1 : .38) : P.bk : 0, in_ = CAMMODE === 1, e = on ? (P.dm.eng[0] + P.dm.eng[1]) / 2 : 1, sp = on ? P.spd / P.spec.cruise : 1, rough = on && e < .6 ? .75 + .25 * Math.sin(t * 23) * Math.sin(t * 7.3) : 1;
   set('cruise', on ? (.34 - k * .12) * rough : 0, clamp(.72 + sp * .2 + k * .18 - (1 - e) * .15, .5, 1.5)); set('burner', on ? smooth(.4, .95, k) * .55 * rough : 0, .92 + sp * .06); set('cockpit', on ? clamp(sp * sp * .16 + ((P.gl || 1) - 1) * .025, 0, .5) * (in_ ? 1.5 : .7) : 0, clamp(.7 + sp * .3, .6, 1.5)); SN.jlp.frequency.setTargetAtTime(in_ ? 900 : 15000, t, .1);
@@ -1602,9 +1642,9 @@ var hangDrag = null;
 canvas.addEventListener('pointerdown', function(e){ if (phase !== 'hangar') return; hangDrag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
 canvas.addEventListener('pointermove', function(e){ if (!hangDrag || e.pointerId !== hangDrag.id) return; hangA += (e.clientX - hangDrag.x) * .012; hangT = clamp(hangT + (e.clientY - hangDrag.y) * .008, -.25, 1.45); hangDrag.x = e.clientX; hangDrag.y = e.clientY; hangIdle = 0; });
 ['pointerup', 'pointercancel'].forEach(function(n){ canvas.addEventListener(n, function(e){ if (hangDrag && e.pointerId === hangDrag.id) hangDrag = null; }); });
-function buildSet(){ [['sAs', 'assist', 2], ['sPi', 'pitch', 2], ['sD', 'diff', 3], ['sQ', 'quality', 2]].forEach(function(r){ for (var i = 0; i < r[2]; i++) el(r[0] + i).classList.toggle('on', SET[r[1]] === i); });
-  el('sSnd').textContent = SET.sound ? 'On' : 'Off'; el('sSnd').classList.toggle('on', SET.sound); el('sMus').textContent = SET.mus !== 0 ? 'On' : 'Off'; el('sMus').classList.toggle('on', SET.mus !== 0); el('asNote').textContent = SET.assist ? 'Expert: the stick rolls and pitches the jet directly. Loops and rolls are all yours.' : 'Novice: push the stick sideways to turn. The jet banks and levels itself.'; }
-[['sAs', 'assist', 2], ['sPi', 'pitch', 2], ['sD', 'diff', 3], ['sQ', 'quality', 2]].forEach(function(r){ for (var i = 0; i < r[2]; i++) (function(i){ el(r[0] + i).addEventListener('click', function(){ SET[r[1]] = i; saveAll(); sfx('ui'); resize(); buildSet(); }); })(i); });
+function buildSet(){ [['sAs', 'assist', 2], ['sPi', 'pitch', 2], ['sD', 'diff', 3], ['sQ', 'quality', 2], ['sCa', 'cam', 2]].forEach(function(r){ for (var i = 0; i < r[2]; i++) el(r[0] + i).classList.toggle('on', SET[r[1]] === i); });
+  el('caNote').textContent = SET.cam ? 'Leans, lags and kicks, with slow motion on close kills' : 'Steady, with no slow motion'; el('sSnd').textContent = SET.sound ? 'On' : 'Off'; el('sSnd').classList.toggle('on', SET.sound); el('sMus').textContent = SET.mus !== 0 ? 'On' : 'Off'; el('sMus').classList.toggle('on', SET.mus !== 0); el('asNote').textContent = SET.assist ? 'Expert: the stick rolls and pitches the jet directly. Loops and rolls are all yours.' : 'Novice: push the stick sideways to turn. The jet banks and levels itself.'; }
+[['sAs', 'assist', 2], ['sPi', 'pitch', 2], ['sD', 'diff', 3], ['sQ', 'quality', 2], ['sCa', 'cam', 2]].forEach(function(r){ for (var i = 0; i < r[2]; i++) (function(i){ el(r[0] + i).addEventListener('click', function(){ SET[r[1]] = i; saveAll(); sfx('ui'); resize(); buildSet(); }); })(i); });
 el('sMus').addEventListener('click', function(){ SET.mus = SET.mus === 0 ? 1 : 0; audioInit(); saveAll(); buildSet(); }); el('sSnd').addEventListener('click', function(){ SET.sound = !SET.sound; audioInit(); if (MG) MG.gain.value = SET.sound ? .85 : 0; saveAll(); buildSet(); });
 function launch(m){ audioInit(); noKeys(); kx = ky = 0; if (document.activeElement) document.activeElement.blur(); window.focus(); startMission(m); go('play'); immersive(true); SAVE.fl = (SAVE.fl || 0) + 1; helpT = SAVE.fl < 4 ? 14 : 4; saveAll(); }
 function pause(){ if (phase !== 'play') return; phase = 'pause'; go('pause'); }
@@ -1626,14 +1666,14 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) p
 // ===================================================================
 var last = 0, acc = 0, HOLD = false;
 function frame(t){ requestAnimationFrame(frame); var dt = last ? Math.min(.1, (t - last) / 1000) : 0; last = t;
-  if (phase === 'play' || phase === 'dead' || phase === 'end'){ keyInp(dt); if (HOLD) dt = 0; acc += dt; var n = 0; while (acc >= 1 / 60 && n++ < 5){ snapState(); step(1 / 60); acc -= 1 / 60; } if (n >= 5) acc = 0; }
-  pace(dt); var live = phase === 'play' || phase === 'dead' || phase === 'end', un = P && phase !== 'hangar' ? lerpState(clamp(acc * 60, 0, 1)) : null;
-  try { render(live || phase === 'hangar' ? dt : 0); drawHUD(); if (un) un(); audioTick(dt); } catch (e) { if (!frame.err){ frame.err = 1; console.error(e.stack || e); } } }
+  if (phase === 'play' || phase === 'dead' || phase === 'end'){ keyInp(dt); if (HOLD) dt = 0; RDT = dt; dt *= rampTick(dt); acc += dt; var n = 0; while (acc >= 1 / 60 && n++ < 5){ snapState(); step(1 / 60); acc -= 1 / 60; } if (n >= 5) acc = 0; } else RDT = 0;
+  pace(RDT); var live = phase === 'play' || phase === 'dead' || phase === 'end', un = P && phase !== 'hangar' ? lerpState(clamp(acc * 60, 0, 1)) : null;
+  try { render(live || phase === 'hangar' ? dt : 0); drawHUD(); if (un) un(); audioTick(RDT || dt); } catch (e) { if (!frame.err){ frame.err = 1; console.error(e.stack || e); } } }
 TOUCH = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 store.getItem('cs.save').then(function(v){ try { if (v){ var o = JSON.parse(v); if (o.SET) for (var k in o.SET) SET[k] = o.SET[k]; if (o.SAVE) for (var j in o.SAVE) SAVE[j] = o.SAVE[j]; } } catch (e) {} resize(); go('menu'); }, function(){ resize(); go('menu'); });
 resize(); go('menu'); requestAnimationFrame(frame);
 window.__cs = { info: function(){ var mx = 0; for (var i = 0; i < HG.length; i++) mx = Math.max(mx, HG[i]); return { city: [CITY.x, CITY.z], boxes: CITY.B.length, parks: CITY.parks.length, trees: TREES.total, top: mx | 0, tris: TERR.n / 3 | 0 }; }, view: function(p, t, fov){ DBG = p ? { p: p, t: t, fov: fov } : null; }, city: function(u, v){ return fromCity(u, v); }, Hg: Hg, Hq: Hq, get phase(){ return phase; }, get P(){ return P; }, get AIR(){ return AIR; }, get GND(){ return GND; }, get MSL(){ return MSL; }, get M(){ return M; }, get score(){ return score; }, get left(){ return M ? left() : -1; }, hang: function(a, t){ hangA = a; hangT = t; hangIdle = -1e9; }, set jet(v){ SET.jet = v; },
   tick: function(n){ for (var i = 0; i < n && (phase === 'play' || phase === 'dead' || phase === 'end'); i++){ snapState(); step(1 / 60); } }, start: function(i, jet){ if (jet != null) SET.jet = jet; launch(i < 0 ? SURV : MIS[i]); },
-  set ai(v){ AI0 = !!v; }, set hold(v){ HOLD = !!v; }, get audio(){ return { AC: AC, MG: MG, SB: SB, SN: SN, mus: MUS && MUS.k }; }, sfx: sfx, key: musicKey, set quiet(v){ QUIET = !!v; }, set dbg(v){ DBG = v; }, set cam(v){ CAMMODE = v; }, set touch(v){ TOUCH = !!v; }, INP: INP, missile: playerMissile, flare: playerFlare, gear: toggleGear, go: go, unlock: function(){ SAVE.unl = MIS.length; }, Hg: Hg, get lvl(){ return LVL; }, get prof(){ return PROF; }, bench: function(k){ PROF[k] = 1; var px = new Uint8Array(4), a = []; for (var i = 0; i < 16; i++){ var t = performance.now(); render(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); a.push(performance.now() - t); } PROF[k] = 0; a.sort(function(x, y){ return x - y; }); return a[5]; }, get px(){ return canvas.width + 'x' + canvas.height; }, set lvmax(v){ LVMAX = v; QS = 1; slowT = -1e9; resize(); }, get SET(){ return SET; }, damage: function(d, at){ damage(P, d, null, at); }, boom: boom, splash: splash, get parts(){ return PARTS; }, get deb(){ return DEB.length; }, set god(v){ if (P){ P.maxhp = P.hp = v ? 1e6 : P.spec.hp; } } };
+  set ai(v){ AI0 = !!v; }, set hold(v){ HOLD = !!v; }, get audio(){ return { AC: AC, MG: MG, SB: SB, SN: SN, mus: MUS && MUS.k }; }, sfx: sfx, key: musicKey, set quiet(v){ QUIET = !!v; }, set dbg(v){ DBG = v; }, set view1(v){ CAMMODE = v; }, set touch(v){ TOUCH = !!v; }, INP: INP, missile: playerMissile, flare: playerFlare, gear: toggleGear, go: go, unlock: function(){ SAVE.unl = MIS.length; }, Hg: Hg, get cam(){ return { fov: FOV, ex: CAM.ex, p: camP, f: CF, u: CU, ts: TS, hit: P && proj(madd(P.p, P.f, 900)), jet: P && proj(P.p), W: W, H: H }; }, ramp: ramp, snap: camSnap, get lvl(){ return LVL; }, get prof(){ return PROF; }, bench: function(k){ PROF[k] = 1; var px = new Uint8Array(4), a = []; for (var i = 0; i < 16; i++){ var t = performance.now(); render(1 / 60); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); a.push(performance.now() - t); } PROF[k] = 0; a.sort(function(x, y){ return x - y; }); return a[5]; }, get px(){ return canvas.width + 'x' + canvas.height; }, set lvmax(v){ LVMAX = v; QS = 1; slowT = -1e9; resize(); }, get SET(){ return SET; }, damage: function(d, at){ damage(P, d, null, at); }, boom: boom, splash: splash, get parts(){ return PARTS; }, get deb(){ return DEB.length; }, set god(v){ if (P){ P.maxhp = P.hp = v ? 1e6 : P.spec.hp; } } };
 })();
 </script></body></html>
