@@ -700,7 +700,7 @@ var canvas = document.getElementById('gl');
 var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 if (!gl || !gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')){ var er0 = document.createElement('div'); er0.id = 'err'; er0.textContent = 'Rivet Rumble needs 3D graphics (WebGL 2), and this device has it switched off.'; document.body.appendChild(er0); return; }
 gl.getExtension('OES_texture_float_linear'); var ANI = gl.getExtension('EXT_texture_filter_anisotropic');
-var HD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;\n';
+var HD = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;\n';
 var LIB = 'uniform vec3 uCam,uSun,uSunC,uRim,uRimC,uAmbU,uAmbD,uFog;uniform float uFogD,uT,uWet;uniform sampler2D uBg,uNoi;uniform vec4 uBgK;uniform mat4 uSM;uniform sampler2DShadow uSh;uniform vec4 uPL[6];uniform vec3 uPC[6];' +
   'vec3 lin(vec3 c){return c*c*(c*.305+.695);}float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}' +
   'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}' +
@@ -828,7 +828,7 @@ function resize(){ W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; va
   RT = { ms: m, a: mkRT(w, h, { dt: 1 }), ref: mkRT(w * Q.ref, h * Q.ref, { mip: 1, db: 1 }), vel: mkRT(w / 2, h / 2, { db: 1 }), ao: Q.ao ? mkRT(w / 2, h / 2, { f8: 1 }) : null, ao2: Q.ao ? mkRT(w / 2, h / 2, { f8: 1 }) : null, fog: mkRT(w / 4, h / 4), fog2: mkRT(w / 4, h / 4), bl: [2, 4, 8, 16, 32, 64].map(function(s){ return mkRT(w / s, h / s); }) };
   if (!R.sh || R.shn !== Q.sh){ if (R.sh){ gl.deleteTexture(R.sh); gl.deleteFramebuffer(R.shf); } R.shn = Q.sh; R.sh = gl.createTexture(); bindT(15, R.sh); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, Q.sh, Q.sh); par(gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); R.shf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.shf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, R.sh, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); } }
 function pace(dt){ if (phase !== 'fight' || !LVMAX && QS < 1 || document.hidden) return; if (dt > .0205 && dt < .09) slowT += dt; else slowT = Math.max(0, slowT - dt * .7); if (slowT > 1.6){ if (QS > .8) QS = .78; else if (LVMAX > 0){ LVMAX = LVL - 1; QS = 1; } slowT = -1.5; } }
-function initGL(){
+function initGL(){ ['EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'EXT_texture_filter_anisotropic'].forEach(function(n){ gl.getExtension(n); });
   gl.vertexAttrib2f(4, 1, 0); gl.vertexAttrib4f(5, 0, 0, 0, 1); gl.vertexAttrib4f(6, 0, 0, 0, 1); gl.vertexAttrib3f(7, 1, 1, 1); gl.disable(gl.CULL_FACE);
   lastKey = ''; RT = null; R.main = compile(VSM, FSM); R.z = compile(VSZ, FSZ); R.vel = compile(VSV, FSV); R.sky = compile(VSQ, FSK); R.pts = compile(VSP, FSP); R.wx = compile(VSW, FSW); R.fogp = compile(VSQ, FSL); R.fogb = compile(VSQ, FSLB); R.leaf = compile(VSF, FSFo); R.dec = compile(VSQ, FSD); R.fade = compile(VSQ, FSF); R.ao = compile(VSQ, FSA); R.aob = compile(VSQ, FSG); R.mul = compile(VSQ, FSMul); R.mulA = compile(VSQ, FSMulA); R.dn = compile(VSQ, FSDn); R.up = compile(VSQ, FSUp); R.film = compile(VSQ, FSC);
   R.none = gl.createVertexArray(); R.mesh = {}; for (var k in MESH) R.mesh[k] = vbo(MESH[k]); R.stages = {}; for (var s in STAGEDATA){ var SD = STAGEDATA[s]; R.stages[s] = { floor: vbo(SD.floor), solid: vbo(SD.solid), inst: SD.inst.map(function(q){ return instVbo(MESH[q.m], q.d); }), leaf: leafVbo(SD.leaf) }; } MECHS.forEach(function(d){ mechVbo(d.id); }); R.lf = texImg(leafAtlas(), gl.CLAMP_TO_EDGE);
@@ -837,7 +837,8 @@ function initGL(){
   R.dA = mkRT(1024, 384, { f8: 1 }); R.dB = mkRT(1024, 384, { f8: 1 });
   R.pv = gl.createVertexArray(); gl.bindVertexArray(R.pv); var q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); R.pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, R.pb); gl.bufferData(gl.ARRAY_BUFFER, PD.byteLength, gl.DYNAMIC_DRAW); [[1, 3, 0], [2, 3, 12], [3, 4, 24], [4, 4, 40]].forEach(function(a){ gl.enableVertexAttribArray(a[0]); gl.vertexAttribPointer(a[0], a[1], gl.FLOAT, false, 56, a[2]); gl.vertexAttribDivisor(a[0], 1); }); gl.bindVertexArray(null); }
 canvas.addEventListener('webglcontextlost', function(e){ e.preventDefault(); R.lost = true; }, false);
-canvas.addEventListener('webglcontextrestored', function(){ R = {}; try { initGL(); } catch (e) {} }, false);
+canvas.addEventListener('webglcontextrestored', function(){ R = {}; try { initGL(); } catch (e) { R.lost = true; gfxErr(e); } }, false);
+function gfxErr(e){ if (gl.isContextLost()) return; if (document.getElementById('err')) return; var er = document.createElement('div'); er.id = 'err'; er.textContent = 'Graphics error: ' + e.message; document.body.appendChild(er); }
 var PMAX = 1500, PD = new Float32Array(PMAX * 14), TOUCHY = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 function fsq(){ gl.bindVertexArray(R.none); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 // ---------- arenas ----------
@@ -1381,7 +1382,7 @@ function boot(){
   MECHS.forEach(function(d){ add('arm_' + d.id, TEXDATA['arm_' + d.id]); }); add('frame', TEXDATA.frame); MECHS.forEach(function(d){ add('mech_' + d.id, MECHPIX[d.id]); });
   add('steel', TEXDATA.steel); add('concrete', TEXDATA.concrete); for (var b in BACKDROPS) add('bg_' + b, BACKDROPS[b]);
   Promise.all(loads).then(function(){
-    try { initGL(); } catch (e) { var er = document.createElement('div'); er.id = 'err'; er.textContent = 'Graphics error: ' + e.message; document.body.appendChild(er); return; }
+    try { initGL(); } catch (e) { R.lost = true; gfxErr(e); if (!gl.isContextLost()) return new Promise(function(){}); }
     
     return Promise.all([store.getItem('rr.settings'), store.getItem('rr.records')]).then(function(v){ try { if (v[0]) Object.assign(SET, JSON.parse(v[0])); } catch (e) {} try { if (v[1]) Object.assign(REC, JSON.parse(v[1])); } catch (e) {} }).catch(function(){});
   }).then(function(){ toMenu(); requestAnimationFrame(frame); });
