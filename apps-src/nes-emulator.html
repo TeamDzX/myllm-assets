@@ -8,6 +8,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="myllm:intents" content="open-file">
+<meta name="myllm:opens" content="nes">
 <title>8-Bit Player</title>
 <style>
   :root{--build-id:"3bc013f403";
@@ -228,6 +230,18 @@
     };
     rd.onerror=function(){ status('Couldn’t read that file.'); };
     rd.readAsArrayBuffer(f);
+  });
+
+  // Opened from Files (MyLLM 7.2.5): the intent brings the file's path.
+  if(window.myllmIntent && myllmIntent.receive) myllmIntent.receive(function(it){
+    var d=it && it.action==='open-file' && it.data; if(!d || !d.path) return;
+    if(!window.myllmFiles || !myllmFiles.readBase64){ status('Tap Load ROM and pick the file.'); return; }
+    status('Loading '+d.name+'…');
+    myllmFiles.readBase64(d.path).then(function(b64){
+      if(!b64){ status('Couldn’t read that file.'); return; }
+      var s=atob(b64), u=new Uint8Array(s.length); for(var i=0;i<s.length;i++) u[i]=s.charCodeAt(i);
+      startROM(toBinary(u));
+    }).catch(function(err){ status('Couldn’t read that file: '+((err&&err.message)||err)); });
   });
 
   // --- Controls (touch + mouse + keyboard) ---

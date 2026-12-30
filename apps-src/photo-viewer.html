@@ -9,6 +9,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Photo Viewer</title>
 <meta name="myllm:immersive" content="on">
+<meta name="myllm:intents" content="open-file">
+<meta name="myllm:opens" content="jpg, jpeg, png, gif, webp, heic, heif, bmp, svg">
 <style>
 /* ===================== MyLLM Desk suite — shared chrome =====================
    Identical in Sheets, PDF Viewer, Photo Viewer and Media Player. Only --acc /
@@ -1807,10 +1809,15 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ---------- start ---------- */
-D.store.get('pv.sort').then(function(s){if(s&&/^(name|date|size)$/.test(s))S.sort=s;return D.recentGet(RECENT)}).then(function(r){
+var started=D.store.get('pv.sort').then(function(s){if(s&&/^(name|date|size)$/.test(s))S.sort=s;return D.recentGet(RECENT)}).then(function(r){
   S.recent=Array.isArray(r)?r:[];
   renderLib();return refresh();
 }).catch(function(e){D.toast('Couldn’t start: '+errText(e))});
+/* opened from Files (MyLLM 7.2.5): the intent brings the file's path */
+if(window.myllmIntent&&myllmIntent.receive)myllmIntent.receive(function(it){
+  var d=it&&it.action==='open-file'&&it.data;if(!d||!d.path)return;
+  started.then(function(){openFile(byPath(d.path)||{path:d.path,size:d.size||0,modified:0})});
+});
 
 })();
 </script>

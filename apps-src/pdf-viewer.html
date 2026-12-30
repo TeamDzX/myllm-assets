@@ -9,6 +9,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PDF Viewer</title>
 <meta name="myllm:immersive" content="on">
+<meta name="myllm:intents" content="open-file">
+<meta name="myllm:opens" content="pdf">
 <style>
 /* ===================== MyLLM Desk suite — shared chrome =====================
    Identical in Sheets, PDF Viewer, Photo Viewer and Media Player. Only --acc /
@@ -1686,8 +1688,14 @@ document.addEventListener('keydown',function(e){
 
 /* ---------- start ---------- */
 fillEmptyPanes();setSideTab('files');refreshRibbon();
-Desk.sideInit(['pdf'],openEntry).then(function(){renderStart()});
+var sideUp=Desk.sideInit(['pdf'],openEntry).then(function(){renderStart()});
 renderStart();
+/* opened from Files (MyLLM 7.2.5): the intent brings the file's path */
+if(window.myllmIntent&&myllmIntent.receive)myllmIntent.receive(function(it){
+  var d=it&&it.action==='open-file'&&it.data;if(!d||!d.path)return;
+  function go(){openEntry({path:d.path,size:d.size||0})}
+  sideUp.then(go,go);
+});
 })();
 </script>
 </body></html>

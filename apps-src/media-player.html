@@ -9,6 +9,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Media Player</title>
 <meta name="myllm:immersive" content="on">
+<meta name="myllm:intents" content="open-file">
+<meta name="myllm:opens" content="mp3, m4a, aac, wav, flac, aif, aiff, caf, mp4, m4v, mov">
 <style>
 /* ===================== MyLLM Desk suite — shared chrome =====================
    Identical in Sheets, PDF Viewer, Photo Viewer and Media Player. Only --acc /
@@ -1789,7 +1791,7 @@ function setFiles(list){
 function reload(){return Desk.sideLoad().then(setFiles)}
 
 /* ---------- boot ---------- */
-Promise.all([store.getJSON('mp.set',{}),store.getJSON('mp.meta',{}),store.getJSON('mp.pos',{}),store.getJSON('mp.pl',[]),Desk.recentGet('mp.recent'),store.getJSON('mp.session',null)]).then(function(r){
+var booted=Promise.all([store.getJSON('mp.set',{}),store.getJSON('mp.meta',{}),store.getJSON('mp.pos',{}),store.getJSON('mp.pl',[]),Desk.recentGet('mp.recent'),store.getJSON('mp.session',null)]).then(function(r){
   var st=r[0]||{};Object.keys(S.set).forEach(function(k){if(st[k]!=null&&typeof st[k]===typeof S.set[k])S.set[k]=st[k]});
   if(SPEEDS.indexOf(S.set.speed)<0)S.set.speed=1;if(['off','all','one'].indexOf(S.set.repeat)<0)S.set.repeat='off';
   S.meta=r[1]&&typeof r[1]==='object'?r[1]:{};S.pos=r[2]&&typeof r[2]==='object'?r[2]:{};
@@ -1804,13 +1806,14 @@ Promise.all([store.getJSON('mp.set',{}),store.getJSON('mp.meta',{}),store.getJSO
       function(e){S.filesOff=e;Desk.sideLoad();if(S.view==='lib')renderLib();else renderStart();uiStatus()})}}
   if(!Desk.files.ok){S.filesOff=new Error('nofiles');Desk.sideInit(exts,onSideOpen);hookRefresh();showView('start');return}
   showView('start');
-  Desk.files.list().then(function(){
+  return Desk.files.list().then(function(){
     var p=Desk.sideInit(exts,onSideOpen);hookRefresh();return p.then(setFiles);
   },function(e){S.filesOff=e;Desk.sideInit(exts,onSideOpen);hookRefresh();renderStart();uiStatus()});
 });
+/* opened from Files (MyLLM 7.2.5): the intent brings the file's path */
 if(window.myllmIntent&&myllmIntent.receive)try{myllmIntent.receive(function(it){
-  var p=it&&(it.path||(it.files&&it.files[0]));if(!p)return;
-  var go=function(){var f=S.byPath[p];if(f)onSideOpen(f)};if(S.files.length)go();else setTimeout(go,800);
+  var d=it&&it.action==='open-file'&&it.data;if(!d||!d.path)return;
+  booted.then(function(){onSideOpen(S.byPath[d.path]||{path:d.path,size:d.size||0})});
 })}catch(e){}
 
 })();
