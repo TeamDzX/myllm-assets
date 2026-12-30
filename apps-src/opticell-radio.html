@@ -59,6 +59,11 @@
   .list .nm{ font-size:16px; font-weight:620; }
   .list .nt{ display:block; font-size:13.5px; font-weight:400; color:var(--soft); margin-top:1px; }
   .list .cur .nm,.list .cur .tm{ color:var(--lamp); }
+  .tabs{ display:flex; gap:4px; padding:4px; margin-bottom:20px; background:var(--ink2); border:1px solid var(--line); border-radius:99px; max-width:360px; }
+  .tabs button{ flex:1; min-height:44px; border-radius:99px; font-size:15px; font-weight:650; color:var(--soft); }
+  .tabs button[aria-selected="true"]{ background:#3b2619; color:#ffd3a6; }
+  [hidden]{ display:none !important; }
+  .ep{ font-size:16px; font-weight:700; margin:16px 0 2px; }
   .foot{ font-size:13.5px; line-height:1.55; color:var(--soft); margin-top:18px; max-width:60ch; }
   .dock{ position:fixed; inset:0; z-index:50; background:#000; display:none; align-items:center; justify-content:center; text-align:center; }
   .dock.show{ display:flex; }
@@ -95,16 +100,33 @@
       </div>
     </section>
     <section>
+      <div class="tabs" role="tablist" aria-label="What to listen to">
+        <button type="button" role="tab" id="tRadio" aria-controls="pRadio" aria-selected="true">Radio</button>
+        <button type="button" role="tab" id="tPod" aria-controls="pPod" aria-selected="false" tabindex="-1">Podcast</button>
+      </div>
+      <div id="pRadio" role="tabpanel" aria-labelledby="tRadio">
       <h2>Tonight's journey</h2>
       <p class="lead" id="lead"></p>
       <ol class="list" id="list"></ol>
-      <p class="foot">The music and the presenter's voice are made with AI by Opticell. Everyone who joins live hears the same moment. The show streams over the internet and uses about 70 MB an hour. If it stops when your phone locks, use the bedside clock: it keeps the screen awake. Please don't play the Headphone Hour while driving.</p>
+      </div>
+      <div id="pPod" role="tabpanel" aria-labelledby="tPod" hidden>
+      <h2>One Track</h2>
+      <p class="lead">Lin and Leo take one tune from the station, talk about it for a couple of minutes, then play it in full. Lin and Leo are AI characters, and their voices are made with AI. The podcast never plays on the radio: you only hear it if you choose it here.</p>
+      <p class="ep">Episode 1: Salt Flats</p>
+      <ol class="list" id="listPod"></ol>
+      </div>
+      <p class="foot">The music and every voice are made with AI by Opticell. Everyone who joins live hears the same moment. The show streams over the internet and uses about 70 MB an hour. If it stops when your phone locks, use the bedside clock: it keeps the screen awake. Please don't play the Headphone Hour while driving.</p>
     </section>
   </main>
 </div>
 <div class="dock" id="dock" role="button" tabindex="0" aria-label="Bedside clock. Tap to close."><div class="drift" id="drift"><div class="clock" id="clock"></div><div class="dt" id="dt"></div></div><div class="dhint" id="dhint">Tap anywhere to go back</div></div>
 <script>
-var SHOW = {"name":"The night show","url":"https://media.optidns.uk/shows/night-show-2.mp3","duration":5228.04,"tracks":[{"t":0,"title":"Night Opening","note":"deep, psychedelic"},{"t":144,"title":"Last Train Out","note":"deep, hypnotic"},{"t":310,"title":"Harbour Lights","note":"dub techno"},{"t":430,"title":"Sodium Light","note":"dub techno"},{"t":598,"title":"Glass Lift","note":"melodic, deep"},{"t":755,"title":"Paper Moons","note":"melodic, wistful"},{"t":921,"title":"Undertow","note":"deep, psychedelic"},{"t":1061,"title":"Long Exposure","note":"minimal, hypnotic"},{"t":1209,"title":"Silver Thread","note":"acid"},{"t":1361,"title":"Quicksilver","note":"acid"},{"t":1515,"title":"Only Music","note":"acid"},{"t":1645,"title":"Night Swim","note":"psychedelic"},{"t":1811,"title":"Salt Flats","note":"psychedelic, desert"},{"t":1952,"title":"Coast Road","note":"driving, melodic"},{"t":2119.5,"title":"Serpentine","note":"from the game soundtrack"},{"t":2272.5,"title":"Contrail Strike","note":"from the game soundtrack"},{"t":2380,"title":"Afterburner","note":"peak time"},{"t":2505,"title":"Relay","note":"bright, Detroit style"},{"t":2659,"title":"Eleven Worlds","note":"cinematic, space"},{"t":2827,"title":"Space Range","note":"from the game soundtrack, with a visitor"},{"t":3032,"title":"Down to the Machines","note":"industrial"},{"t":3198,"title":"Under the Flyover","note":"warehouse, heavy"},{"t":3364,"title":"Machine Room","note":"industrial"},{"t":3521,"title":"Choir of Wires","note":"hypnotic"},{"t":3683,"title":"Night Bus North","note":"deep, hypnotic"},{"t":3851,"title":"Going Home","note":"deep, psychedelic"},{"t":3991,"title":"Low Tide","note":"slow, warm"},{"t":4158,"title":"First Light","note":"ambient, sunrise"},{"t":4328,"title":"Eight","note":"The Headphone Hour: binaural techno"},{"t":4556,"title":"Floating Point","note":"The Headphone Hour: binaural dub"},{"t":4782,"title":"Ten to Six","note":"The Headphone Hour: binaural, no drums"},{"t":4992,"title":"Halfway Asleep","note":"The Headphone Hour: binaural drone"}]};
+var STATION = {"name":"The night show","url":"https://media.optidns.uk/shows/night-show-2.mp3","duration":5228.04,"tracks":[{"t":0,"title":"Night Opening","note":"deep, psychedelic"},{"t":144,"title":"Last Train Out","note":"deep, hypnotic"},{"t":310,"title":"Harbour Lights","note":"dub techno"},{"t":430,"title":"Sodium Light","note":"dub techno"},{"t":598,"title":"Glass Lift","note":"melodic, deep"},{"t":755,"title":"Paper Moons","note":"melodic, wistful"},{"t":921,"title":"Undertow","note":"deep, psychedelic"},{"t":1061,"title":"Long Exposure","note":"minimal, hypnotic"},{"t":1209,"title":"Silver Thread","note":"acid"},{"t":1361,"title":"Quicksilver","note":"acid"},{"t":1515,"title":"Only Music","note":"acid"},{"t":1645,"title":"Night Swim","note":"psychedelic"},{"t":1811,"title":"Salt Flats","note":"psychedelic, desert"},{"t":1952,"title":"Coast Road","note":"driving, melodic"},{"t":2119.5,"title":"Serpentine","note":"from the game soundtrack"},{"t":2272.5,"title":"Contrail Strike","note":"from the game soundtrack"},{"t":2380,"title":"Afterburner","note":"peak time"},{"t":2505,"title":"Relay","note":"bright, Detroit style"},{"t":2659,"title":"Eleven Worlds","note":"cinematic, space"},{"t":2827,"title":"Space Range","note":"from the game soundtrack, with a visitor"},{"t":3032,"title":"Down to the Machines","note":"industrial"},{"t":3198,"title":"Under the Flyover","note":"warehouse, heavy"},{"t":3364,"title":"Machine Room","note":"industrial"},{"t":3521,"title":"Choir of Wires","note":"hypnotic"},{"t":3683,"title":"Night Bus North","note":"deep, hypnotic"},{"t":3851,"title":"Going Home","note":"deep, psychedelic"},{"t":3991,"title":"Low Tide","note":"slow, warm"},{"t":4158,"title":"First Light","note":"ambient, sunrise"},{"t":4328,"title":"Eight","note":"The Headphone Hour: binaural techno"},{"t":4556,"title":"Floating Point","note":"The Headphone Hour: binaural dub"},{"t":4782,"title":"Ten to Six","note":"The Headphone Hour: binaural, no drums"},{"t":4992,"title":"Halfway Asleep","note":"The Headphone Hour: binaural drone"}]};
+/* One Track, the podcast: played only when somebody picks it, never on the station clock. */
+var EPISODE = { name:"One Track", url:"https://media.optidns.uk/podcast/one-track-1.mp3", duration:296.9, tracks:[
+  { t:0, title:"Lin and Leo on Salt Flats", note:"the conversation, 2 minutes" },
+  { t:125.5, title:"Salt Flats", note:"the full track, 3 minutes" } ] };
+var SHOW = STATION, loaded = null;
 /* The station clock: the show repeats end to end from this moment, so the
    position is worked out from the time of day and no streaming server is needed. */
 var EPOCH = Date.UTC(2026, 11, 27) / 1000;
@@ -115,8 +137,8 @@ function mmss(s){ s = Math.floor(s); var m = Math.floor(s / 60), r = s % 60; ret
 var audio = new Audio(); audio.preload = "none";
 var live = true, wanted = false, busy = false, failed = false, pending = null, retries = 0, retryTimer = null, sleepMin = 0, sleepAt = 0, shown = -1;
 
-function livePos(){ var p = (Date.now() / 1000 - EPOCH) % SHOW.duration; return p < 0 ? p + SHOW.duration : p; }
-function pos(){ if (pending !== null) return pending; if (audio.src && audio.readyState > 0 && (wanted || !live)) return audio.currentTime; return live ? livePos() : 0; }
+function livePos(){ var p = (Date.now() / 1000 - EPOCH) % STATION.duration; return p < 0 ? p + STATION.duration : p; }
+function pos(){ if (pending !== null) return pending; if (audio.src && loaded === SHOW && audio.readyState > 0 && (wanted || !live)) return audio.currentTime; return live ? livePos() : 0; }
 function indexAt(p){ var i = 0; for (var k = 0; k < SHOW.tracks.length; k++) if (SHOW.tracks[k].t <= p) i = k; return i; }
 
 function seekPending(){
@@ -126,11 +148,13 @@ function seekPending(){
   if (Math.abs(audio.currentTime - p) > 1) { try { audio.currentTime = p; } catch(_){} }
   audio.muted = false;
 }
-function startAt(p, asLive){
+function tune(s){ if (SHOW !== s){ SHOW = s; dial(); } }
+function startAt(p, asLive, show){
+  tune(asLive ? STATION : show || SHOW);
   clearTimeout(retryTimer);
   live = asLive; wanted = true; failed = false; busy = true;
-  if (audio.src && !audio.error && audio.readyState > 0){ pending = null; audio.muted = false; audio.currentTime = p; }
-  else { pending = p; audio.muted = true; audio.src = SHOW.url; audio.load(); }
+  if (audio.src && loaded === SHOW && !audio.error && audio.readyState > 0){ pending = null; audio.muted = false; audio.currentTime = p; }
+  else { pending = p; audio.muted = true; loaded = SHOW; audio.src = SHOW.url; audio.load(); }
   var pr = audio.play(); if (pr) pr.catch(function(e){ if (e && e.name === "NotAllowedError"){ wanted = false; busy = false; paint(); } });
   paint();
 }
@@ -145,7 +169,10 @@ audio.addEventListener("playing", function(){ busy = false; failed = false; retr
 audio.addEventListener("waiting", function(){ if (wanted){ busy = true; paint(); } });
 audio.addEventListener("seeked", function(){ if (!audio.paused){ busy = false; paint(); } });
 audio.addEventListener("pause", function(){ if (wanted && !audio.ended && !audio.error && pending === null){ wanted = false; busy = false; paint(); } });
-audio.addEventListener("ended", function(){ startAt(live ? livePos() : 0, live); });
+audio.addEventListener("ended", function(){
+  if (SHOW === EPISODE){ wanted = false; busy = false; live = true; tune(STATION); paint(); return; }   /* the episode is over: stop, the radio is one tap away */
+  startAt(live ? livePos() : 0, live);
+});
 audio.addEventListener("error", function(){
   if (!wanted) return;
   var p = pos();
@@ -156,21 +183,25 @@ audio.addEventListener("error", function(){
 /* ---------- drawing ---------- */
 var R = 184;
 function xy(p){ var a = p / SHOW.duration * Math.PI * 2; return [200 + R * Math.cos(a), 200 + R * Math.sin(a)]; }
-function build(){
-  var h = "", l = "", n = SHOW.tracks.length, gap = SHOW.duration * 0.0035;
+function dial(){
+  var h = "", n = SHOW.tracks.length, gap = SHOW.duration * 0.0035;
   SHOW.tracks.forEach(function(t, i){
     var a = xy(t.t + gap), e = (i + 1 < n ? SHOW.tracks[i + 1].t : SHOW.duration), b = xy(e - gap);
-    h += '<path class="seg" d="M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + 'A' + R + ' ' + R + ' 0 0 1 ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2) + '"/>';
-    l += '<li><button type="button" data-i="' + i + '"><span class="tm">' + mmss(t.t) + '</span><span class="nm"></span></button></li>';
+    h += '<path class="seg" d="M' + a[0].toFixed(2) + ' ' + a[1].toFixed(2) + 'A' + R + ' ' + R + ' 0 ' + (e - t.t - 2 * gap > SHOW.duration / 2 ? 1 : 0) + ' 1 ' + b[0].toFixed(2) + ' ' + b[1].toFixed(2) + '"/>';
   });
-  el("segs").innerHTML = h; el("list").innerHTML = l;
-  Array.prototype.forEach.call(el("list").querySelectorAll("button"), function(b){
-    var t = SHOW.tracks[+b.dataset.i], nm = b.querySelector(".nm"), nt = document.createElement("span");
+  el("segs").innerHTML = h; shown = -1;
+}
+function fill(id, show){
+  el(id).innerHTML = show.tracks.map(function(t, i){ return '<li><button type="button" data-i="' + i + '"><span class="tm">' + mmss(t.t) + '</span><span class="nm"></span></button></li>'; }).join("");
+  Array.prototype.forEach.call(el(id).querySelectorAll("button"), function(b){
+    var t = show.tracks[+b.dataset.i], nm = b.querySelector(".nm"), nt = document.createElement("span");
     nm.textContent = t.title; nt.className = "nt"; nt.textContent = t.note; nm.appendChild(nt);
-    b.onclick = function(){ haptic(); startAt(t.t, false); };
+    b.onclick = function(){ haptic(); startAt(t.t, false, show); };
   });
-  el("lead").textContent = Math.round(SHOW.duration / 60) + " minutes of techno, from the last train to first light, with a voice for company. The last four tunes are the Headphone Hour: binaural beats, which only work on headphones. Tap a tune to start there.";
-  shown = -1;
+}
+function build(){
+  dial(); fill("list", STATION); fill("listPod", EPISODE);
+  el("lead").textContent = Math.round(STATION.duration / 60) + " minutes of techno, from the last train to first light, with a voice for company. The last four tunes are the Headphone Hour: binaural beats, which only work on headphones. Tap a tune to start there.";
 }
 function paint(){
   var p = pos(), i = indexAt(p), t = SHOW.tracks[i], nx = SHOW.tracks[(i + 1) % SHOW.tracks.length], d = xy(p);
@@ -182,13 +213,15 @@ function paint(){
   if (el("play").dataset.s !== String(wanted)){ el("play").dataset.s = String(wanted); el("play").innerHTML = wanted ? ICON.pause : ICON.play; el("play").setAttribute("aria-label", wanted ? "Pause" : "Play"); }
   el("bSleep").textContent = sleepAt ? "Sleep in " + Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + " min" : "Sleep timer";
   el("bSleep").classList.toggle("hot", !!sleepAt);
-  if (failed) el("next").textContent = "Check your connection, then press play.";
+  if (!failed && SHOW === EPISODE) el("next").textContent = "Tap Join live to go back to the radio.";
+  else if (failed) el("next").textContent = "Check your connection, then press play.";
   else { el("next").textContent = "Next: "; var b = document.createElement("b"); b.textContent = nx.title; el("next").appendChild(b); }
   if (i !== shown){
     shown = i;
     el("title").textContent = t.title; el("note").textContent = t.note;
     Array.prototype.forEach.call(el("segs").children, function(s, k){ s.setAttribute("class", "seg" + (k < i ? " past" : k === i ? " now" : "")); });
-    Array.prototype.forEach.call(el("list").children, function(s, k){ s.className = k === i ? "cur" : ""; });
+    Array.prototype.forEach.call(el("list").children, function(s, k){ s.className = SHOW === STATION && k === i ? "cur" : ""; });
+    Array.prototype.forEach.call(el("listPod").children, function(s, k){ s.className = SHOW === EPISODE && k === i ? "cur" : ""; });
     el("dt").textContent = t.title;
     if ("mediaSession" in navigator && window.MediaMetadata){ try { navigator.mediaSession.metadata = new MediaMetadata({ title:t.title, artist:"Opticell Radio", album:SHOW.name || "The night show" }); } catch(_){} }
   }
@@ -212,6 +245,13 @@ function keepWake(on){
 function openDock(){ haptic("medium"); dockOn = true; clock(); drift(); el("dock").classList.add("show"); document.body.classList.add("lock"); el("dhint").style.opacity = 1; setTimeout(function(){ el("dhint").style.opacity = 0; }, 4000); driftTimer = setInterval(drift, 60000); keepWake(true); chrome(); el("dock").focus(); }
 function closeDock(){ dockOn = false; el("dock").classList.remove("show"); document.body.classList.remove("lock"); clearInterval(driftTimer); keepWake(false); chrome(); }
 
+function tab(pod, focus){
+  el("pRadio").hidden = pod; el("pPod").hidden = !pod;
+  [["tRadio", !pod], ["tPod", pod]].forEach(function(x){ el(x[0]).setAttribute("aria-selected", String(x[1])); el(x[0]).tabIndex = x[1] ? 0 : -1; if (x[1] && focus) el(x[0]).focus(); });
+}
+el("tRadio").onclick = function(){ haptic(); tab(false); };
+el("tPod").onclick = function(){ haptic(); tab(true); };
+el("tRadio").onkeydown = el("tPod").onkeydown = function(e){ if (e.key === "ArrowLeft" || e.key === "ArrowRight"){ e.preventDefault(); tab(el("pPod").hidden, true); } };
 el("play").onclick = toggle;
 el("bLive").onclick = function(){ haptic(); if (!(live && wanted)) startAt(livePos(), true); };
 el("bStart").onclick = function(){ haptic(); startAt(0, false); };
